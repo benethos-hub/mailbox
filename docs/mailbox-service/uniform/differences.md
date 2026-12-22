@@ -51,8 +51,8 @@ it is.
   filters compare and lists sort by. Both are returned in UTC on every
   provider (2026-12-12), the same instant the provider gave.
 - **IMAP lists newest first by UID**, which is arrival order. The others
-  sort by received time. Across accounts each account's place counts
-  what it gave, and of the accounts' next messages the newest comes
+  sort by received time. Across accounts each account's place names
+  what it gave of its page, and of the accounts' next messages the newest comes
   first. None is skipped or given twice, though a page may hold a
   message older than one of the next page.
 - **Days count in UTC** on Gmail, Microsoft and JMAP, and in the

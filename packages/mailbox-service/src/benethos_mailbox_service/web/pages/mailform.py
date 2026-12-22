@@ -20,10 +20,11 @@ from pydantic import ValidationError
 from starlette.datastructures import FormData, UploadFile
 
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_common.mail import addresses, plaintext
+from benethos_mailbox_common.mail import addresses
 from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
+from ...common.shown_text import shown_text
 from ...data.models import (
     Account,
     Address,
@@ -177,7 +178,7 @@ def answered_url(account_id: str, values: dict[str, str]) -> str | None:
     return message_url(account_id, original, values.get("list") or None)
 
 
-def show(
+async def show(
     request: Request,
     caller: Access,
     account: Account,
@@ -221,7 +222,7 @@ def show(
         original=original,
         # The original's text, in a fold under what it answers.
         original_text=(
-            plaintext.mail_text(original.text_body, original.html_body)
+            await shown_text(original.text_body, original.html_body)
             if original is not None
             else ""
         ),
@@ -274,7 +275,7 @@ async def show_again(
         )
     if original is None:
         original = await original_of(request, caller, account.id, stored)
-    return show(
+    return await show(
         request,
         caller,
         account,

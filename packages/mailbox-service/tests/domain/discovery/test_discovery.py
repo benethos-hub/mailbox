@@ -7,6 +7,7 @@ import pytest
 
 from benethos_mailbox_service.data.discovery import (
     Finding,
+    Query,
 )
 from benethos_mailbox_service.data.models import (
     CredentialKind,
@@ -244,3 +245,22 @@ def test_a_preset_rules_out_a_sign_in_no_source_named() -> None:
     assert sign_in_possible([])
     assert sign_in_possible([elsewhere])
     assert not sign_in_possible([elsewhere, imap("imap.bigmail.example", PRESET)])
+
+
+async def test_a_login_name_named_for_one_address_is_no_other_s() -> None:
+    """A server may fill its answer in for the address it was asked."""
+
+    class PerAddress(FakeSource):
+        async def lookup(self, query: Query) -> Finding:
+            self.queries.append(query)
+            candidate = imap("imap.firma.example", ISPDB)
+            [server, *rest] = candidate.servers
+            login = "u-" + query.email.partition("@")[0]
+            servers = [server.model_copy(update={"username": login}), *rest]
+            return found(candidate.model_copy(update={"servers": servers}))
+
+    s = service(PerAddress(ISPDB), per_user=100)
+    first = await s.discover(ADMIN, "ann@firma.example")
+    second = await s.discover(ADMIN, "bob@firma.example")
+    assert first.candidates[0].settings["username"] == "u-ann"
+    assert second.candidates[0].settings["username"] == "u-bob"

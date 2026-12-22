@@ -214,7 +214,7 @@ and that each is listed here.
 | `mailbox.links_purged` | links to attachments used or ended, purged |
 | `sync.worker_started` | the worker started |
 | `sync.synced` | a pass over an account, with counts |
-| `sync.pass_overtaken` | a pass a change of ours overtook, read again |
+| `sync.pass_overtaken` | a pass a change overtook, ours or another client's move, read again |
 | `sync.pass_given_up` | a pass overtaken on every attempt, left to the next |
 | `sync.failed` | a pass that failed |
 | `sync.watching` | the worker watches an account |

@@ -314,7 +314,7 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_WEBHOOK_ATTEMPTS` | `8` | tries of a webhook post before its events are dropped |
 | `MAILBOX_SERVICE_WEBHOOK_FIRST_RETRY` | `30` | seconds before the second try, doubled for each further one |
 | `MAILBOX_SERVICE_WEBHOOK_LONGEST_RETRY` | `3600` | the longest pause between two tries, in seconds |
-| `MAILBOX_SERVICE_WEBHOOK_TIMEOUT` | `10` | seconds a webhook receiver may take to answer |
+| `MAILBOX_SERVICE_WEBHOOK_TIMEOUT` | `10` | seconds a post to a webhook receiver may take in all |
 | `MAILBOX_SERVICE_IMAP_REQUESTS_PER_MINUTE` | `60` | requests a minute to one account's IMAP or POP3 server, and its SMTP server. An account's `max_requests_per_minute` wins. |
 | `MAILBOX_SERVICE_IMAP_BURST` | `10` | how many of them pass at once |
 | `MAILBOX_SERVICE_IMAP_ATTEMPTS` | `3` | attempts at a server that does not answer, within one request |

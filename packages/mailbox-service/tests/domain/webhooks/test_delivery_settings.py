@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import anyio
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +16,10 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.protocols.http import WebhookPoster
 from benethos_mailbox_service.domain.activity import HOST
-from benethos_mailbox_service.errors import ProviderUnavailableError
+from benethos_mailbox_service.errors import (
+    OutcomeUnknownError,
+    ProviderUnavailableError,
+)
 
 from ...clocks import Clock
 from ..conftest import Receiver
@@ -78,3 +82,22 @@ async def test_a_post_reads_its_timeout_when_it_starts() -> None:
     seconds[0] = 1.0
     await poster.post("http://n8n.home:5678/webhook/mail", b"{}", {})
     assert seen == [5.0, 1.0]
+
+
+async def test_a_receiver_that_answers_drop_by_drop_meets_the_timeout() -> None:
+    """The timeout holds for the whole post, not for each read: one slow
+    receiver held up the webhooks of every user."""
+
+    async def answer(request: httpx.Request) -> httpx.Response:
+        for _ in range(100):
+            await anyio.sleep(0.05)
+        return httpx.Response(200)
+
+    async def resolve(host: str, port: int) -> list[str]:
+        return ["192.168.1.10"]
+
+    poster = WebhookPoster(
+        resolve=resolve, transport=httpx.MockTransport(answer), timeout=0.1
+    )
+    with anyio.fail_after(2), pytest.raises(OutcomeUnknownError, match="in time"):
+        await poster.post("http://hooks.example/x", b"{}", {})

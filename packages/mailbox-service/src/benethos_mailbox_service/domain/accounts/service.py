@@ -15,6 +15,7 @@ from pydantic import SecretStr
 from benethos_mailbox_common.values import secret as secret_values
 
 from ...common.hosts import address_problem
+from ...common.locks import KeyedLocks
 from ...data.models import Abilities, Account, AccountStatus, Page, ProviderType
 from ...data.protocols import HostCheck, Tokens
 from ...data.providers import (
@@ -127,6 +128,7 @@ class AccountService:
         self._vault = vault
         self._adapters = adapters
         self._on_delete = hooks.on_delete
+        self._changing: KeyedLocks[str] = KeyedLocks()
         self._on_remove = hooks.on_remove
         self._on_connect = hooks.on_connect
         self._on_ready = hooks.on_ready
@@ -280,26 +282,33 @@ class AccountService:
         no_secrets_in(settings)
         if rename is not None:
             one_line_name(rename.display_name)
-        account = self._repository.get(account_id)
-        defaults = settings_defaults(account.provider, account.email)
-        before = {**defaults, **self._repository.settings(account_id)}
-        merged = merge_settings(before, defaults, settings or {})
-        changed = merged != before
-        secrets = dict(credentials or {})
-        found = await self._check_update(account, before, merged, secrets, signed_in)
-        what = what_changed(account, rename, changed, secrets)
-        if rename is not None:
-            account = account.model_copy(update={"display_name": rename.display_name})
-        self._store_update(access, account, merged, secrets, what)
-        if found is not None:
-            self._adapters.keep(account_id, found)
-        if changed or secrets:
-            # The live adapter still has the old settings: the next use
-            # builds a new one.
-            await self._adapters.drop(account_id)
-            self._adapters.set_status(account_id, AccountStatus.CONNECTED)
-            self._ready(account_id)
-        return self._as_seen(access, self._repository.get(account_id))
+        # Read, checked with a login and written: one change at a time, or the
+        # slower one writes back what it read before the other.
+        async with self._changing.get(account_id):
+            account = self._repository.get(account_id)
+            defaults = settings_defaults(account.provider, account.email)
+            before = {**defaults, **self._repository.settings(account_id)}
+            merged = merge_settings(before, defaults, settings or {})
+            changed = merged != before
+            secrets = dict(credentials or {})
+            found = await self._check_update(
+                account, before, merged, secrets, signed_in
+            )
+            what = what_changed(account, rename, changed, secrets)
+            if rename is not None:
+                account = account.model_copy(
+                    update={"display_name": rename.display_name}
+                )
+            self._store_update(access, account, merged, secrets, what)
+            if found is not None:
+                self._adapters.keep(account_id, found)
+            if changed or secrets:
+                # The live adapter still has the old settings: the next use
+                # builds a new one.
+                await self._adapters.drop(account_id)
+                self._adapters.set_status(account_id, AccountStatus.CONNECTED)
+                self._ready(account_id)
+            return self._as_seen(access, self._repository.get(account_id))
 
     async def _check_update(
         self,

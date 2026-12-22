@@ -9,6 +9,8 @@ import pytest
 
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_service.data.models import AccountFailure, MessageSummary
+from benethos_mailbox_service.data.providers.imap import mappers
+from benethos_mailbox_service.domain.mailbox.cursors import Cursors
 from benethos_mailbox_service.domain.mailbox.merge import (
     Chunk,
     Position,
@@ -16,7 +18,10 @@ from benethos_mailbox_service.domain.mailbox.merge import (
     advance,
     decode_cursor,
     encode_cursor,
+    left_of,
+    mark,
     newest_of,
+    page_size,
     per_account,
 )
 from benethos_mailbox_service.domain.paging import LARGEST
@@ -34,7 +39,7 @@ def at(hour: int, name: str) -> MessageSummary:
 
 
 def chunk(*items: MessageSummary, next_cursor: str | None = None) -> Chunk:
-    return Chunk(cursor=None, offset=0, items=list(items), next_cursor=next_cursor)
+    return Chunk(cursor=None, items=list(items), next_cursor=next_cursor)
 
 
 def test_the_newest_of_every_account_first() -> None:
@@ -59,23 +64,23 @@ def test_an_account_is_taken_in_its_own_order() -> None:
 
 
 def test_the_position_after_what_was_handed_out() -> None:
-    start = Position("all", None, 0)
+    start = Position("all", None)
     window = [
-        Chunk(cursor=None, offset=0, items=[at(3, "x"), at(2, "y")], next_cursor="c2"),
-        Chunk(cursor="c2", offset=0, items=[at(1, "z")], next_cursor="c3"),
+        Chunk(cursor=None, items=[at(3, "x"), at(2, "y")], next_cursor="c2"),
+        Chunk(cursor="c2", items=[at(1, "z")], next_cursor="c3"),
     ]
-    assert advance(start, window, 1) == Position("all", None, 1)
-    assert advance(start, window, 2) == Position("all", "c2", 0)
-    assert advance(start, window, 3) == Position("all", "c3", 0)
+    assert advance(start, window, 1) == Position("all", None, (mark("x"),))
+    assert advance(start, window, 2) == Position("all", "c2")
+    assert advance(start, window, 3) == Position("all", "c3")
     window[-1].next_cursor = None
-    assert advance(start, window, 3) == Position("all", None, 0, done=True)
+    assert advance(start, window, 3) == Position("all", None, done=True)
 
 
 def test_the_cursor_carries_positions_and_size() -> None:
     positions = Positions(
         {
-            "acc_a": Position("inbox", "c1", 2),
-            "acc_b": Position("inbox", None, 0, True),
+            "acc_a": Position("inbox", "c1", (mark("x"), mark("y"))),
+            "acc_b": Position("", None),
         },
         25,
     )
@@ -121,3 +126,39 @@ async def test_an_account_that_fails_leaves_the_others() -> None:
     assert [(f.account_id, f.code) for f in failures] == [
         ("acc_b", "provider_unavailable")
     ]
+
+
+def test_a_page_read_again_leaves_out_what_it_gave() -> None:
+    """Whatever left it or came to it meanwhile. What was given and is
+    still there stays noted, the rest needs no place in the cursor."""
+    given = (mark("a"), mark("b"), mark("c"))
+    page = [at(9, "new"), at(5, "b"), at(4, "d"), at(3, "e")]
+    found = left_of("c1", page, "c2", given)
+    assert [item.id for item in found.items] == ["new", "d", "e"]
+    assert found.given == (mark("b"),)
+    assert advance(Position("all", "c1", given), [found], 1) == Position(
+        "all", "c1", (mark("b"), mark("new"))
+    )
+
+
+@pytest.mark.parametrize("limit", [1, 20, 50, LARGEST])
+@pytest.mark.parametrize("accounts", [1, 4, 10, 20, 30])
+def test_the_cursor_fits_a_url(limit: int, accounts: int) -> None:
+    """With a page begun in every account and all of it but one message
+    given. The web server takes 16 KiB of request line and headers."""
+    size = page_size(limit, accounts)
+    assert 1 <= size <= limit
+    place = mappers.cursor("INBOX/A folder", 1_700_000_000, 1_234_567, "0" * 16)
+    folder = mappers.folder_id("INBOX/A folder")
+    begun = {
+        f"acc_{n:064x}": Position(
+            folder, place, tuple(mark(f"{n} {i}") for i in range(size - 1))
+        )
+        for n in range(accounts)
+    }
+    cursor = Cursors().seal(encode_cursor(Positions(begun, size), "0" * 32))
+    assert cursor is not None and len(cursor) < 14_000
+
+
+def test_a_few_accounts_are_read_in_pages_of_the_list() -> None:
+    assert page_size(50, 4) == 50 and page_size(LARGEST, 1) == LARGEST

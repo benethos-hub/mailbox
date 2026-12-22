@@ -84,6 +84,8 @@ packages/mailbox-service/
                         #   show, from the connect and the auth packages
       numbers.py        # whole: a whole number out of a text somebody
                         #   else wrote, None for anything else
+      shown_text.py     # shown_text: the text of a mail's HTML, a long
+                        #   one read in a worker thread
       media.py          # media_type: the type of a file as a header may
                         #   carry it, else application/octet-stream
       mail_sizes.py     # the sizes of a mail: its attachments, the

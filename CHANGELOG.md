@@ -784,6 +784,30 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a change of flags and folder with
   Microsoft that fails half way says that the flags are changed. A pause
   Gmail or Microsoft asked for is kept when a request under way fails.
+- `benethos-mailbox-service`: a mail another client moves while the
+  service reads the folders is told as changed and no longer as deleted.
+  With IMAP it keeps its id.
+- `benethos-mailbox-service`: with Microsoft new mail is told as created
+  also when it came within the second of the last pass or the clocks
+  differ. It was told as changed, so a webhook for new mail never heard
+  of it.
+- `benethos-mailbox-service`: a list across accounts skips no mail when
+  the ones shown are archived before the next page is asked for, and
+  repeats none when mail arrives. An account whose folders cannot be read
+  for a moment joins again on a later page.
+- `benethos-mailbox-service`: requests that wait for a busy IMAP or POP3
+  account no longer stop every other account. A long HTML mail is read
+  beside the other requests.
+- `benethos-mailbox-service`: the timeout of a webhook post counts for
+  the whole post. A receiver that sent its answer drop by drop held up
+  the webhooks of every user. A request to a JMAP server ends after five
+  minutes.
+- `benethos-mailbox-service`: with IMAP the cursor of a list is refused
+  for another search, as with every other provider, and an answer the
+  server sends unasked no longer reaches a mail nobody named. Two changes
+  of one account at once lose none of them.
+- `benethos-mailbox-service`: the autodiscovery hands a login name a
+  server names for one address to nobody who asks for another.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts

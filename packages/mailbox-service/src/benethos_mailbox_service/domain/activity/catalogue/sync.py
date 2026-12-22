@@ -46,8 +46,8 @@ class Synced(Activity):
 
 @dataclass(frozen=True, kw_only=True)
 class PassOvertaken(Activity):
-    """A change of ours overtook a pass: it applied nothing and reads
-    again."""
+    """A change overtook a pass, one of ours or a move of another client:
+    it applied nothing and reads again."""
 
     name: ClassVar[str] = "pass_overtaken"
     level: ClassVar[int] = logging.DEBUG
@@ -56,8 +56,8 @@ class PassOvertaken(Activity):
 
     def says(self) -> str:
         return (
-            f"read {account(self.account)} again: a change made through the "
-            "service overtook the pass"
+            f"read {account(self.account)} again: a change of its mail "
+            "overtook the pass"
         )
 
 

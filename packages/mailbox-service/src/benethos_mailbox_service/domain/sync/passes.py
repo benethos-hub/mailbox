@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ...common.clock import iso, parse_iso
 from ...data.providers import FolderChanges, ThreadHeaders
@@ -26,6 +26,14 @@ def message_id_of(headers: dict[str, ThreadHeaders], native: str) -> str | None:
     any."""
     found = headers.get(native)
     return found.message_id if found is not None else None
+
+
+# How much earlier than the last pass a message may have come and still be
+# new: the provider stamps it by its own clock, Graph to the second, and
+# the pass is stamped by ours. One that came shortly before a pass and
+# changes right after it is told as created twice, which the change feed
+# allows (CONCEPT 6.5). One told as changed only would never be new.
+OVERLAP = timedelta(minutes=2)
 
 
 @dataclass(frozen=True)
@@ -146,12 +154,19 @@ class DeltaPass:
         created = [
             i
             for i, at in self.seen.items()
-            if i not in self.removed and at is not None and at >= self.since[i]
+            if i not in self.removed
+            and at is not None
+            and at >= self.since[i] - OVERLAP
         ]
-        updated = [i for i in self.seen if i not in created]
+        new = set(created)
+        updated = [i for i in self.seen if i not in new]
         updated += sorted((self.removed & self.known) - set(self.seen))
-        deleted = sorted(self.removed - set(self.seen) - self.known)
-        return created, updated, deleted
+        return created, updated, sorted(self.gone)
+
+    @property
+    def gone(self) -> set[str]:
+        """What left a folder and was seen in no other so far."""
+        return self.removed - set(self.seen) - self.known
 
 
 def moves(seen: Seen) -> dict[IndexEntry, str]:

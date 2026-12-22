@@ -78,7 +78,9 @@ class OutboxEntry(BaseModel):
         description=(
             "`queued`: waits for its time. `sending`: handed to the provider "
             "now. `copying`: sent, the copy in the sent folder still "
-            "missing. `sent`. `failed`: not sent, the draft stays. "
+            "missing. `sent`: recipients the server refused while it took "
+            "others are named in the audit of sends alone. `failed`: not "
+            "sent, the draft stays. "
             "`unknown`: whether it went out cannot be told, it is not sent "
             "again and the draft stays. `cancelled`: not sent, the draft stays."
         )

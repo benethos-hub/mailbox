@@ -201,7 +201,9 @@ round: its first sync runs then, and a watcher starts where the server
 can push. A mail that arrives after that first sync is in the feed. With
 the worker off, nothing changes. The feed may
 name a change more than once, e.g. a flag set through the API and seen
-again through CONDSTORE. A client treats a repeated entry as harmless.
+again through CONDSTORE. A client treats a repeated entry as harmless:
+a message that came within two minutes before a pass and changes after it
+may be told as created twice, since the provider's clock is not ours.
 
 **Webhooks, decided 2026-09-26:** a webhook may point into the local
 network, e.g. to an automation server, since it is registered on purpose.
@@ -312,7 +314,10 @@ advisor" need, whichever account it went to.
   belong to one account.
 - The accounts are asked in parallel, the results merged by the time
   received, newest first. The cursor is opaque and carries the position
-  in every account. Each account gives the start of its own list: IMAP lists by arrival,
+  in every account: its page, and which messages of it were given, so one
+  archived or arrived between two pages moves no other (2026-12-22). With
+  many accounts an account is read in smaller pages, so the cursor fits
+  a URL. Each account gives the start of its own list: IMAP lists by arrival,
   so an old mail filed late may come a page early, but no message is
   skipped or given twice. Each page is newest first. An account reads
   at most ten of its own pages for one page of the list. Where the
