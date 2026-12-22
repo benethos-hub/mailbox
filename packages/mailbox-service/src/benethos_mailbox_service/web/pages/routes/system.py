@@ -245,7 +245,8 @@ async def import_settings(
 ) -> Response:
     """The changeable settings taken into the database, which is their
     source from then on."""
-    with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first):
+    typed = {"overwrite": overwrite}
+    with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first, typed=typed):
         await settings.import_settings(
             caller, confirmed.proven(), overwrite=bool(overwrite)
         )
@@ -265,7 +266,8 @@ async def set_app(
 ) -> Response:
     """The app of a provider changed as a whole. An empty secret keeps the
     one set for the same app. A new one is tried first."""
-    with failing(APPS_OPEN, dialog=_app_dialog("app", step), first=confirmed.first):
+    typed = {"client_id": client_id, "tenant": tenant or ""}
+    with failing(APPS_OPEN, dialog=f"app-{step}", first=confirmed.first, typed=typed):
         changed = await settings.set_app(
             caller, step, client_id, secret, tenant, confirmed.proven()
         )
@@ -280,9 +282,7 @@ async def remove_app(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(
-        APPS_OPEN, dialog=_app_dialog("remove-app", step), first=confirmed.first
-    ):
+    with failing(APPS_OPEN, dialog=f"remove-app-{step}", first=confirmed.first):
         await settings.remove_app(caller, step, confirmed.proven())
     return back(request, APPS_OPEN, "App removed.")
 
@@ -295,9 +295,7 @@ async def take_app(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(
-        APPS_OPEN, dialog=_app_dialog("take-app", step), first=confirmed.first
-    ):
+    with failing(APPS_OPEN, dialog=f"take-app-{step}", first=confirmed.first):
         taken = await settings.take_app(caller, step, confirmed.proven())
     said = "Taken from the configuration."
     if taken.outside:
@@ -324,12 +322,6 @@ def _open(name: str) -> str:
     """The page Settings with the group of setting ``name`` open."""
     group = GROUP_OF.get(name)
     return f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
-
-
-def _app_dialog(kind: str, step: str) -> str | None:
-    """The dialog of an app the page has, None for another: its message
-    is shown on the page then."""
-    return f"{kind}-{step}" if step in STEPS else None
 
 
 @router.get("/recovery-key")

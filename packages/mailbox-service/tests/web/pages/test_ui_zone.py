@@ -290,7 +290,9 @@ def test_an_unknown_zone_is_refused_on_the_page(
 ) -> None:
     page = post(ui, "/ui/time-zone", {"zone": "Mars/Olympus"}).text
     assert "A time zone is a name of the IANA database" in page
-    assert 'aria-invalid="true" aria-describedby="e-zone"' in page
+    assert 'aria-invalid="true" aria-describedby="e-zone h-zone"' in page
+    # What was typed stays, to be mended.
+    assert 'value="Mars/Olympus"' in page
     assert services.repositories.users.zone_of(_admin_id(services)) is None
 
 

@@ -113,4 +113,4 @@ class UserChanges:
         the case."""
         taken = self._auth.user_named(name)
         if taken is not None and taken.id != user_id:
-            raise ConflictError(f"a user named {taken.name} exists")
+            raise ConflictError(f"a user named {taken.name} exists", "name")

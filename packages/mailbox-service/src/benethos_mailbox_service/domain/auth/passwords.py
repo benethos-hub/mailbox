@@ -117,10 +117,14 @@ class Passwords:
 
 def check(password: str, name: str) -> None:
     """NIST SP 800-63B for a password that is the only factor: long, any
-    characters, no rules on character classes, not the user's own name."""
+    characters, no rules on character classes, not the user's own name.
+    A refusal names the field ``new_password``."""
+    field = "new_password"
     if len(password) < MIN_LENGTH:
-        raise BadRequestError(f"a password needs at least {MIN_LENGTH} characters")
+        raise BadRequestError(
+            f"a password needs at least {MIN_LENGTH} characters", field
+        )
     if len(password) > MAX_LENGTH:
-        raise BadRequestError(f"a password has at most {MAX_LENGTH} characters")
+        raise BadRequestError(f"a password has at most {MAX_LENGTH} characters", field)
     if password.strip().casefold() == name.strip().casefold():
-        raise BadRequestError("a password must not be the user name")
+        raise BadRequestError("a password must not be the user name", field)

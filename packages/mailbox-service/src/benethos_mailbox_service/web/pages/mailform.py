@@ -44,6 +44,7 @@ from ..services import get_mailbox
 from .forms import FormError, model_of, text_of
 from .navigation import mail_trail, message_url
 from .refusals import in_page_words
+from .session import Left, leave_here
 from .templates import render
 
 ACTIONS = ("reply", "reply_all", "forward")
@@ -70,7 +71,9 @@ def recipients(field: str, value: str) -> list[Recipient]:
             found.append(Recipient(email=address.email, name=address.name))
         except ValidationError:
             shown = address.email or value.strip()
-            raise ComposeError(f"{field}: {shown} is not an address") from None
+            raise ComposeError(
+                f"{field.capitalize()}: {shown} is not an address", field
+            ) from None
     return found
 
 
@@ -86,7 +89,7 @@ def uploads(form: FormData) -> list[UploadFile]:
 async def read_fields(form: FormData) -> dict[str, Any]:
     """The message fields of a submitted form."""
     fields: dict[str, Any] = {
-        field: recipients(field.capitalize(), text_of(form, field, strip=False))
+        field: recipients(field, text_of(form, field, strip=False))
         for field in ADDRESS_FIELDS
     }
     fields["subject"] = " ".join(text_of(form, "subject", strip=False).split())
@@ -150,9 +153,9 @@ def send_at_of(form: FormData, zone: tzinfo) -> datetime | None:
     try:
         return typed.typed_time(given, zone)
     except typed.NotATimeError:
-        raise ComposeError("Send at: not a date and time") from None
+        raise ComposeError("Send at: not a date and time", "send_at") from None
     except typed.NoSuchTimeError as skipped:
-        raise ComposeError(f"Send at: {skipped}") from None
+        raise ComposeError(f"Send at: {skipped}", "send_at") from None
 
 
 def queued_text(job: OutboxJob, zone: tzinfo) -> str:
@@ -187,12 +190,13 @@ async def show(
     draft_id: str | None = None,
     original: Message | None = None,
     stored: Message | None = None,
-    error: str = "",
+    refused: bool = False,
     status_code: int = 200,
     waiting: OutboxJob | None = None,
 ) -> HTMLResponse:
     """The form with ``values``, and for a stored draft with its id.
-    ``waiting``: the send of the outbox the draft waits as."""
+    ``waiting``: the send of the outbox the draft waits as. ``refused``:
+    it comes back with what ``show_again`` left for it."""
     account_id = account.id
     # What the draft answers: a stored one says it, a new one's form.
     verb = (
@@ -231,7 +235,7 @@ async def show(
         # A stored draft: its attachments, and what it answers.
         stored=stored,
         waiting=waiting,
-        error=error,
+        refused=refused,
         # A new key each time the form is shown: a retry of this form, and
         # only that, is the same send.
         idempotency_key=secret.token(secret.SHORT),
@@ -257,6 +261,8 @@ async def show_again(
 ) -> HTMLResponse:
     """The form again, as it was sent, with what went wrong. Attachments
     must be chosen again: a browser cannot be handed files."""
+    said = redact.redact(in_page_words(exc.message))
+    leave_here(request, Left(error=said, field=exc.field))
     values = {
         key: text_of(form, key, strip=False)
         for key in (
@@ -283,7 +289,7 @@ async def show_again(
         draft_id=draft_id,
         original=original,
         stored=stored,
-        error=redact.redact(in_page_words(exc.message)),
+        refused=True,
         status_code=status_of(exc) if isinstance(exc, MailboxServiceError) else 400,
     )
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
+{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, field_error, icon, invalid with context %}
 {% from "components/grants.html" import grant_editor, service_editor %}
 {% block title %}New role · {{ APP_NAME }}{% endblock %}
 {% block heading %}New role{% endblock %}
@@ -20,10 +20,12 @@
   {% if chosen %}<input type="hidden" name="template" value="{{ chosen.id }}" />{% endif %}
   {% call card("Role", meta=("From the template " ~ chosen.title ~ (". Name the recipients before you create it" if chosen.recipients_required else "") ~ ".") if chosen else None) %}
     <div class="form-grid">
-      <div class="field">
+      {% set bad_id = err if err_field == "id" else none %}
+      <div class="field{{ ' invalid' if bad_id }}">
         <label for="f-id">Name</label>
-        <input id="f-id" name="id" value="{{ typed_id }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. reader" />
-        <span class="hint">Cannot be changed later.</span>
+        <input id="f-id" name="id" value="{{ typed_id }}" required{% if not err_field and not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. reader"{{ invalid("id", bad_id, "h-id") }} />
+        {{ field_error("id", bad_id) }}
+        <span class="hint" id="h-id">Cannot be changed later.</span>
       </div>
     </div>
   {% endcall %}

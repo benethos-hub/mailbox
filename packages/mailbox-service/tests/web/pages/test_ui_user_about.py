@@ -72,7 +72,7 @@ def test_a_refusal_marks_its_field_and_keeps_what_was_typed(
     assert refused.status_code == 400
     card = _card(refused.text)
     assert f'value="{long}"' in card and 'value="renamed"' in card
-    assert 'aria-describedby="e-description"' in card
+    assert 'aria-describedby="e-description h-about-description"' in card
     assert "200 characters at most" in card
     taken = post(ui, url, {"name": "day", "description": "kept"})
     assert taken.status_code == 400
@@ -109,7 +109,7 @@ def test_new_user_takes_a_description_and_keeps_it_after_a_refusal(
     assert "Optional. What this user is or is for." in page
     refused = post(ui, "/ui/users", {"name": "night", "description": "a\x07b"})
     assert refused.status_code == 400
-    assert 'aria-describedby="e-description"' in refused.text
+    assert 'aria-describedby="e-description h-description"' in refused.text
     assert 'value="night"' in refused.text
     kept = post(
         ui,

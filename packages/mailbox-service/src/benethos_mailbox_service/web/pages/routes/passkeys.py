@@ -36,8 +36,8 @@ async def begin(
     party = passkey_party(request)
     if not passkeys_work(party):
         return back(request, FACTOR_PAGE, error=ELSEWHERE)
-    kept = name[:MAX_DEVICE_NAME]
-    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first, name=kept):
+    kept = {"name": name[:MAX_DEVICE_NAME]}
+    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first, typed=kept):
         begun = await passkeys.begin(
             caller, name, confirmed.password, party, confirmed.code, confirmed.proof
         )

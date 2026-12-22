@@ -24,7 +24,7 @@ from ..grants import (
 )
 from ..navigation import access_tab, rights_tab
 from ..refusals import in_page_words
-from ..session import show_once
+from ..session import Left, show_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
 from ..user_page import UserForm, new_user_page, role_choices, user_page
 from ..zone import zone_of
@@ -127,7 +127,6 @@ async def create_user(
     with failing(
         "/ui/users/new",
         again=lambda err: new_user_page(request, caller, form, err),
-        field=lambda exc: "description" if "description" in exc.message else None,
     ):
         user = users.create_user(
             caller,
@@ -209,7 +208,8 @@ async def set_password(
 ) -> Response:
     here = access_tab(user_id)
     if new_password != repeat_password:
-        return back(request, here, error="The two passwords differ.")
+        differ = "The two new passwords differ."
+        return back(request, here, left=Left(error=differ, field="repeat_password"))
     with failing(here):
         await passwords.set_password(caller, user_id, new_password)
     return back(request, here, "Password set. It must be changed at the next sign-in.")

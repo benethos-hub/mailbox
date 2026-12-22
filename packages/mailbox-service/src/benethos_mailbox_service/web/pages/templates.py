@@ -11,6 +11,7 @@ import re
 from collections.abc import Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime, tzinfo
+from html import escape
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlencode, urlsplit
@@ -40,7 +41,14 @@ from ..services import get_status
 from . import refusals, words
 from .navigation import navigation, own_page
 from .sender import sender_tag
-from .session import PATH, SignInRequiredError, found_for, show_once, store_of
+from .session import (
+    PATH,
+    Left,
+    SignInRequiredError,
+    found_for,
+    leave_next,
+    take_left,
+)
 from .zone import zone_of
 
 HERE = Path(__file__).resolve().parent
@@ -269,11 +277,10 @@ def render(
 ) -> HTMLResponse:
     """A page, with what the layout needs: the active navigation entry, the
     entries the caller may open and their dots, the session's CSRF token,
-    who is signed in, the zone its times are in, and the message the
-    form before left in the session, with the dialog to open again as
-    ``open_dialog``, the method of the second factor to show first as
-    ``open_first``, the field the error belongs to as ``err_field`` and
-    the name typed in the dialog as ``kept_name``.
+    who is signed in, the zone its times are in, and what a form left
+    (``Left``), under the names of ``_shown_as``. What a refusal names
+    and the page lacks, a dialog or a marked field, is left out of it:
+    the error then stands at the top alone.
     ``dots``: the dots, where the page read them already."""
     found = found_for(request)
     session = found.session if found is not None else None
@@ -291,15 +298,15 @@ def render(
         factor_on=session is not None and session.factor is not None,
         zone=zone_of(request),
     )
-    context.setdefault("err_field", getattr(request.state, "err_field", None))
-    for key in ("msg", "err", "dialog", "first", "field", "name"):
-        kept = (
-            store_of(request).take_once(session, key) if session is not None else None
-        )
-        name = _OPEN.get(key, key)
+    for name, value in _shown_as(take_left(request)).items():
         if context.get(name) is None:
-            context[name] = kept
-    return _respond(request, template, context, status_code)
+            context[name] = value
+    context["err_marked"] = bool(context["err_field"])
+    response = _respond(request, template, context, status_code)
+    unseen = _unseen(bytes(response.body), context)
+    if unseen:
+        response = _respond(request, template, {**context, **unseen}, status_code)
+    return response
 
 
 def render_part(request: Request, template: str, **context: Any) -> HTMLResponse:
@@ -327,14 +334,34 @@ def _respond(
     return response
 
 
-# What a refused form left for the page that follows, by the name the
-# templates read it as.
-_OPEN = {
-    "dialog": "open_dialog",
-    "first": "open_first",
-    "field": "err_field",
-    "name": "kept_name",
-}
+def _shown_as(left: Left) -> dict[str, Any]:
+    """What a form left, by the names the templates read it as."""
+    return {
+        "msg": left.message,
+        "err": left.error,
+        "open_dialog": left.dialog,
+        "open_first": left.first,
+        "err_field": left.field,
+        "left_typed": left.typed,
+    }
+
+
+def _unseen(body: bytes, context: dict[str, Any]) -> dict[str, Any]:
+    """What a refusal names that the page does not show: a dialog that is
+    gone meanwhile, whose error then stands at the top, and a field that
+    no control of the page marks. Text on a page is escaped, so neither
+    is found in it."""
+    if not context["err"]:
+        return {}
+    unseen: dict[str, Any] = {}
+    dialog = context["open_dialog"]
+    if dialog and f'<dialog class="ask form-dialog" id="{escape(dialog)}"' not in (
+        body.decode()
+    ):
+        unseen["open_dialog"] = None
+    if context["err_marked"] and b'aria-invalid="true"' not in body:
+        unseen["err_marked"] = False
+    return unseen
 
 
 def _attention(request: Request, access: Access) -> Attention | None:
@@ -369,32 +396,16 @@ def back(
     path: str,
     message: str | None = None,
     error: str | None = None,
-    dialog: str | None = None,
-    first: str | None = None,
-    field: str | None = None,
-    name: str | None = None,
+    left: Left | None = None,
 ) -> Response:
     """Post/Redirect/Get: the browser lands on a GET, a reload repeats
     nothing. The message waits in the session for the next page, never in
-    the URL, so a link cannot put words into the UI, and so does the id of
-    a ``dialog`` the next page opens again with the error, and the method
-    of the second factor it shows ``first``, the ``field`` an error
-    belongs to, which it marks, and the ``name`` typed in the dialog,
-    which it shows again, never a secret. Many paths
-    carry an id from the URL, so this is where every one of them stays in
-    the UI."""
+    the URL, so a link cannot put words into the UI, and so does what a
+    refused form ``left`` beside its error. Many paths carry an id from
+    the URL, so this is where every one of them stays in the UI."""
     try:
-        kept = (
-            ("msg", message),
-            ("err", error),
-            ("dialog", dialog),
-            ("first", first),
-            ("field", field),
-            ("name", name),
-        )
-        for key, value in kept:
-            if value:
-                show_once(request, key, value)
+        if left is not None or message or error:
+            leave_next(request, left or Left(message=message, error=error))
     except SignInRequiredError:
         pass  # signed out meanwhile: the sign-in page says so
     return RedirectResponse(local_path(path, PATH), status_code=303)

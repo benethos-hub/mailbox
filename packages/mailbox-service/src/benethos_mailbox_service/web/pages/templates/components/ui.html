@@ -85,9 +85,10 @@
 {# An error at its field (UI.md 4.7): ``invalid`` goes on the control,
    ``field_error`` under it, the class ``invalid`` on the field. The
    control is marked for a screen reader, described by the text and
-   takes the cursor. A page without a line at its top for the error
-   names it ``alert``. #}
-{% macro invalid(id, error) %}{% if error %} aria-invalid="true" aria-describedby="e-{{ id }}" autofocus{% endif %}{% endmacro %}
+   takes the cursor. ``hint``: the id of the text that describes the
+   control anyway, read after the error. A page without a line at its
+   top for the error names it ``alert``. #}
+{% macro invalid(id, error, hint=None) %}{% if error %} aria-invalid="true" aria-describedby="e-{{ id }}{{ " " ~ hint if hint }}" autofocus{% elif hint %} aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
 {% macro field_error(id, error, alert=False) %}{% if error %}<span class="field-error" id="e-{{ id }}"{% if alert %} role="alert"{% endif %}>{{ error }}</span>{% endif %}{% endmacro %}
 
 {% macro secret_card(title, value, id="secret", tag="shown this once") %}

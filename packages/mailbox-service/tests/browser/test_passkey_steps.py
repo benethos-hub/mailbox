@@ -68,3 +68,43 @@ def test_a_save_with_a_passkey_sends_the_button_it_was_sent_with(
         expect(page.get_by_text("Saved. 1 kept.")).to_be_visible()
         assert violations(page) == []
     assert services.repositories.users.get(user.id).attach_urls == [LOCAL]
+
+
+def test_a_dialog_closed_with_cancel_asks_for_no_passkey(
+    master_key: None, chromium: Chromium, settings: Settings, services: Services
+) -> None:
+    """Save asks what would change and needs no proof, also after the
+    dialog of the Save before was closed, as it opened or with the methods
+    listed. The passkey is refused here, so a Save that asks for it goes
+    nowhere."""
+    page = chromium.page
+    services.vault.initialize()
+    name, password = apart(browser_admin, services)
+    with served(settings, services) as served_at:
+        base = served_at.replace("127.0.0.1", "localhost")
+        sign_in(page, base, name, password)
+        add_passkey(page, base, password)
+        chromium.verifies(False)
+        page.goto(f"{base}/ui/settings?open=all")
+        hours = page.locator('input[name="s.session_idle_hours"]')
+        save = page.locator('button[form="settings-form"]')
+        dialog = page.locator("dialog#save-settings")
+        hours.fill("2")
+        save.click()
+        expect(dialog).to_contain_text("8 to 2")
+        dialog.get_by_role("button", name="Cancel").click()
+        hours.fill("3")
+        save.click()
+        expect(dialog).to_contain_text("8 to 3")
+        dialog.locator("button[data-ways-other]").click()
+        dialog.get_by_role("button", name="Cancel").click()
+        expect(save).to_be_enabled()
+        hours.fill("4")
+        save.click()
+        expect(dialog).to_contain_text("8 to 4")
+        # The step starts with its first method again.
+        expect(dialog.locator('[data-way="passkey"]')).to_be_visible()
+        chromium.verifies(True)
+        page.fill("#f-save-settings-password", password)
+        dialog.get_by_role("button", name="Save").click()
+        expect(page.get_by_text("1 setting changed.")).to_be_visible()

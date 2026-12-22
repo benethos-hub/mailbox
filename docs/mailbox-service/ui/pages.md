@@ -507,18 +507,24 @@ An error that belongs to one field stands at that field, made by one
 part, `invalid` and `field_error` of `components/ui.html`: the field is
 framed red, the reason stands under it, the control carries
 `aria-invalid` and `aria-describedby` and takes the cursor. The notice
-at the top adds "The field is marked below." The form names the field
-through `failing(..., field=)`, a name or a function of the error. The
-Password page marks the new password or the repeat, a wrong current
-password opens its dialog again,
-Connect and an account's page the password a provider refused, the page
-Settings each value it refused. An editor of rights names a refused
+at the top adds "The field is marked below." where the page marks one.
+The refusal names its field where it is raised, `field` of
+`MailboxServiceError` and of `FormError`, by its name in the API, which
+answers without it. No page reads the words of a message to find a
+field (2026-12-22). The new password and its repeat are marked wherever
+one is set, Connect and an account's page mark the password a provider
+refused, the page Settings each value it refused, a list at the field
+of its new entry, New user, New role, New token, a webhook, the mail
+form and New keyword each field a refusal names. An editor of rights names a refused
 grant by the number it shows, removed rows not counted, unfolds that
-row alone with its limits and marks the field there. A form error
-names its own field, `FormError(message, field)`. A dialog that is
-refused opens again with what was typed in its field Name, through
-`failing(..., name=)`, and the cursor in the password. A password, a
-code or another secret is never kept.
+row alone with its limits and marks the field there. A dialog that is
+refused opens again with what was typed in it, through
+`failing(..., typed=)`, and the cursor in the password. A password, a
+code or another secret is never kept. A dialog the page no longer has,
+since another tab or another person did the step meanwhile, leaves its
+refusal at the top of the page. All of this travels as one record,
+`Left` in `web/pages/session.py`, to the page shown again or to the
+next one.
 
 A field says its rule before it refuses. The rule stands as the hint
 under the field, a whole sentence: "A whole number, at least 1." under
@@ -557,9 +563,10 @@ The Password page names a password someone else set for what it is:
 the field of its dialog reads "One-time password", "The one you signed
 in with." under it. The card holds the new password and the new
 password again, and Change password, or Enter in one of them, checks
-both in the browser before the dialog opens. A refused proof opens the
-dialog again, the new password typed once more: a password is never
-sent back in a page. While it must be changed, a page asked for in its place says
+both in the browser before the dialog opens. A refused proof stands at
+the top of the page, the dialog closed and the cursor in the new
+password, which is typed once more: a password is never sent back in a
+page (2026-12-22). While it must be changed, a page asked for in its place says
 "Choose a password of your own first." on the Password page, a part
 that reloads itself goes there without a word. The rule "At least 15
 characters." stands under the new password. The fields of the card

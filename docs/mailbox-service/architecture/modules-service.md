@@ -141,7 +141,8 @@ packages/mailbox-service/
                         #   user_names and records_filter for the lists
                         #   of records
         session.py      # sign-in with a password, server-side sessions,
-                        #   the pending sign-in before the code
+                        #   the pending sign-in before the code, what a
+                        #   form leaves for the page that follows (Left)
         qr.py           # QR codes as SVG data URIs (segno)
         passkeys.py     # the second step of a page: the ways it offers
                         #   (Ways, ways, offered, first_way), a

@@ -156,7 +156,11 @@ def test_two_values_that_hold_together_are_checked_as_a_whole(
     alone = Edits({"webhook_longest_retry": "10"})
     review = services.settings.review(access, alone)
     assert review.whole is not None
-    assert "must not be shorter than webhook_first_retry" in review.whole
+    # Each setting by its label, as the page shows it.
+    assert review.whole == (
+        '"Seconds between retries at most" must not be shorter than '
+        '"Seconds before the first retry of a post"'
+    )
     together = Edits({**alone.values, "webhook_first_retry": "5"})
     assert _save(services, access, together, UI_PASSWORD) == 2
     assert live.current().webhook_longest_retry == 10

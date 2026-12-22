@@ -2,7 +2,7 @@
 {% from "components/ui.html" import field_error, invalid, action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, show_button, tabs, tick, tick_all with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
-{% from "components/password.html" import own_password with context %}
+{% from "components/password.html" import new_password_fields, own_password with context %}
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
@@ -111,20 +111,7 @@
     {{ csrf_field() }}
     <input type="hidden" name="name" value="{{ user.name }}" autocomplete="off" />
     <div class="form-grid">
-      <div class="field">
-        <label for="f-new">New password</label>
-        <div class="with-button">
-          <input id="f-new" name="new_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
-          {{ show_button("f-new", "Show the new password") }}
-        </div>
-      </div>
-      <div class="field">
-        <label for="f-repeat">New password again</label>
-        <div class="with-button">
-          <input id="f-repeat" name="repeat_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
-          {{ show_button("f-repeat", "Show the repeated password") }}
-        </div>
-      </div>
+{{ new_password_fields() }}
     </div>
     <span class="hint">{{ user.name }} must change it at the next sign-in.</span>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Set password</button></div>
@@ -196,13 +183,17 @@
           {% call row_form("new-token", columns, open=not tokens or typed_token) %}
             <form class="toolbar" method="post" action="/ui/users/{{ user.id }}/tokens">
               {{ csrf_field() }}
-              <div class="field grow">
+              {% set bad_name = err if typed_token and err_field == "name" else none %}
+              {% set bad_days = err if typed_token and err_field == "expires_at" else none %}
+              <div class="field grow{{ ' invalid' if bad_name }}">
                 <label for="f-token-name">Name</label>
-                <input id="f-token-name" name="name" value="{{ typed_token.name if typed_token else '' }}" required placeholder="e.g. laptop" />
+                <input id="f-token-name" name="name" value="{{ typed_token.name if typed_token else '' }}" required placeholder="e.g. laptop"{{ invalid("token-name", bad_name) }} />
+                {{ field_error("token-name", bad_name) }}
               </div>
-              <div class="field">
+              <div class="field{{ ' invalid' if bad_days }}">
                 <label for="f-token-days">Days valid</label>
-                <input id="f-token-days" name="days" value="{{ typed_token.days if typed_token else '' }}" inputmode="numeric" placeholder="empty: no expiry" />
+                <input id="f-token-days" name="days" value="{{ typed_token.days if typed_token else '' }}" inputmode="numeric" placeholder="empty: no expiry"{{ invalid("token-days", bad_days) }} />
+                {{ field_error("token-days", bad_days) }}
               </div>
               <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Create token</button>{% if tokens %}<button class="small" type="button" data-close>Cancel</button>{% endif %}</div>
             </form>
@@ -274,7 +265,7 @@
       </div>
       <div class="field{{ ' invalid' if bad_text }}">
         <label for="f-about-description">Description</label>
-        <input id="f-about-description" name="description" value="{{ about.description }}" maxlength="{{ MAX_DESCRIPTION }}" aria-describedby="h-about-description"{{ invalid("description", bad_text) }} />
+        <input id="f-about-description" name="description" value="{{ about.description }}" maxlength="{{ MAX_DESCRIPTION }}"{{ invalid("description", bad_text, "h-about-description") }} />
         {{ field_error("description", bad_text) }}
         <span class="hint" id="h-about-description">Optional. What this user is or is for.</span>
       </div>
@@ -298,10 +289,10 @@
     <div class="form-grid">
       {# A field the browser searches by any part of a name, from the list
          of every zone. Empty means the zone of the browser. #}
-      {% set bad_zone = err if err_field == "zone" else none %}
+      {% set bad_zone = err if err_field == "zone" and "zone" in left_typed else none %}
       <div class="field{{ ' invalid' if bad_zone }}">
         <label for="f-zone">Show times in</label>
-        <input id="f-zone" name="zone" list="zone-names" value="{{ zone_chosen or '' }}" placeholder="As this browser{% if browser %} ({{ browser }}){% else %} (UTC until it names its zone){% endif %}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="h-zone"{{ invalid("zone", bad_zone) }} />
+        <input id="f-zone" name="zone" list="zone-names" value="{{ left_typed.zone if bad_zone else (zone_chosen or '') }}" placeholder="As this browser{% if browser %} ({{ browser }}){% else %} (UTC until it names its zone){% endif %}" autocomplete="off" autocapitalize="none" spellcheck="false"{{ invalid("zone", bad_zone, "h-zone") }} />
         <datalist id="zone-names">{% for name in zone_names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
         {{ field_error("zone", bad_zone) }}
         <span class="hint" id="h-zone">Type a part of its name, such as Berlin, and choose it. Empty: the zone of this browser.</span>
@@ -318,7 +309,7 @@
 {% if attaches or user.attach_urls %}
 {% call card("Addresses to fetch files from", meta=("The MCP server may fetch a file to attach for you from these, beside those of the installation. Whatever lies below one of them can be attached to a mail you send." if is_me else "The MCP server may fetch a file to attach from these for the user, beside those of the installation.")) %}
   {% if urls_editable %}
-  {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code, ways=ways) }}
+  {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code, ways=ways, error=err if err_field == "attach_urls" else none) }}
   {% else %}
   <ul class="lines">
     {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>

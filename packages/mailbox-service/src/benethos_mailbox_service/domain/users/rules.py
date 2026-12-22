@@ -178,18 +178,22 @@ def require_covers(
         raise ForbiddenError("cannot grant or manage rights the caller lacks")
 
 
-def named(what: str, name: str) -> str:
+def named(what: str, name: str, field: str = "name") -> str:
     """The name as it is kept: without the spaces around it, on one line.
-    A name stored before keeps its characters until it is changed."""
+    A name stored before keeps its characters until it is changed. A
+    refusal names the ``field`` it was given as."""
     name = name.strip()
     if not name:
-        raise BadRequestError(f"{what} needs a name")
+        raise BadRequestError(f"{what} needs a name", field)
     if len(name) > MAX_NAME:
-        raise BadRequestError(f"the name of {what} has {MAX_NAME} characters at most")
+        raise BadRequestError(
+            f"the name of {what} has {MAX_NAME} characters at most", field
+        )
     if text.has_control(name):
         raise BadRequestError(
             f"the name of {what} must not hold a line break, a control "
-            "character or an invisible mark"
+            "character or an invisible mark",
+            field,
         )
     return name
 
@@ -208,12 +212,14 @@ def described(description: str) -> str | None:
         return None
     if len(description) > MAX_DESCRIPTION:
         raise BadRequestError(
-            f"the description of a user has {MAX_DESCRIPTION} characters at most"
+            f"the description of a user has {MAX_DESCRIPTION} characters at most",
+            "description",
         )
     if text.has_control(description):
         raise BadRequestError(
             "the description of a user must not hold a line break, a "
-            "control character or an invisible mark"
+            "control character or an invisible mark",
+            "description",
         )
     return description
 
@@ -228,7 +234,7 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
         try:
             each = allowed_fetch_address(value.strip())
         except ValueError as exc:
-            raise BadRequestError(f"attach_urls: {exc}") from None
+            raise BadRequestError(f"attach_urls: {exc}", "attach_urls") from None
         if each not in kept:
             kept.append(each)
     return kept

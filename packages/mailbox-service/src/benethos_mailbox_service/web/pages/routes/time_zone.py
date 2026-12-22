@@ -26,7 +26,7 @@ async def choose_time_zone(
     zone: Annotated[str, Form()] = "",
 ) -> Response:
     here = settings_tab(caller.user_id)
-    with failing(here, field="zone"):
+    with failing(here, typed={"zone": zone}):
         chosen = zones.set_zone(caller, zone.strip())
     holds = chosen or str(browser_zone(request) or "UTC")
     return back(request, here, f"Times are now in {holds}.")

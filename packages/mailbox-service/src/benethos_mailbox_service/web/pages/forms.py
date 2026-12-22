@@ -15,6 +15,7 @@ from benethos_mailbox_common.log import redact
 
 from ...errors import MailboxServiceError
 from .refusals import in_page_words
+from .session import Left
 
 # A refused form comes back with this status, what was typed, the reason.
 REFUSED = 400
@@ -85,14 +86,22 @@ def first_problem(exc: ValidationError, labels: Mapping[str, str] | None = None)
 def text_of(form: Mapping[str, object], key: str, *, strip: bool = True) -> str:
     """A field of a submitted form as text, empty when it is not there,
     without the spaces around it unless ``strip`` is false."""
-    value = str(form.get(key) or "")
+    value = form.get(key)
+    if not isinstance(value, str):
+        return ""  # not there, or a file sent under the field's name
     return value.strip() if strip else value
 
 
 def texts_of(form: FormData, key: str) -> list[str]:
     """Every value of a field that a form sends several times, such as
-    ticked boxes, as text. Empty values are left out."""
-    return [str(value) for value in form.getlist(key) if value]
+    ticked boxes, as text. Empty values and files are left out."""
+    return [v for v in form.getlist(key) if isinstance(v, str) and v]
+
+
+def _field_of(exc: ValidationError) -> str | None:
+    """The field the first problem of a model lies in."""
+    loc = exc.errors()[0]["loc"]
+    return loc[0] if loc and isinstance(loc[0], str) else None
 
 
 M = TypeVar("M", bound=BaseModel)
@@ -110,7 +119,8 @@ def model_of(
     try:
         return model.model_validate(fields)
     except ValidationError as exc:
-        raise error(message or first_problem(exc)) from None
+        said = message or first_problem(exc)
+        raise error(said, field=_field_of(exc)) from None
 
 
 # The page of a form again, with what was typed and the reason it was
@@ -120,36 +130,20 @@ Again = Callable[[str], Response | Awaitable[Response]]
 
 class FormFailedError(Exception):
     """A form did not go through. With ``again`` its page is shown again
-    with what was typed and ``error``, else the browser goes back to
-    ``path`` with ``error``, and with ``dialog`` that page opens the
-    dialog of this id again, the error in it. ``first``: the method of
-    the second factor that page shows first. ``field``: the name of the
-    field the error belongs to, which that page marks. ``name``: the name
-    typed in the dialog, which it shows again, never a secret. The pages'
-    error handler does either."""
+    with what was typed and the error, else the browser goes back to
+    ``path``. Either page shows what the form ``left``: the error, the
+    dialog to open again, the field to mark. The pages' error handler
+    does either."""
 
-    def __init__(
-        self,
-        path: str,
-        error: str,
-        again: Again | None = None,
-        dialog: str | None = None,
-        first: str | None = None,
-        field: str | None = None,
-        name: str | None = None,
-    ) -> None:
-        super().__init__(error)
+    def __init__(self, path: str, left: Left, again: Again | None = None) -> None:
+        super().__init__(left.error)
         self.path = path
-        self.error = error
+        self.left = left
         self.again = again
-        self.dialog = dialog
-        self.first = first
-        self.field = field
-        self.name = name
 
-
-# The field an error belongs to: a name, or a function of the error.
-FieldOf = str | Callable[["MailboxServiceError | FormError"], str | None] | None
+    @property
+    def error(self) -> str:
+        return self.left.error or ""
 
 
 @contextmanager
@@ -157,35 +151,31 @@ def failing(
     path: str,
     prefix: str = "",
     again: Again | None = None,
-    dialog: FieldOf = None,
+    dialog: str | None = None,
     first: str | None = None,
-    field: FieldOf = None,
-    name: str | None = None,
+    field: str | None = None,
+    typed: Mapping[str, str] | None = None,
 ) -> Iterator[None]:
     """A domain error or a form error inside sends the browser back to
     ``path`` with the message, ``prefix`` in front of it, or shows the
     form's page ``again``: an editor keeps what was typed (docs/mailbox-service/UI.md
     4.7). A form sent from a dialog names it as ``dialog``: the page opens it
-    again with the message, or finds it from the error, as ``field``
-    does. A form with a second factor names the
+    again with the message. A form with a second factor names the
     method it came by as ``first`` (``first_way``): the page shows it
-    first again. ``field`` names the field the error belongs to, or
-    finds it from the error, else a form error names its own: the page
-    marks it (UI.md 4.7). ``name``: what was typed in the dialog's field
-    Name, shown in it again. A secret is never passed here."""
+    first again. The page marks the field the error names, else the one
+    named as ``field``. ``typed``: what a page that is not shown ``again``
+    puts back into its fields, by their names. A secret is never passed
+    here."""
     try:
         yield
     except (MailboxServiceError, FormError) as exc:
-        said = in_page_words(exc.message)
-        where = field(exc) if callable(field) else field
-        if where is None and isinstance(exc, FormError):
-            where = exc.field
-        raise FormFailedError(
-            path,
-            redact.redact(f"{prefix}{said}"),
-            again,
-            dialog(exc) if callable(dialog) else dialog,
-            first,
-            where,
-            name,
-        ) from None
+        # The API names the field in front, a page shows where it stands.
+        said = exc.message.removeprefix(f"{exc.field}: ")
+        left = Left(
+            error=redact.redact(f"{prefix}{in_page_words(said)}"),
+            dialog=dialog,
+            first=first,
+            field=exc.field or field,
+            typed=dict(typed or {}),
+        )
+        raise FormFailedError(path, left, again) from None

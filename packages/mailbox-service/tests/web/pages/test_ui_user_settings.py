@@ -4,8 +4,6 @@ account menu. On another's page the zone is read and not chosen."""
 
 from __future__ import annotations
 
-import re
-
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
@@ -77,7 +75,7 @@ def test_the_password_and_the_zone_return_to_the_tab(services: Services) -> None
         },
     )
     assert str(refused.url).endswith(tab)
-    assert re.search(r'<dialog [^>]*id="change-password"[^>]* data-open', refused.text)
+    assert "data-open" not in refused.text
     assert "Your password is not right." in refused.text
     fresh = "a few words in a row"
     changed = post(

@@ -22,6 +22,7 @@ from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
 from benethos_mailbox_service.web.pages import templates
 from benethos_mailbox_service.web.pages.deps import Actor, Viewer
+from benethos_mailbox_service.web.pages.session import Left
 
 from ...conftest import (
     ADMIN,
@@ -116,14 +117,14 @@ def said(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The errors the forms hand to the page that follows, which the user
     may not be allowed to open."""
     found: list[str] = []
-    show_once = templates.show_once
+    leave_next = templates.leave_next
 
-    def kept(request: Request, key: str, value: str) -> None:
-        if key == "err":
-            found.append(value)
-        show_once(request, key, value)
+    def kept(request: Request, left: Left) -> None:
+        if left.error:
+            found.append(left.error)
+        leave_next(request, left)
 
-    monkeypatch.setattr(templates, "show_once", kept)
+    monkeypatch.setattr(templates, "leave_next", kept)
     return found
 
 

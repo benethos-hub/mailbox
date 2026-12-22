@@ -1,9 +1,9 @@
 """Change password in a browser: the card holds the new password twice,
 its button and Enter in a field of the card open the dialog that asks
 the proof, as every step does, and a slip in the card shows before it.
-A wrong proof opens the dialog again. With a second factor the dialog
-asks a code as well, and in Chromium a passkey, which sends the form
-with the button pressed."""
+A wrong proof leads back to the card, where the new password is typed
+anew. With a second factor the dialog asks a code as well, and in
+Chromium a passkey, which sends the form with the button pressed."""
 
 from __future__ import annotations
 
@@ -78,15 +78,15 @@ def test_the_proof_is_asked_in_the_dialog_with_a_code(
         expect(
             dialog.get_by_text("Your password and a second step confirm it is you.")
         ).to_be_visible()
-        # A wrong code opens the dialog again with the message.
+        # A wrong code: the message at the top, the cursor in the card.
         page.fill(PROOF, password)
         page.fill("#f-change-password-totp", "000000")
         page.press("#f-change-password-totp", "Enter")
-        expect(dialog).to_be_visible()
-        expect(dialog.locator(".notice.err")).to_be_visible()
+        expect(page.locator("main > .notice.err")).to_be_visible()
+        expect(dialog).to_be_hidden()
+        expect(page.locator("#f-new")).to_be_focused()
         assert violations(page) == []
         # The new password is typed again, then Enter in the dialog sends it.
-        dialog.get_by_role("button", name="Cancel").click()
         _new_password(page)
         page.get_by_role("button", name="Change password").click()
         page.fill(PROOF, password)

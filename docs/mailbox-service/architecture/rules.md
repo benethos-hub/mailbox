@@ -276,7 +276,9 @@ fix that first, and say so.
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in
-  `web/pages/session.py`, and the zone of the request by `zone_of` in
+  `web/pages/session.py`, what a refused form left for the page this
+  request answers with by `leave_here` and `take_left` there, and the
+  zone of the request by `zone_of` in
   `web/pages/zone.py`.
 - Time and sleep are handed in (`clock`, `sleep`), so a test runs in no
   time. In the domain the defaults are `utc_now` and `anyio.sleep`.

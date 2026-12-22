@@ -94,7 +94,7 @@ def test_a_refusal_of_no_row_opens_the_rows_as_before(ui: TestClient) -> None:
     fields["name"] = ""
     page = post(ui, "/ui/users", fields).text
     assert 'class="notice err"' in page
-    assert _marked(page) == []
+    assert _marked(page) == ["name"]
     assert _open_rows(page) == ["0", "1", "new"]
 
 

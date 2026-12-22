@@ -99,6 +99,18 @@ function usable(step) {
   );
 }
 
+// Whether a part of a form is in use: in no dialog, or in the open one.
+// A dialog closed with Cancel stays in its form, and its step then asks
+// for nothing.
+function inUse(part) {
+  const dialog = part.closest("dialog");
+  return !dialog || dialog.open;
+}
+
+function firstInUse(form, selector) {
+  return [...(form.querySelectorAll?.(selector) || [])].find(inUse);
+}
+
 function active(step) {
   return step.querySelector("[data-way]:not([hidden])");
 }
@@ -134,7 +146,8 @@ function focus(step) {
   target?.focus();
 }
 
-function start(step) {
+// Shows the first method of the step, or the one named to come first.
+function begin(step) {
   const ways = usable(step);
   if (!ways.length) return;
   for (const pick of step.querySelectorAll("[data-way-pick]")) {
@@ -145,7 +158,6 @@ function start(step) {
     step.dataset.waysFirst || step.closest("dialog[data-open]")?.dataset.waysFirst;
   const first = ways.find((way) => way.dataset.way === named);
   show(step, (first || ways[0]).dataset.way);
-  if ("waysFocus" in step.dataset) focus(step);
 }
 
 // The submit button a step means where none was pressed: in a dialog its
@@ -174,6 +186,8 @@ async function sign(form, way, sender) {
   try {
     const options = request(JSON.parse(way.dataset.passkeyOptions));
     const credential = await navigator.credentials.get({ publicKey: options });
+    // Cancelled in the page while the browser asked: nothing is sent.
+    if (!inUse(way)) return;
     way.querySelector("[name=passkey]").value = answerOf(credential);
   } finally {
     waiting(form, buttons, false);
@@ -229,19 +243,29 @@ window.addEventListener(
   "submit",
   (event) => {
     const form = event.target;
-    const choosing = form.querySelector?.("[data-ways-choices]:not([hidden])");
+    const choosing = firstInUse(form, "[data-ways-choices]:not([hidden])");
     if (choosing) {
       event.preventDefault();
       event.stopImmediatePropagation();
       choosing.querySelector("[data-way-pick]:not([hidden])")?.focus();
       return;
     }
-    const way = form.querySelector?.('[data-way="passkey"]:not([hidden])');
+    const way = firstInUse(form, '[data-way="passkey"]:not([hidden])');
     if (!way || way.querySelector("[name=passkey]").value) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if ("passkeyBusy" in form.dataset) return;
     sign(form, way, event.submitter).catch((error) => failed(form, error, false));
+  },
+  true,
+);
+
+// A dialog closed starts anew when it opens next: its step shows its
+// first method, and the form's buttons are free, those outside it as well.
+document.addEventListener(
+  "close",
+  (event) => {
+    for (const step of event.target.querySelectorAll("[data-ways]")) begin(step);
   },
   true,
 );
@@ -275,7 +299,10 @@ document.addEventListener("click", (event) => {
 function reveal() {
   const shown = works ? "[data-passkey-create]" : "[data-passkey-missing]";
   for (const element of document.querySelectorAll(shown)) element.hidden = false;
-  for (const step of document.querySelectorAll("[data-ways]")) start(step);
+  for (const step of document.querySelectorAll("[data-ways]")) {
+    begin(step);
+    if ("waysFocus" in step.dataset) focus(step);
+  }
 }
 
 if (document.readyState === "loading") {

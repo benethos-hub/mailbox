@@ -32,7 +32,7 @@ from ...services import Accounts, Discoverer, Status, get_accounts, get_oauth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
-from ..forms import REFUSED, FormError, failing, text_of, whole_number
+from ..forms import REFUSED, failing, text_of, whole_number
 from ..navigation import outboxes
 from ..refusals import in_page_words
 from ..session import is_reload, take_once
@@ -240,7 +240,10 @@ async def discover(request: Request, caller: Actor, discovery: Discoverer) -> Re
     access logs, answered with the page itself: a lookup changes nothing."""
     form = await request.form()
     email = text_of(form, "email")
-    with failing("/ui/accounts/new"):
+    with failing(
+        "/ui/accounts/new",
+        again=lambda err: _connect_page(request, email, REFUSED),
+    ):
         found = await discovery.discover(caller, email)
     return _connect_page(
         request,
@@ -376,25 +379,24 @@ async def update_account(
         rename = Rename(AccountForm.of(form).display_name or None)
     typed_secret = bool(_credentials(form))
 
-    def field(exc: MailboxServiceError | FormError) -> str | None:
-        # The provider refused the secret just typed: its field says so.
-        refused = isinstance(exc, ProviderAuthError) and typed_secret
-        return "password" if refused else None
-
     with failing(
         here,
         again=lambda err: _account_page(
             request, caller, account_id, accounts, status, form, err
         ),
-        field=field,
     ):
-        await accounts.update(
-            caller,
-            account_id,
-            settings=_submitted(form),
-            credentials=_credentials(form),
-            rename=rename,
-        )
+        try:
+            await accounts.update(
+                caller,
+                account_id,
+                settings=_submitted(form),
+                credentials=_credentials(form),
+                rename=rename,
+            )
+        except ProviderAuthError as exc:
+            # The provider refused the secret just typed: its field says so.
+            exc.field = "password" if typed_secret else None
+            raise
     return back(request, here, "Saved.")
 
 

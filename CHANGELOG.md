@@ -1123,6 +1123,29 @@ adheres to [Semantic Versioning](https://semver.org/).
   text.
 - `benethos-mailbox-service`: a batch on the page Users says how many of
   the ticked users are gone, in place of their ids.
+- `benethos-mailbox-service`: a refusal of a form in the UI is always
+  seen. One whose dialog is gone from the page, since someone else did
+  the step meanwhile, was shown nowhere. After Cancel in the dialog of
+  the addresses Save sent nothing, and with a passkey Save on Settings
+  asked for it, or did nothing. Change password with a wrong password
+  opened its dialog over two empty fields, and the right one then sent
+  nothing: the page now starts at the new password.
+- `benethos-mailbox-service`: an error in the UI stands at its field on
+  New user, New role, New token, a webhook, the mail form, New keyword,
+  the password set for a user, the addresses and the lists of Settings.
+  A user's name that holds the word "description" was marked at the
+  description. A screen reader reads the error where the field has a
+  hint as well.
+- `benethos-mailbox-service`: what was typed for a provider's app, a
+  keyword, an address to look up and a time zone is still there after a
+  refusal.
+- `benethos-mailbox-service`: the page asked for is kept through a wrong
+  password and too many wrong codes at the sign-in.
+- `benethos-mailbox-service`: a link to the way back from a provider no
+  longer writes its own words into a page, and is `404` for a provider
+  that does not exist.
+- `benethos-mailbox-service`: a file sent under the name of a text field
+  in the UI counts as nothing typed.
 
 ## [0.19.0] - 2026-12-20
 

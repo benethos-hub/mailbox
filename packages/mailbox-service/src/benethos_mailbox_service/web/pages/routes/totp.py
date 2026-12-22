@@ -35,7 +35,7 @@ async def begin(
         FACTOR_PAGE,
         dialog="add-device",
         first=confirmed.first,
-        name=name[:MAX_DEVICE_NAME],
+        typed={"name": name[:MAX_DEVICE_NAME]},
     ):
         begun = await totp.begin(
             caller, name, confirmed.password, confirmed.code, confirmed.proof

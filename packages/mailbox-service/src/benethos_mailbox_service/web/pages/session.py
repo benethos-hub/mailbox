@@ -19,9 +19,10 @@ changes something. The cookie is ``HttpOnly`` and ``SameSite=Strict`` too.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import Generic, TypeVar
 
 from fastapi import Request
 
@@ -82,11 +83,30 @@ class PendingPasskey:
     until: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class Left:
+    """What a form leaves for the page that follows it: ``message``, what
+    it did, or ``error``, why it was refused. With an error also the id of
+    the ``dialog`` to open again, the method of the second factor that
+    came ``first``, the name of the ``field`` the error belongs to, and
+    what was ``typed``, by the name of its field, never a secret."""
+
+    message: str | None = None
+    error: str | None = None
+    dialog: str | None = None
+    first: str | None = None
+    typed: Mapping[str, str] = field(default_factory=dict)
+    field: str | None = None
+
+
+T = TypeVar("T")
+
+
 @dataclass(frozen=True)
-class Kept:
+class Kept(Generic[T]):
     """Something shown on the next page only, until a time."""
 
-    value: str
+    value: T
     until: datetime
 
 
@@ -113,7 +133,9 @@ class UiSession:
     challenge: str | None = None
     # Shown on the next page only, e.g. a new token: kept here, never in a
     # URL, and gone once shown or once its time ran out.
-    once: dict[str, Kept] = field(default_factory=dict)
+    once: dict[str, Kept[str]] = field(default_factory=dict)
+    # What the last form left for the next page.
+    left: Kept[Left] | None = None
     # The page asked for at the sign-in, kept while a password set by
     # someone else is changed first, and gone once it is.
     after_change: str | None = None
@@ -243,6 +265,17 @@ class SessionStore:
         kept = session.once.pop(key, None)
         return kept.value if kept is not None else None
 
+    def keep_left(self, session: UiSession, left: Left) -> None:
+        """What a form leaves for the next page, for as long as
+        ``keep_once``. The last form's counts."""
+        session.left = Kept(left, self._clock() + value_now(self._shown_once))
+
+    def take_left(self, session: UiSession) -> Left | None:
+        """What ``keep_left`` kept, once, unless its time ran out."""
+        _forget_shown(session, self._clock())
+        kept, session.left = session.left, None
+        return kept.value if kept is not None else None
+
     def begin_pending(self, signed: SignedIn, next: str) -> str:
         """A pending sign-in after the password, with an id of its own for
         its cookie."""
@@ -317,6 +350,8 @@ def _forget_shown(session: UiSession, now: datetime) -> None:
     """Drops what the session kept to show once and whose time ran out."""
     for gone in [k for k, kept in session.once.items() if kept.until <= now]:
         del session.once[gone]
+    if session.left is not None and session.left.until <= now:
+        session.left = None
 
 
 def store_of(request: Request) -> SessionStore:
@@ -393,6 +428,29 @@ def show_once(request: Request, key: str, value: str) -> None:
 def take_once(request: Request, key: str) -> str | None:
     """What ``show_once`` kept under ``key``, once."""
     return store_of(request).take_once(session_of(request), key)
+
+
+# Where ``leave_here`` keeps what a refused form left for its own page.
+_LEFT = "ui_left"
+
+
+def leave_here(request: Request, left: Left) -> None:
+    """Keep ``left`` for the page this request answers with."""
+    setattr(request.state, _LEFT, left)
+
+
+def leave_next(request: Request, left: Left) -> None:
+    """Keep ``left`` in the session for its next page."""
+    store_of(request).keep_left(session_of(request), left)
+
+
+def take_left(request: Request) -> Left:
+    """What a form left for this page, once: the one of this request, else
+    the one before it."""
+    found = found_for(request)
+    before = store_of(request).take_left(found.session) if found is not None else None
+    here = getattr(request.state, _LEFT, None)
+    return here if isinstance(here, Left) else (before or Left())
 
 
 def session_of(request: Request) -> UiSession:

@@ -141,7 +141,7 @@
     {% call confirm_fields("add", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-name">Name</label>
-      <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Phone" />
+      <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ left_typed.name if again and 'name' in left_typed else '' }}" placeholder="e.g. Phone" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}
@@ -156,7 +156,7 @@
     {% call confirm_fields("passkey", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-passkey-name">Name</label>
-      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Laptop" />
+      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ left_typed.name if again and 'name' in left_typed else '' }}" placeholder="e.g. Laptop" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}

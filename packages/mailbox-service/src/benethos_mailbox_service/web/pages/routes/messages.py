@@ -15,7 +15,7 @@ from benethos_mailbox_common.values import text
 from ....data.models import MessageBatch, MessageUpdate
 from ...services import Mailbox
 from ..deps import Actor
-from ..forms import FormError, failing, first_problem, model_of, text_of
+from ..forms import FormError, failing, first_problem, model_of, text_of, texts_of
 from ..navigation import mail_url, message_url
 from ..refusals import sentence
 from ..templates import back, local_path
@@ -76,15 +76,17 @@ async def keywords(
     here = _at(account_id, message_id, form)
     adding = text_of(form, "add")
     removing = text_of(form, "remove", strip=False)
-    with failing(here):
+    with failing(here, typed={"keyword": adding}):
         if adding.startswith("$"):
-            raise FormError("Keywords starting with $ belong to the mail protocol.")
+            raise FormError(
+                "Keywords starting with $ belong to the mail protocol.", "add_keywords"
+            )
         if adding:
             fields = {"add_keywords": [adding]}
         elif removing:
             fields = {"remove_keywords": [removing]}
         else:
-            raise FormError("Type a keyword.")
+            raise FormError("Type a keyword.", "add_keywords")
         changes = model_of(MessageUpdate, fields, message=KEYWORD_RULE)
         await mailbox.update_message(caller, account_id, message_id, changes)
     return back(request, here)
@@ -130,7 +132,7 @@ async def batch(
     """The action menu above a list, for the messages ticked in it."""
     form = await request.form()
     listing = local_path(text_of(form, "back", strip=False), mail_url(account_id))
-    ids = [str(i) for i in form.getlist("ids")]
+    ids = texts_of(form, "ids")
     action = text_of(form, "action", strip=False)
     if not ids:
         return back(request, listing, error="Tick at least one message.")

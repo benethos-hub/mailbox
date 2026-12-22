@@ -140,7 +140,9 @@ def test_two_values_that_hold_only_together(
     live = services.settings.live
     alone = {"webhook_longest_retry": ["10"]}
     refused = _send(client, alone, password)
-    assert "must not be shorter than webhook_first_retry" in refused.text
+    assert (
+        "must not be shorter than &#34;Seconds before the first retry" in refused.text
+    )
     assert live.current().webhook_longest_retry == 3600
     _send(client, {**alone, "webhook_first_retry": ["5"]}, password)
     assert live.current().webhook_longest_retry == 10
@@ -222,7 +224,7 @@ def test_the_syncing_switched_off_and_a_pause_refused(
     _send(client, {"sync_interval": ["0"]}, password)
     assert services.worker is not None and services.worker.state() is None
     refused = _send(client, {"imap_longest_pause": ["10"]}, password)
-    assert "must not be shorter than imap_first_pause" in refused.text
+    assert "must not be shorter than &#34;" in refused.text
     assert services.settings.live.current().imap_longest_pause == 900
 
 

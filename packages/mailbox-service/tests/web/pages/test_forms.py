@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+
 import pytest
+from starlette.datastructures import FormData, UploadFile
 
 from benethos_mailbox_service.data.models import FolderCreate
 from benethos_mailbox_service.web.pages.forms import (
     FormError,
     model_of,
     text_of,
+    texts_of,
     whole_number,
 )
 
@@ -33,6 +37,22 @@ def test_a_field_as_text() -> None:
     assert text_of(form, "name") == "Anna"
     assert text_of(form, "name", strip=False) == "  Anna "
     assert text_of(form, "empty") == "" and text_of(form, "missing") == ""
+
+
+def test_a_file_sent_under_the_name_of_a_text_is_no_text() -> None:
+    """Its ``repr`` was taken as what was typed, a user of that name made."""
+    form = FormData(
+        [("name", UploadFile(BytesIO(b"x"), filename="n.txt")), ("name", "")]
+    )
+    assert text_of(form, "name") == "" and texts_of(form, "name") == []
+    only = FormData([("name", UploadFile(BytesIO(b"x"), filename="n.txt"))])
+    assert text_of(only, "name") == ""
+
+
+def test_what_the_model_refuses_names_its_field() -> None:
+    with pytest.raises(FormError) as refused:
+        model_of(FolderCreate, {"name": ""})
+    assert refused.value.field == "name"
 
 
 def test_a_whole_number_is_written_in_the_digits_0_to_9() -> None:

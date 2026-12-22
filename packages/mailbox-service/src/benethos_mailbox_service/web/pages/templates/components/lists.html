@@ -12,7 +12,7 @@
    emptied field takes its entry out, a filled new one adds it, and the
    dialog stands in the page. With it, Remove and Add act in the page,
    and Save shows only once the list differs from ``was``. #}
-{% from "components/ui.html" import csrf_field, form_dialog, icon, invalid with context %}
+{% from "components/ui.html" import csrf_field, field_error, form_dialog, icon, invalid with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {# What a field of an entry takes: machine values, never corrected or
    capitalised, and for ``kind`` "url" the keyboard of an address. #}
@@ -22,7 +22,8 @@
    their own, so a larger form holds them as well. ``id`` names the
    field of a new entry, ``was`` the entries as the page showed them,
    ``kind`` what an entry is, ``hint`` the rule an entry meets,
-   ``error`` a refusal the field of a new entry is marked with. One
+   ``error`` a refusal the field of a new entry is marked with, its text
+   shown by the caller as the ``field_error`` of ``name``. One
    framed block: a row per entry with its bin at the end, the new entry
    as the last row with its plus. #}
 {% macro list_rows(id, name, entries, was, label, new_label, kind=None, hint=None, error=none) %}
@@ -39,15 +40,16 @@
   <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
 </div>
 {% endmacro %}
-{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}, kind=None, hint=None, review=none, needs_code=False, ways=none) %}
+{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}, kind=None, hint=None, review=none, needs_code=False, ways=none, error=none) %}
 <form method="post" action="{{ url }}" id="{{ id }}" data-list-form>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
-  {{ list_rows(id, name, entries, was, label, new_label, kind=kind, hint=hint) }}
+  {{ list_rows(id, name, entries, was, label, new_label, kind=kind, hint=hint, error=error) }}
+  {{ field_error(name, error) }}
   {# The dialog comes first, so Enter in its fields means its Save. #}
   {% if review %}{{ _save_dialog("save-" ~ id, review, needs_code, ways) }}{% endif %}
   <div data-list-save>
-    <div class="form-actions"><button class="primary" type="submit" name="step" value="review">{{ icon("check-lg") }} Save</button></div>
+    <div class="form-actions"><button class="primary" type="submit" name="step" value="review" formnovalidate>{{ icon("check-lg") }} Save</button></div>
   </div>
 </form>
 {% endmacro %}

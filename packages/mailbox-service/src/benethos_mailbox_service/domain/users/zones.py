@@ -41,7 +41,7 @@ class ZoneService:
             try:
                 zones.zone_named(name)
             except ValueError as refused:
-                raise BadRequestError(str(refused)) from None
+                raise BadRequestError(str(refused), "zone") from None
         chosen = name or None
         self._users.set_zone(access.user_id, chosen)
         return chosen

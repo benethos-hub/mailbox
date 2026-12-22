@@ -14,6 +14,7 @@ from benethos_mailbox_service.web.pages.session import (
     COOKIE,
     IDLE,
     RELOAD_HEADER,
+    Left,
     SessionStore,
 )
 
@@ -127,6 +128,6 @@ def test_a_reload_leaves_a_message_for_the_next_whole_page(ui: TestClient) -> No
     store: SessionStore = ui.app.state.ui_sessions  # type: ignore[attr-defined]
     session = store.get(ui.cookies[COOKIE], used=False)
     assert session is not None
-    store.keep_once(session, "msg", "Saved for the page.")
+    store.keep_left(session, Left(message="Saved for the page."))
     assert "Saved for the page." not in ui.get("/ui/accounts", headers=RELOAD).text
     assert "Saved for the page." in ui.get("/ui/accounts").text
