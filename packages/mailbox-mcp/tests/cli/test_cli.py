@@ -211,7 +211,9 @@ def _serving_http(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
         lambda ops, connect=None, every=0, **_: object(),
     )
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     return served
 
@@ -281,7 +283,9 @@ def test_the_catalogue_over_http_serves_without_them(
     served: list[dict[str, object]] = []
     monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "true")
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     cli.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
     assert [call["host"] for call in served] == ["0.0.0.0"]

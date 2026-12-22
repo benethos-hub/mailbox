@@ -16,7 +16,7 @@ from pydantic import (
 
 from benethos_mailbox_common.settings import files
 
-from .config import PREFIX, SERVICE, LogLevel
+from .config import SERVICE, LogLevel, Named
 
 # What a catalogue heeds, by their fields: those of serving. Its bearer
 # token still guards it over HTTP.
@@ -37,16 +37,10 @@ _OF_SERVING = frozenset(
 _TRUTH = TypeAdapter(bool)
 
 
-class Base(files.FileSettings):
+class Base(Named):
     """The settings of every program, prefix ``MAILBOX_MCP_``, and the
     service's address by the names the client reads. An empty value
     counts as not set."""
-
-    model_config = {
-        "env_prefix": PREFIX,
-        "env_ignore_empty": True,
-        "populate_by_name": True,
-    }
 
     # Lists every tool as the program lists them and runs none but
     # server_status: for a directory that reads the tool list in a sandbox.

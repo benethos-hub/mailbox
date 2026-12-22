@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = options.parser(program)
     args = parser.parse_args(rest)
     if getattr(args, "list_tools", False):
-        per_caller = program != options.DEFAULT
+        per_caller = options.PROGRAMS[program].per_caller
         sys.stdout.write(anyio.run(serving.tools_json, per_caller))
         return
     try:

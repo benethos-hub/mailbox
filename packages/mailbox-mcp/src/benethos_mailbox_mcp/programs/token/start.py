@@ -9,7 +9,7 @@ import sys
 
 from ... import attach, serving
 from ...errors import MailboxError, ToolError
-from ...service import Environment, connector, from_environment
+from ...service import Environment, connector, environment_of
 from ...settings import APP
 from .settings import TokenSettings
 
@@ -27,49 +27,22 @@ def serve(settings: TokenSettings) -> None:
     if settings.catalogue:
         built = catalogue(settings)
     else:
-        built = with_tools(settings, service(settings))
+        service = settings.service_token
+        mine = service.get_secret_value() if service else ""
+        built = with_tools(settings, environment_of(settings, mine))
     if settings.transport == "stdio":
         serving.serve_stdio(built, token)
         return
-    serving.serve_http(
-        built,
-        host=settings.host,
-        port=settings.port,
-        path=settings.path,
-        allowed_hosts=settings.allowed_hosts,
-        allowed_origins=settings.allowed_origins,
-        log_level=settings.log_level,
-        token=token,
-        catalogue=settings.catalogue,
-    )
-
-
-def service(settings: TokenSettings) -> Environment:
-    """The service as the settings name it. Without an address, the
-    client's default."""
-    token = settings.service_token
-    return Environment(
-        url=(settings.service_url or from_environment().url).rstrip("/"),
-        token=token.get_secret_value() if token else "",
-        allow_http=settings.service_allow_http,
-    )
+    serving.serve_http(built, settings, token=token)
 
 
 def unguarded(settings: TokenSettings, bearer: str | None) -> str | None:
     """Why the server may not serve as set, else None: the rule of
-    ``serving.unguarded``, asked before the service is. A catalogue
-    serves no working tool. Origins that name no host are refused over
-    HTTP in every case."""
+    ``serving.refusal``, asked before the service is. Over stdio nothing
+    reaches it but its client."""
     if settings.transport == "stdio":
         return None
-    no_host = serving.hostless(settings.allowed_hosts, settings.allowed_origins)
-    if no_host:
-        return no_host
-    if settings.catalogue:
-        return None
-    return serving.unguarded(
-        settings.host, bearer, settings.allowed_hosts, settings.allowed_origins
-    )
+    return serving.refusal(settings, bearer, per_caller=False)
 
 
 def catalogue(settings: TokenSettings) -> serving.Server:

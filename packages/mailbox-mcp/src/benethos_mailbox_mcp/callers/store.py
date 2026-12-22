@@ -1,6 +1,6 @@
 """The callers of pass-through and the way oauth.
 
-In the fixed way the instance has one caller, its own token's. In
+In the token program the instance has one caller, its own token's. In
 pass-through each caller brings an API token of its own, in the way
 oauth the token a connected app got for this instance, and ``Callers``
 keeps them: found by the SHA-256 of the token, never by the token, which only

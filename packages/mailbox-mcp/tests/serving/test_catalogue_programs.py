@@ -64,7 +64,11 @@ def _started(
     for name, value in variables.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: found.append((built, kwargs))
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: found.append(
+            (built, {**dict(settings), **kwargs})
+        ),
     )
     monkeypatch.setattr(
         cli.serving,

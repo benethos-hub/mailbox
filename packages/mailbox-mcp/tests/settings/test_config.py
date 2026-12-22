@@ -14,7 +14,7 @@ from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp.programs.oauth import OAuthSettings
 from benethos_mailbox_mcp.programs.passthrough import PassthroughSettings
 from benethos_mailbox_mcp.programs.token import TokenSettings
-from benethos_mailbox_mcp.settings import config
+from benethos_mailbox_mcp.settings import Base, config
 
 # The real one: conftest.py puts the config folder into a test's own.
 
@@ -418,3 +418,28 @@ def test_http_only_for_this_machine(host: str) -> None:
         TokenSettings, None, attach_urls=f"http://{host}:8080/v1/links/"
     )
     assert found.attach_addresses[0].scheme == "http"
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [TokenSettings, PassthroughSettings, OAuthSettings],
+    ids=lambda k: k.__name__,
+)
+def test_every_path_of_a_program_counts_from_its_settings_file(
+    kind: type[Base], tmp_path: Path
+) -> None:
+    """Taken from the fields, so a new one is not forgotten."""
+    folder = tmp_path / "elsewhere"
+    names = [
+        name
+        for name, field in kind.model_fields.items()
+        if "Path" in str(field.annotation)
+    ]
+    assert bool(names) is (kind is TokenSettings)
+    lines = "".join(f"{config.variable(name)}=here\n" for name in names)
+    named = write(folder / "mcp.env", lines)
+    moved = config._rebased(kind, config.settings_file(named), {})
+    assert len(moved) == len(names)
+    for value in moved.values():
+        [found] = value if isinstance(value, list) else [value]
+        assert Path(found).resolve() == (folder / "here").resolve()

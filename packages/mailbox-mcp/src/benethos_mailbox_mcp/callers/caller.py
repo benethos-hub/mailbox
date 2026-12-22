@@ -101,7 +101,7 @@ def addresses_of(me: Me) -> Named:
 
 def of(caller: Caller | None) -> str:
     """Who ``caller`` is in a line of the log: its user in pass-through,
-    its user and app in the way oauth, nothing in the fixed way, whose
+    its user and app in the way oauth, nothing in the token program, whose
     lines read as they always did. Never its token, nor a digest."""
     if caller is None or not caller.user_id:
         return ""

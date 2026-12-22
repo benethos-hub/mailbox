@@ -43,7 +43,9 @@ def _starting(
             monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(server, "allowed_operations", asked)
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     return served
 
@@ -212,7 +214,7 @@ def test_oauth_starts_on_loopback_without_asking_the_service(
     with caplog.at_level(logging.INFO):
         cli.main(["oauth"])
     assert (
-        "in the way oauth, as https://mcp.example.org/mcp, each caller with "
+        "reached as https://mcp.example.org/mcp, each caller with "
         "the token of a connected app from https://auth.example.org"
     ) in caplog.text
     assert "fetched below the addresses the service allows each caller" in (caplog.text)

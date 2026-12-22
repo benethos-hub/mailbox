@@ -1,6 +1,6 @@
 """The guards of the MCP server over HTTP: the binds and the hosts it
 may serve on, the Host and Origin checks against DNS rebinding, and in
-the fixed way the bearer guard, which admits callers with one shared
+the token program the bearer guard, which admits callers with one shared
 token, ``MAILBOX_MCP_BEARER_TOKEN``. It is not passed on: the server
 calls the REST API with its own ``MAILBOX_SERVICE_TOKEN``, whose user
 decides which tools exist.
@@ -17,7 +17,9 @@ from urllib.parse import urlsplit
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from ..settings import variable
+from benethos_mailbox_common.values import urls
+
+from ..settings import Base, variable
 
 ENV_VAR = variable("bearer_token")
 
@@ -25,7 +27,7 @@ ENV_VAR = variable("bearer_token")
 _REFUSED = b'{"error":{"code":"unauthorized","message":"bearer token required"}}'
 
 # Binds only this machine can reach.
-LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
+LOCALHOST_BINDS = urls.LOOPBACK
 
 
 class UnguardedError(ValueError):
@@ -89,6 +91,25 @@ def unguarded(
     return (
         f"over HTTP on {host} it needs {variable('bearer_token')} and {hosts}. "
         "Bind 127.0.0.1 to run without them."
+    )
+
+
+def refusal(settings: Base, token: str | None, *, per_caller: bool) -> str | None:
+    """Why a server may not serve over HTTP as ``settings`` say, else
+    None: origins that name no host, on every bind, and but for a
+    catalogue, which serves no working tool, an open bind without its
+    guard, the ``token`` of its clients or with ``per_caller`` the door.
+    The one rule of every program, asked before the service is, and of
+    ``serve_http``."""
+    why = hostless(settings.allowed_hosts, settings.allowed_origins)
+    if why or settings.catalogue:
+        return why
+    return unguarded(
+        settings.host,
+        token,
+        settings.allowed_hosts,
+        settings.allowed_origins,
+        per_caller=per_caller,
     )
 
 

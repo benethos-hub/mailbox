@@ -21,6 +21,7 @@ from benethos_mailbox_mcp.callers import store as store_module
 from benethos_mailbox_mcp.callers import way as way_module
 from benethos_mailbox_mcp.serving import catalogue, guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
+from benethos_mailbox_mcp.settings import Base
 from benethos_mailbox_mcp.tools import compose
 
 from .http_helpers import INITIALIZE, MCP_HEADERS
@@ -425,17 +426,11 @@ def _serving(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return ran
 
 
-def _serve_open(**given: Any) -> None:
+def _serve_open(token: str | None = None, **given: Any) -> None:
     http_serving.serve_http(
         catalogue.build_catalogue(transport="streamable-http"),
-        host=given.get("host", "0.0.0.0"),
-        port=8000,
-        path="/mcp",
-        allowed_hosts=given.get("allowed_hosts", []),
-        allowed_origins=given.get("allowed_origins", []),
-        log_level="INFO",
-        token=given.get("token"),
-        catalogue=given.get("catalogue", False),
+        Base(**{"host": "0.0.0.0", **given}),
+        token=token,
     )
 
 
@@ -465,12 +460,7 @@ def test_the_start_line_of_a_door_names_no_api_token(
     with caplog.at_level(logging.INFO):
         http_serving.serve_http(
             catalogue.build_catalogue(transport="streamable-http"),
-            host="127.0.0.1",
-            port=8000,
-            path="/mcp",
-            allowed_hosts=[],
-            allowed_origins=[],
-            log_level="INFO",
+            Base(),
             token=None,
             callers=door,
         )

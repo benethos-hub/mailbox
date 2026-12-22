@@ -5,7 +5,7 @@ ways it is served, over stdio or streamable HTTP."""
 from __future__ import annotations
 
 from .catalogue import CATALOGUE, CATALOGUE_PER_CALLER, build_catalogue, tools_json
-from .guards import UnguardedError, hostless, unguarded
+from .guards import UnguardedError, refusal
 from .http import serve_http
 from .server import (
     Server,
@@ -26,11 +26,10 @@ __all__ = [
     "build_passthrough",
     "build_server",
     "callers_of",
-    "hostless",
     "icon",
+    "refusal",
     "serve_http",
     "serve_stdio",
     "start",
     "tools_json",
-    "unguarded",
 ]
