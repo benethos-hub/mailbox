@@ -111,3 +111,27 @@ async def test_a_users_own_addresses_are_read_and_never_sent(
     found = await make_client(changed).update_user("usr_1", name="renamed")
     assert changed.call() == ("PATCH", "/v1/users/usr_1", {}, {"name": "renamed"})
     assert found.attach_urls == ()
+
+
+async def test_a_users_description_is_sent_read_and_taken_away(
+    make_client: Callable,
+) -> None:
+    """None from a service that sends none. A new user and a change send
+    it when given, an empty text to take it away, and nothing without."""
+    text = "Reads the mail of the night shift"
+    api = FakeApi({**USER, "description": text}, status=201)
+    made = await make_client(api).create_user("night", description=text)
+    assert api.call() == (
+        "POST",
+        "/v1/users",
+        {},
+        {"name": "night", "description": text},
+    )
+    assert made.description == text
+    gone = FakeApi(USER)
+    found = await make_client(gone).update_user("usr_1", description="")
+    assert gone.call() == ("PATCH", "/v1/users/usr_1", {}, {"description": ""})
+    assert found.description is None
+    kept = FakeApi({**USER, "description": text})
+    await make_client(kept).update_user("usr_1", name="renamed")
+    assert kept.call()[3] == {"name": "renamed"}

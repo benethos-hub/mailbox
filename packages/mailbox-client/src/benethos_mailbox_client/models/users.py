@@ -17,7 +17,9 @@ class User:
     the UI, ``second_factor`` whether the second factor follows its
     password. ``attach_urls`` are its own addresses the MCP server may
     fetch a file to attach from, empty from a service that sends none.
-    The API reads them alone: they change on the pages of the UI."""
+    The API reads them alone: they change on the pages of the UI.
+    ``description`` is one line of what it is or is for, None while none
+    is set and from a service that sends none."""
 
     id: str
     name: str
@@ -31,6 +33,7 @@ class User:
     last_sign_in_at: datetime | None
     second_factor: bool
     attach_urls: tuple[str, ...] = ()
+    description: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

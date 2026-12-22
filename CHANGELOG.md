@@ -215,6 +215,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   read through the API carries it, and `GET /v1/me` the caller's own.
   `name` of `GET /v1/users` finds in the description as well. Schema 33
   adds it, empty for every user.
+- `benethos-mailbox-client`: `User.description` and `Me.description`,
+  None from a service that sends none. `create_user` and `update_user`
+  take `description`, an empty text to take it away.
 
 ### Changed
 - `benethos-mailbox-service`: a locked button of the UI looks locked:
