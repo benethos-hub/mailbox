@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, Response
 from ...domain.auth import Proof
 from ...domain.users import AddressReview, SavedAddresses
 from ...errors import MailboxServiceError
-from .forms import FormError, failing
+from .forms import FormError, entries_of, failing
 from .passkeys import Proven
 from .templates import back
 
@@ -29,11 +29,6 @@ Page = Callable[
     [list[str], AddressReview | None, str | None],
     HTMLResponse | Awaitable[HTMLResponse],
 ]
-
-
-async def typed_entries(request: Request) -> list[str]:
-    """Each entry of the list as sent, the field of a new one among them."""
-    return [str(value) for value in (await request.form()).getlist(FIELD)]
 
 
 def kept_note(urls: list[str]) -> str:
@@ -53,7 +48,7 @@ async def save_list(
     """Save's first step shows the dialog, its second saves. ``done``
     names the save in the message after it."""
     form = await request.form()
-    entries = [str(value) for value in form.getlist(FIELD)]
+    entries = entries_of(form, FIELD)
     if form.get("step") == "review":
         with failing(here, again=lambda err: page(entries, None, err)):
             found = review(entries)

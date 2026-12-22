@@ -32,14 +32,16 @@ ENDED: dict[str, type[changes.SendEnded]] = {
 @dataclass(frozen=True, slots=True)
 class Prepared:
     """A job's draft as it goes out: the bytes, who gets it, the reference
-    a reply or forward keeps, the account it goes from, and the digest of
-    the draft as it is stored now."""
+    a reply or forward keeps, and the account it goes from."""
 
     account: Account
     raw: bytes
     recipients: list[str]
     reference: str | None
-    digest: str
+
+
+class DraftChangedError(Exception):
+    """The draft of a job is no longer the one that was queued."""
 
 
 class QueuedSend:
@@ -61,15 +63,19 @@ class QueuedSend:
 
     async def prepare(self, job: OutboxJob, at: datetime) -> Prepared:
         """The draft read and made ready to go out, dated ``at``, with the
-        job's Message-ID. Nothing is recorded: nothing went out."""
+        job's Message-ID. Nothing is recorded: nothing went out.
+        ``DraftChangedError`` for a draft changed since it was queued,
+        before anything is made of it: a mail client may have made one of
+        it that cannot be sent."""
         stored = await self.draft(job)
+        if draft_digest(stored) != job.digest:
+            raise DraftChangedError
         out = compose.outgoing(stored, at, job.message_id_header)
         return Prepared(
             self._calls.record(job.account_id),
             out.raw,
             checks.addressed(out.recipients),
             out.reference,
-            draft_digest(stored),
         )
 
     async def deliver(

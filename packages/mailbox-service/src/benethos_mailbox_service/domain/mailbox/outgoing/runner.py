@@ -33,8 +33,8 @@ from ...activity import mailbox as said
 from ...rights import Access
 from ...rounds import rounds
 from .jobs import CANCELLED
-from .outbox import Outbox
-from .queued import Prepared, QueuedSend
+from .outbox import UNCLEAR, Outbox
+from .queued import DraftChangedError, Prepared, QueuedSend
 from .sending import INTERRUPTED, SendControl
 
 # Seconds between two rounds.
@@ -43,9 +43,6 @@ POLL = 5.0
 STEPS = (60, 120, 300, 900)
 # Seconds between attempts after those, and while a sign-in is refused.
 LATER = 1800
-# How long an unclear attempt waits before the sent folder is looked into
-# again: a provider files its copy a while after it took the message.
-UNCLEAR = timedelta(minutes=15)
 # The codes of a job whose draft was deleted or changed after it was queued.
 DRAFT_GONE = "draft_gone"
 DRAFT_CHANGED = "draft_changed"
@@ -198,27 +195,22 @@ class OutboxRunner:
         """The job's draft made ready to go out, None when the job ended:
         a draft deleted or changed in a mail client cancels it."""
         try:
-            prepared = await self._queued.prepare(job, now)
+            return await self._queued.prepare(job, now)
         except NotFoundError:
             self._end(job, "cancelled", DRAFT_GONE, note=True)
-            return None
+        except DraftChangedError:
+            # What goes out is only what was queued.
+            self._end(job, "cancelled", DRAFT_CHANGED, note=True)
         except StorageError:
             raise  # the database failed, not the draft: as in _attempt
         except ProviderAuthError as exc:
             self._again(job, exc.code, now, LATER)
-            return None
         except ProviderUnavailableError as exc:
             # A server away while the draft is read waits as a send does.
             self._again(job, exc.code, now)
-            return None
         except MailboxServiceError as exc:
             self._end(job, "failed", exc.code, note=True)
-            return None
-        if prepared.digest != job.digest:
-            # What goes out is only what was queued.
-            self._end(job, "cancelled", DRAFT_CHANGED, note=True)
-            return None
-        return prepared
+        return None
 
     async def _unclear(self, job: OutboxJob, code: str, now: datetime) -> None:
         """An attempt whose outcome cannot be told. Found in the sent folder,
@@ -338,7 +330,9 @@ class OutboxRunner:
         try:
             async with self._queued.hold(job):
                 kept = await self._queued.keep_copy(job, sent_at)
-        except NotSupportedError:
+        except (NotSupportedError, NotFoundError):
+            # Nowhere to keep one, or its owner deleted the draft since:
+            # another try finds no more.
             self._end(job, "sent", NO_COPY, at=sent_at, was="copying", told=True)
         except MailboxServiceError as exc:
             due = now + timedelta(seconds=self._step(job.attempts))

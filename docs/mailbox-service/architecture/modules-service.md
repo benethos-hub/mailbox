@@ -267,7 +267,9 @@ packages/mailbox-service/
                         #   and their roles (folders), the folders a grant
                         #   reaches (reach), the checks of a message's
                         #   folders against them (guards),
-                        #   lists across accounts (across, merge),
+                        #   lists across accounts (across, merge), the
+                        #   place of such a list between two pages, the
+                        #   cursor a short name for it (places),
                         #   the threads of one account and a folder
                         #   by threads (threads),
                         #   the fingerprint of a request
@@ -347,6 +349,8 @@ packages/mailbox-service/
                         #   a block of header lines alone (email)
         parts.py        # the parts of a mail walked and their bytes, a
                         #   mail in a mail opened to a depth
+        apart.py        # a long mail read in a worker thread, for an
+                        #   adapter on the event loop
         decode.py       # text out of the bytes of a mail, whatever
                         #   charset they claim
         convert.py      # a parsed message to Message / MessageSummary

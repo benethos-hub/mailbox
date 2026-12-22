@@ -150,16 +150,18 @@ class DeltaPass:
         """One folder's changes since ``last``. Without it, the folder is
         listed whole: known before, or new in a folder asked for the first
         time. After a forgotten token (``expired``), what came since then
-        is new."""
+        is new. A folder that names no time of a message, and one read a
+        second time in the pass, take nothing back of what was told."""
         for message in found.changed:
             self.where[message.id] = folder_id
             at = message.created
             if last is not None:
-                self.seen[message.id] = at
-                self.since[message.id] = last.at
+                known = self.seen.get(message.id)
+                self.seen[message.id] = at if at is not None else known
+                self.since.setdefault(message.id, last.at)
             elif expired is not None and at is not None and at >= expired:
                 self.seen[message.id] = at
-                self.since[message.id] = expired
+                self.since.setdefault(message.id, expired)
             else:
                 self.known.add(message.id)
         if last is None:
@@ -171,14 +173,13 @@ class DeltaPass:
                 self.gone_from[message_id] = ""
 
     def outcome(self) -> tuple[list[str], list[str], list[str]]:
-        """Created, updated and deleted. Deleted: removed and seen nowhere.
-        Moved: removed here, seen there."""
+        """Created, updated and deleted. Created: arrived since the last
+        pass, also where it was moved since. Deleted: removed and seen
+        nowhere. Moved: removed here, seen there."""
         created = [
             i
             for i, at in self.seen.items()
-            if i not in self.removed
-            and at is not None
-            and at >= self.since[i] - OVERLAP
+            if at is not None and at >= self.since[i] - OVERLAP
         ]
         new = set(created)
         updated = [i for i in self.seen if i not in new]

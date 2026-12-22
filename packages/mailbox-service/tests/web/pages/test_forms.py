@@ -5,16 +5,25 @@ from __future__ import annotations
 from io import BytesIO
 
 import pytest
+from fastapi.testclient import TestClient
 from starlette.datastructures import FormData, UploadFile
 
+from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import FolderCreate
+from benethos_mailbox_service.errors import BadRequestError
 from benethos_mailbox_service.web.pages.forms import (
     FormError,
+    FormFailedError,
+    entries_of,
+    failing,
     model_of,
     text_of,
     texts_of,
     whole_number,
 )
+
+from ...conftest import browser_user
+from ...ui_helpers import csrf_of, sign_in
 
 
 class _NamedError(FormError):
@@ -47,6 +56,40 @@ def test_a_file_sent_under_the_name_of_a_text_is_no_text() -> None:
     assert text_of(form, "name") == "" and texts_of(form, "name") == []
     only = FormData([("name", UploadFile(BytesIO(b"x"), filename="n.txt"))])
     assert text_of(only, "name") == ""
+    # An entry of a list may be empty: the field of a new one.
+    assert entries_of(form, "name") == [""] and entries_of(only, "name") == []
+
+
+def test_a_file_among_the_addresses_is_no_address(
+    app_client: TestClient, services: Services
+) -> None:
+    name, password = browser_user(services, service=["attach.own"])
+    sign_in(app_client, name, password)
+    token = csrf_of(app_client.get("/ui").text)
+    answer = app_client.post(
+        "/ui/attach-urls",
+        data={"csrf_token": token, "step": "review"},
+        files=[("attach_urls", ("x.txt", b"hello", "text/plain"))],
+        follow_redirects=False,
+    )
+    assert "UploadFile" not in answer.text
+    assert answer.status_code == 303
+
+
+def _refused(error: BadRequestError | None) -> None:
+    """The domain, which refuses with ``error``."""
+    if error is not None:
+        raise error
+
+
+def test_a_refusal_loses_the_name_of_its_field_alone() -> None:
+    for error, said in (
+        (BadRequestError("name: fill it in", "name"), "fill it in."),
+        (BadRequestError("None: of these is right"), "None: of these is right."),
+    ):
+        with pytest.raises(FormFailedError) as failed, failing("/ui"):
+            _refused(error)
+        assert failed.value.left.error == said
 
 
 def test_what_the_model_refuses_names_its_field() -> None:

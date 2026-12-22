@@ -34,9 +34,10 @@ async def send(graph: Graph, raw: bytes, recipients: list[str]) -> SentMessage:
     whose send may have gone out is left alone: by then its id may name
     the copy in Sent Items, the only one there is."""
     for_good = partial(messages.delete_for_good, graph)
-    draft = await uploads.create_draft(
-        graph, compose.with_bcc(raw, recipients), for_good
-    )
+    with rules.before_the_send():
+        draft = await uploads.create_draft(
+            graph, compose.with_bcc(raw, recipients), for_good
+        )
     try:
         await graph.call("POST", f"/me/messages/{path_part(draft.id)}/send", sends=True)
     except OutcomeUnknownError:

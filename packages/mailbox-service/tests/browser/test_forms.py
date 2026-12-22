@@ -136,6 +136,40 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         assert violations(page) == []
 
 
+def test_staying_after_the_question_leaves_the_form_usable(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """The browser asks after the form was sent and locked. Whoever stays
+    has a page whose forms send again."""
+    name, password = apart(browser_admin, services)
+    answers: list[bool] = []
+
+    def answer(dialog: Dialog) -> None:
+        answers.append(len(answers) > 1)
+        if answers[-1]:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/roles/new")
+        page.fill("#f-id", "typed")
+        page.on("dialog", answer)
+        form = page.locator('form[action="/ui/logout"]')
+        button = form.locator('button[type="submit"]')
+        # Twice stayed: a second try asks again, it is not swallowed.
+        for asked in (1, 2):
+            button.dispatch_event("click")
+            expect(button).to_be_enabled()
+            expect(form).not_to_have_attribute("aria-busy", "true")
+            assert len(answers) == asked
+        expect(page.locator("#f-id")).to_have_value("typed")
+        button.dispatch_event("click")
+        page.wait_for_url("**/ui/login*")
+        assert violations(page) == []
+
+
 def _asked(page: Page) -> list[str]:
     """The questions of the browser, each answered yes."""
     asked: list[str] = []

@@ -11,7 +11,7 @@ from ....errors import (
     missing,
     missing_message,
 )
-from ...mail import convert
+from ...mail import apart, convert
 from ...models import (
     AttachmentContent,
     Message,
@@ -73,7 +73,9 @@ async def thread_messages(api: GmailApi, thread_id: str, limit: int) -> ThreadMe
 async def get_message(api: GmailApi, message_id: str) -> Message:
     found = await _with_source(api, message_id)
     known = await reading.known(api)
-    return mappers.message(found, reading.source(found), known)
+    return await apart(
+        reading.source(found), lambda raw: mappers.message(found, raw, known)
+    )
 
 
 async def get_raw(api: GmailApi, message_id: str) -> bytes:
@@ -84,7 +86,7 @@ async def get_attachment(
     api: GmailApi, message_id: str, attachment_id: str
 ) -> AttachmentContent:
     raw = await get_raw(api, message_id)
-    return convert.attachment_of(raw, attachment_id)
+    return await apart(raw, lambda raw: convert.attachment_of(raw, attachment_id))
 
 
 async def _with_source(api: GmailApi, message_id: str) -> GmailMessage:

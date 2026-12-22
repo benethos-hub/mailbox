@@ -76,7 +76,8 @@ class MailMethods:
         return [("Mailbox/set", answer)]
 
     def email_query(self, args: dict[str, Any], using: list[str]) -> list[Any]:
-        assert args["sort"] == [{"property": "receivedAt", "isAscending": False}]
+        newest_first = [{"property": "receivedAt", "isAscending": False}]
+        assert args.get("sort", newest_first) == newest_first
         found = [e for e in self.emails.values() if self.matches(e, args["filter"])]
         found.sort(key=lambda e: e["receivedAt"], reverse=True)
         ids = [e["id"] for e in found]
@@ -309,5 +310,8 @@ _CONDITIONS: dict[str, Callable[[dict[str, Any], dict[str, Any], Any], bool]] = 
     "before": lambda email, parsed, value: email["receivedAt"] < value,
     "hasKeyword": lambda email, parsed, value: value in email["keywords"],
     "notKeyword": lambda email, parsed, value: value not in email["keywords"],
+    "header": lambda email, parsed, value: (
+        value[0] == "Message-ID" and value[1].strip("<>") in (parsed["messageId"] or [])
+    ),
     "hasAttachment": lambda email, parsed, value: value == parsed["attached"],
 }

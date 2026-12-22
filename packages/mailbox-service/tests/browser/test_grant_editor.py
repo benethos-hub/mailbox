@@ -8,9 +8,9 @@ from playwright.sync_api import Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, ProviderType
 
-from ..conftest import ADMIN, browser_user
+from ..conftest import ADMIN, browser_user, create_account
 from .conftest import apart, served, sign_in, violations
 
 
@@ -39,6 +39,29 @@ def test_add_a_grant_adds_one_at_each_click(
             Grant(accounts=[], allow=["mail.read"]),
             Grant(accounts=[], allow=["drafts"]),
         ]
+        assert violations(page) == []
+
+
+def test_an_added_grant_reads_every_account_as_it_is_called(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """The number of the grant goes into the names of its fields, never
+    into what a person reads."""
+    odd = "a__i__b@example.com"
+    apart(create_account, services.accounts, ProviderType.MEMORY, odd)
+    name, password = apart(lambda: browser_user(services, service=["admin"]))
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/roles/new")
+        add = page.get_by_role("button", name="Add a grant")
+        add.click()
+        add.click()
+        for number in (1, 2):
+            boxes = page.locator(f'label:has(input[name="g{number}_accounts"])')
+            expect(boxes.filter(has_text=odd)).to_have_count(1)
+        # The lists of an added grant work: a folder typed is sent with it.
+        page.check('input[name="g2_allow"][value="mail.read"]')
+        assert page.locator('[name*="__i__"], [id*="__i__"]').count() == 0
         assert violations(page) == []
 
 

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from email import message_from_bytes
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
@@ -45,6 +47,42 @@ def test_a_sent_draft_goes_out_as_stored_and_is_gone(
     assert client.get(drafts_url(account_id)).json()["items"] == []
     again = client.post(f"{drafts_url(account_id, draft['id'])}/send")
     assert again.status_code == 404
+
+
+# A draft another mail client left there.
+HEAD = b"To: bob@example.com\r\nMIME-Version: 1.0\r\n"
+
+
+@pytest.mark.parametrize("header", [b"Message-ID:\r\n", b"Message-ID: \r\n" * 2, b""])
+def test_a_draft_without_an_id_of_its_own_gets_one(
+    client: TestClient, services: Services, account_id: str, header: bytes
+) -> None:
+    memory = memory_of(services, account_id)
+    for options in ({}, {"outbox": True}):
+        draft = asyncio.run(memory.save_draft(HEAD + header + b"\r\nHello\r\n", None))
+        sent = client.post(f"{drafts_url(account_id, draft.id)}/send", json=options)
+        assert sent.status_code < 300, sent.text
+    [(_, _, raw)] = memory.outbox
+    out = message_from_bytes(raw)
+    assert out.get_all("Message-ID") == [out["Message-ID"]]
+    assert str(out["Message-ID"]).startswith("<")
+
+
+def test_a_draft_that_cannot_be_written_anew_is_refused(
+    client: TestClient, services: Services, account_id: str
+) -> None:
+    """Never a failure of the service."""
+    raw = HEAD
+    for level in range(1500):
+        raw += b'Content-Type: multipart/mixed; boundary="b%d"\r\n\r\n--b%d\r\n' % (
+            level,
+            level,
+        )
+    memory = memory_of(services, account_id)
+    draft = asyncio.run(memory.save_draft(raw, None))
+    answer = client.post(f"{drafts_url(account_id, draft.id)}/send")
+    assert (answer.status_code, memory.outbox) == (400, [])
+    assert "cannot be sent as it is stored" in answer.text
 
 
 def test_a_sent_reply_draft_marks_the_original(

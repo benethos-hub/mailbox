@@ -23,6 +23,7 @@ from fastapi import Request
 
 from ...domain.settings import Edits, Offered, Review, ShownGroup
 from ...errors import BadRequestError
+from .forms import entries_of, text_of
 from .words import provider_options
 
 HELD = "held"
@@ -91,11 +92,11 @@ async def sent(request: Request) -> Sent:
     form = await request.form()
     typed = {
         name: Typed(
-            tuple(str(value) for value in form.getlist(f"s.{name}")),
-            str(form.get(f"was.{name}") or ""),
-            bool(form.get(f"reset.{name}")),
+            tuple(entries_of(form, f"s.{name}")),
+            text_of(form, f"was.{name}", strip=False),
+            bool(text_of(form, f"reset.{name}")),
         )
-        for name in dict.fromkeys(str(name) for name in form.getlist(HELD))
+        for name in dict.fromkeys(entries_of(form, HELD))
     }
     return Sent(typed, form.get(STEP) == SAVE)
 
