@@ -53,6 +53,6 @@ if command -v docker >/dev/null 2>&1; then
     # Pinned by the digest of its multi-platform index, as every image of
     # the repository is.
     docker run --rm --device nvidia.com/gpu=all \
-        ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18 \
+        ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 \
         nvidia-smi -L
 fi
