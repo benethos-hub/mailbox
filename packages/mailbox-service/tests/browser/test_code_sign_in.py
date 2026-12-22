@@ -48,6 +48,6 @@ def test_the_code_page_goes_on_by_itself(
         )
         [account_id] = services.adapters.ids()
         assert page.url == f"{base}/ui/accounts/{account_id}"
-        expect(page.get_by_text("me@example.org signed in.")).to_be_visible()
+        expect(page.get_by_text("me@example.org connected.")).to_be_visible()
     # The code, then two polls: one still pending, one signed in.
     assert len(endpoint.forms) == 3
