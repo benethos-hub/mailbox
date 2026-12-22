@@ -36,12 +36,16 @@ class UnguardedError(ValueError):
 def hosts_of(allowed_hosts: list[str], allowed_origins: list[str]) -> list[str]:
     """The Host values a request may carry: ``allowed_hosts`` where set,
     else the host of each http or https origin. An origin of another
-    form, such as one with a wildcard scheme, names no host."""
+    form, such as one with a wildcard scheme, or one that cannot be taken
+    apart, names no host."""
     if allowed_hosts:
         return allowed_hosts
     hosts = []
     for origin in allowed_origins:
-        parts = urlsplit(origin)
+        try:
+            parts = urlsplit(origin)
+        except ValueError:
+            continue
         if parts.scheme in ("http", "https") and parts.netloc:
             hosts.append(parts.netloc)
     return hosts

@@ -133,7 +133,9 @@ packages/mailbox-common/
                         #   (FetchAddress, fetch_address), compared
                         #   part by part, LOOPBACK: the rules the
                         #   service checks an allowed address by and
-                        #   the MCP server compares a URL by
+                        #   the MCP server compares a URL by, and
+                        #   as_compared: two addresses of one resource,
+                        #   compared alike in both
 ```
 
 - **The rules of `times`.** Every time has a zone, one without is

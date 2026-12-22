@@ -174,6 +174,11 @@ async def _download(
             " again, or give its content as data.",
             "the host could not be reached",
         ) from None
+    except httpx.InvalidURL:
+        # What the check of the address lets through and httpx does not.
+        raise refused(
+            filename, "it is no URL that can be asked.", "a URL httpx refuses"
+        ) from None
 
 
 async def _body(response: httpx.Response, filename: str, host: str, left: int) -> bytes:
@@ -194,7 +199,7 @@ async def _body(response: httpx.Response, filename: str, host: str, left: int) -
             filename, "the answer came compressed, which is not taken.", "compressed"
         )
     length = response.headers.get("content-length", "")
-    if length.isdigit():
+    if length.isascii() and length.isdigit():
         within(int(length), filename, left)
     data = bytearray()
     # It decodes nothing: an encoding other than identity was refused.

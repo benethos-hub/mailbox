@@ -63,7 +63,11 @@ def main(argv: list[str] | None = None) -> None:
     except FileNotFoundError as exc:
         sys.exit(f"{APP}: {exc}")
     fields = _fields()
-    look = seen(set().union(*fields.values()) - fields[program], found)
+    try:
+        look = seen(set().union(*fields.values()) - fields[program], found)
+    except ValueError as exc:
+        # A settings file that is not UTF-8. Nothing is checked here yet.
+        sys.exit(f"{APP}: {exc}")
     refused = others.callers_refused(program, look.callers)
     if refused:
         sys.exit(f"{APP}: {refused}")

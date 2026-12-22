@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_mcp import cli
-from benethos_mailbox_mcp.callers import Callers, Way
+from benethos_mailbox_mcp.callers import Callers, Protected, Way
 from benethos_mailbox_mcp.programs.oauth import OAuthSettings
 from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.settings import config
@@ -95,6 +95,29 @@ def test_an_address_is_https_without_user_query_or_fragment(
     said = "; ".join(files.problems(OAuthSettings, caught.value))
     assert name in said
     assert value not in said
+
+
+def test_a_host_beyond_ascii_is_written_as_a_header_carries_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 401 names the address in a header, which holds ASCII alone."""
+    monkeypatch.setenv("MAILBOX_MCP_PUBLIC_URL", "https://mcp.straße.example:8443/mcp")
+    monkeypatch.setenv(
+        "MAILBOX_MCP_AUTHORIZATION_SERVER", "https://AUTH.münchen.example"
+    )
+    found = config.load_settings(OAuthSettings, None)
+    assert found.public_url == "https://mcp.xn--strae-oqa.example:8443/mcp"
+    assert found.authorization_server == "https://auth.xn--mnchen-3ya.example"
+    protected = Protected(found.public_url, found.authorization_server)
+    assert b"mcp.xn--strae-oqa.example:8443" in protected.challenge(presented=False)
+    assert b"xn--strae-oqa" in protected.document()
+
+
+def test_a_path_beyond_ascii_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAILBOX_MCP_AUTHORIZATION_SERVER", AUTHORIZATION)
+    monkeypatch.setenv("MAILBOX_MCP_PUBLIC_URL", "https://mcp.example.org/größe")
+    with pytest.raises(ValidationError, match="written with %"):
+        config.load_settings(OAuthSettings, None)
 
 
 def test_http_is_taken_for_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:

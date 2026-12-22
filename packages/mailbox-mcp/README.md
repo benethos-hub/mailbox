@@ -535,7 +535,8 @@ those. Nothing is fetched for a caller without an address. A refusal
 names the addresses allowed for that caller and says that an
 administrator of the mail service adds one, never a setting of this
 server. `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` caps the files fetched
-at once for one caller, 2 by default, beside the cap for all. The
+at once for one caller, 2 by default, beside the cap for all. It counts
+per user of the service, whichever tokens the user brings. The
 descriptions of the three tools that attach say so, and the records
 `mcp-tools-passthrough.json` and `mcp-tools-oauth.json` hold them.
 
@@ -611,7 +612,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
 - **Rights.** The server asks `/v1/me` at a token's first request and
   again at its first request after `MAILBOX_MCP_RIGHTS_SECONDS`, and
   tells that client's connections when its tools change. A session
-  belongs to the token that opened it.
+  belongs to the token that opened it. A user keeps 50 sessions open at
+  most, one more gets `429` with `Retry-After`.
 - **What it keeps.** Each token's client, its user id and its tools, by
   the SHA-256 of the token. At most 1,000 tokens, the one idle longest
   forgotten first. The log names a user by its id, never a token.

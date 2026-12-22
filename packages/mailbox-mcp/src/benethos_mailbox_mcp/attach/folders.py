@@ -44,7 +44,13 @@ def on_disk(source: str, filename: str, folders: tuple[Path, ...], left: int) ->
     # Outside a folder, by a .. or a link, whether the file exists or not.
     if any(not path.is_relative_to(f) for path, f in zip(found, folders, strict=True)):
         _outside(filename, folders)
-    return _content(_first(found), filename, left, folders)
+    try:
+        first = _first(found)
+    except OSError:
+        # Python before 3.14 passes on that it may not look, or that a
+        # name is too long.
+        raise _unreadable(filename) from None
+    return _content(first, filename, left, folders)
 
 
 def _first(found: list[Path]) -> Path:
@@ -85,6 +91,9 @@ def _content(path: Path, filename: str, left: int, folders: tuple[Path, ...]) ->
         handle = os.open(path, flags)
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
         raise _no_file(filename, folders) from None
+    except ValueError:
+        # A NUL in the name.
+        raise _unreadable(filename) from None
     except OSError:
         # Windows refuses to open a folder as it refuses a locked file.
         if path.is_dir():

@@ -137,6 +137,7 @@ def test_origins_alone_admit_their_hosts() -> None:
         ("http://box.local:8000", ["box.local:8000"]),
         ("*://mcp.example.org", []),
         ("mcp.example.org", []),
+        ("http://[::1", []),
     ],
 )
 def test_only_an_http_or_https_origin_names_a_host(

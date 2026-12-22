@@ -1719,6 +1719,9 @@
     "LOOPBACK": {
       "source": "frozenset({\"127.0.0.1\", \"::1\", \"localhost\"})"
     },
+    "as_compared": {
+      "signature": "(address: 'str', ascii_host: 'Callable[[str], str | None]') -> 'str'"
+    },
     "fetch_address": {
       "signature": "(value: 'str', *, query: 'bool' = False) -> 'FetchAddress'"
     }

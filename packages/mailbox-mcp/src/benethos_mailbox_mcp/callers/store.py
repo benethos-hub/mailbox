@@ -14,6 +14,7 @@ first beyond the bounds.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
@@ -40,10 +41,13 @@ REFUSED_FOR = 15 * 60.0
 MOST_CALLERS = 1_000
 MOST_REFUSED = 10_000
 AT_ONCE = 8
-# A caller not asked for this long is forgotten when the next one comes:
+# A caller without a request this long is forgotten when the next one comes:
 # longer than the 30 minutes an idle MCP session is kept. An app's token
 # renewed every hour is a new caller, and the old one would stay.
 IDLE = 3600.0
+# The first service that knows connected apps, by the start of its
+# version.
+KNOWS_APPS = (0, 19)
 # How an API token of the service begins, TOKEN_PREFIX of its
 # domain/auth/tokens.py. Any other bearer is the token of a connected
 # app (docs/mailbox-service/concept/connect.md).
@@ -84,7 +88,9 @@ class Callers:
         self._connect, self._offer, self.every = connect, offer, every
         self._changed, self._clock = changed, clock
         self.way = way or Way()
-        self._older_told = False
+        # Whether it is known that the service knows connected apps, or
+        # said that it does not.
+        self._age_settled = False
         self._known: OrderedDict[str, Caller] = OrderedDict()
         self._keys: dict[str, str] = {}
         self._refused: OrderedDict[str, float] = OrderedDict()
@@ -115,6 +121,7 @@ class Callers:
         if self._clock() - found.asked_at >= self.every:
             return None
         self._known.move_to_end(key)
+        found.used_at = self._clock()
         return found
 
     async def ask(self, token: str) -> Caller:
@@ -146,6 +153,8 @@ class Callers:
             logger.warning(
                 "the service refused the token%s (HTTP 401): forgotten", of(caller)
             )
+            # The request that found it out still tells it in server_status.
+            caller.token_valid = "no"
             await self._forget(key)
             self._remember_refused(key)
         elif missing_right(exc):
@@ -193,16 +202,16 @@ class Callers:
         except MailboxError as exc:
             if refused_token(exc):
                 await self._refuse(key, entry, made)
-                logger.info("the service refused a token (HTTP 401)")
+                logger.warning("the service refused a token (HTTP 401)")
                 raise TokenRefusedError from None
             if not forbidden(exc):
-                return await self._troubled(key, entry, made, exc)
+                return await self._troubled(entry, made, exc)
             me = None
         why = self.way.refuses(me, api_token)
         if why is not None:
-            self._older(me, api_token)
+            await self._older(me, made, api_token)
             await self._refuse(key, entry, made)
-            logger.info("refused a token (HTTP 401): %s", why)
+            logger.warning("refused a token (HTTP 401): %s", why)
             raise TokenRefusedError
         caller = entry or await self._add(key, made)
         await self._settle(caller, me, entry is not None)
@@ -221,26 +230,31 @@ class Callers:
             await self._forget(key)
         self._remember_refused(key)
 
-    def _older(self, me: Me | None, api_token: bool) -> None:
+    async def _older(self, me: Me | None, made: MailboxClient, api_token: bool) -> None:
         """Says once that the service is too old for the way oauth: it took
-        a token that is not one of its API tokens and named no connection."""
-        if not self.way.oauth or api_token or self._older_told:
+        a token and named no connection. Of an API token every service
+        names none, so its version is asked, with that token."""
+        if not self.way.oauth or self._age_settled:
             return
         if me is None or me.connection is not None:
             return
-        self._older_told = True
+        if api_token:
+            try:
+                version = (await made.get_health()).version
+            except MailboxError:
+                return
+            if _knows_apps(version):
+                self._age_settled = True
+                return
+        self._age_settled = True
         logger.warning(
-            "mailbox-service named no connection for a connected app's "
-            "token: the way oauth needs mailbox-service %s or newer",
+            "mailbox-service named no connection for a token it took: the "
+            "oauth program needs mailbox-service %s or newer",
             __version__,
         )
 
     async def _troubled(
-        self,
-        key: str,
-        entry: Caller | None,
-        made: MailboxClient,
-        exc: MailboxError,
+        self, entry: Caller | None, made: MailboxClient, exc: MailboxError
     ) -> Caller:
         """A service that could not be asked: a caller known keeps its
         tools until the next interval, one not known is not let in."""
@@ -251,7 +265,7 @@ class Callers:
         if entry is None:
             await made.aclose()
             raise exc
-        entry.asked_at = self._clock()
+        entry.asked_at = entry.used_at = self._clock()
         return entry
 
     async def _settle(self, caller: Caller, me: Me | None, known: bool) -> None:
@@ -259,9 +273,8 @@ class Callers:
             logger.info("mailbox-service answers again")
             self._trouble = None
         operations = operations_of(me) if me is not None else None
-        caller.asked_at = self._clock()
+        caller.asked_at = caller.used_at = self._clock()
         caller.token_valid = "yes"
-        caller.operations = frozenset(operations or ())
         if me is not None:
             caller.user_id = me.user_id
             if me.connection is not None:
@@ -292,19 +305,24 @@ class Callers:
     async def _add(self, key: str, made: MailboxClient) -> Caller:
         """A new caller of ``key``. Those idle ``IDLE`` seconds are
         forgotten first, then the one idle longest at the bound, but for
-        one whose request still runs while another is idle."""
+        one whose request still runs, or whose rights are asked for now,
+        while another is idle."""
         now = self._clock()
         for old, caller in list(self._known.items()):
-            asked = caller.asked_at
-            if not caller.busy and asked is not None and now - asked >= IDLE:
+            used = caller.used_at
+            if self._idle(old) and used is not None and now - used >= IDLE:
                 await self._forget(old)
         while len(self._known) >= MOST_CALLERS:
-            idle = (k for k, c in self._known.items() if not c.busy)
-            await self._forget(next(idle, next(iter(self._known))))
+            idle = next(filter(self._idle, self._known), None)
+            unasked = (k for k in self._known if k not in self._asking)
+            await self._forget(idle or next(unasked, next(iter(self._known))))
         caller = Caller(client=made)
         self._known[key] = caller
         self._keys[caller.id] = key
         return caller
+
+    def _idle(self, key: str) -> bool:
+        return key not in self._asking and not self._known[key].busy
 
     async def _forget(self, key: str) -> None:
         caller = self._known.pop(key, None)
@@ -324,3 +342,10 @@ class Callers:
     @staticmethod
     def _no_client() -> MailboxClient:
         raise RuntimeError("a caller asked for again keeps its client")
+
+
+def _knows_apps(version: str | None) -> bool:
+    """Whether a service of ``version`` knows connected apps, True for one
+    that does not say so."""
+    found = re.match(r"(\d+)\.(\d+)", version or "")
+    return found is None or (int(found[1]), int(found[2])) >= KNOWS_APPS

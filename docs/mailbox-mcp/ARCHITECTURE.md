@@ -91,6 +91,8 @@ packages/mailbox-mcp/
                         #   the token program
       door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
+      sessions.py       # how many MCP sessions a user keeps open there,
+                        #   counted by the answers of the MCP library
     callers/            # who a tool runs for
       caller.py         # the caller (Caller): the REST client of its
                         #   token, the tools it is offered, what the

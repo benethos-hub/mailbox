@@ -48,14 +48,14 @@ class Instance:
         """Where a tool may attach a file from for ``caller``: what the
         instance allows in the fixed way, in pass-through and the way oauth
         the caller's addresses alone and no folder, fetched through the
-        instance's transport."""
+        instance's transport, the caps counted per user."""
         if self.callers is None:
             return self.allowed
         return attach.Allowed(
             addresses=caller.addresses,
             transport=self.allowed.transport,
             fetches=self.allowed.fetches,
-            caller=caller.id,
+            caller=caller.counted_as,
         )
 
     def caller(self) -> Caller:

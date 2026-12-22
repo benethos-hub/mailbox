@@ -33,16 +33,22 @@ from ..callers import (
     Callers,
     Protected,
     TokenRefusedError,
+    of,
     serve_document,
 )
 from ..errors import ApiError, MailboxError, reason
 from .guards import answer, bearer_bytes, not_http, unauthorized
+from .sessions import Sessions, opens
 
 logger = logging.getLogger(__name__)
 
 # The error envelope of the REST API.
 _LIMITED = (
     b'{"error":{"code":"rate_limited","message":"too many requests for this token"}}'
+)
+_MOST_SESSIONS = (
+    b'{"error":{"code":"rate_limited",'
+    b'"message":"too many open sessions of this user, end one or try later"}}'
 )
 _AWAY = (
     b'{"error":{"code":"service_unavailable",'
@@ -53,6 +59,8 @@ MOST_TOKEN_BYTES = 512
 # The seconds a caller waits when its token cannot be checked now.
 _WAIT_AWAY = 5
 _WAIT_BUSY = 1
+# And when it has to end a session first.
+_WAIT_SESSIONS = 60
 
 
 def caller_door(
@@ -67,11 +75,13 @@ def caller_door(
     refused, gets 401 alike, which names where to sign in in the way
     oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
-    with Retry-After and without a word of the service's own. Host and
-    Origin are checked (``security``) before a token is read, so a page
-    of another host cannot have the service asked."""
+    with Retry-After and without a word of the service's own. One more
+    session than a user may keep open is 429 as well. Host and Origin
+    are checked (``security``) before a token is read, so a page of
+    another host cannot have the service asked."""
     checks = TransportSecurityMiddleware(security)
     told: set[str] = set()
+    sessions = Sessions()
 
     async def door(scope: Scope, receive: Receive, send: Send) -> None:
         if await not_http(app, scope, receive, send):
@@ -95,7 +105,12 @@ def caller_door(
         )
         if caller is None:
             return
-        await app(_as(scope, caller), receive, send)
+        user = caller.counted_as
+        if opens(scope) and sessions.full(user):
+            logger.warning("too many open sessions%s: a new one refused", of(caller))
+            await answer(send, 429, _MOST_SESSIONS, wait=_WAIT_SESSIONS)
+            return
+        await sessions.serve(user, app, _as(scope, caller), receive, send)
 
     return door
 

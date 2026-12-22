@@ -808,6 +808,39 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a mail whose subject is a `<` and thousands of
   blanks no longer holds the server for seconds. A subject, a name and
   a file name a sender wrote are cut to 1,000 characters.
+- `benethos-mailbox-mcp`: a long page of a PDF comes with no side over
+  8,000 pixels, which a client could not keep in its conversation. A
+  page that cannot be read is named, and the pages before it still
+  come. Calls given up on a PDF that takes long leave no thread behind.
+- `benethos-mailbox-mcp`: `data` of an attachment that is no base64 but
+  the text itself, a URL with a control character and a path the system
+  refuses are answered with the reason instead of a bare failure.
+- `benethos-mailbox-mcp`: an address to fetch a file from, and a URL held
+  to it, name no port 0, no segment such as `..;` and no byte that is no
+  UTF-8, which another server could read as another path. The service
+  refuses such an address when it is set.
+- `benethos-mailbox-mcp`: with `passthrough` and `oauth` the cap on files
+  fetched at once counts per user, not per token, and a user keeps 50
+  MCP sessions open at most. One more is answered `429`.
+- `benethos-mailbox-mcp`: with `passthrough` and `oauth` a caller at work
+  keeps its session where `MAILBOX_MCP_RIGHTS_SECONDS` is over an hour,
+  and is not forgotten while its rights are asked for.
+- `benethos-mailbox-mcp`: `server_status` no longer calls a token valid
+  the service just refused, and a refused token is logged as a warning
+  in every program.
+- `benethos-mailbox-mcp`: `oauth` says in its log that the service is too
+  old for it also when only an API token came.
+- `benethos-mailbox-mcp`: `oauth` takes a public address with letters
+  beyond ASCII and names it in punycode, where it answered `500`
+  instead of `401`. The service and the MCP server compare the address
+  of a connected app by one rule: a written default port and a name
+  such as `straße.example` no longer end a sign-in in `401`.
+- `benethos-mailbox-mcp`: a catalogue stops for no setting it does not
+  heed, such as a token file or a folder that is not in its sandbox.
+- `benethos-mailbox-mcp`: a path without a `/`, an origin that cannot be
+  read and a settings file that is not UTF-8 end the start with a
+  sentence instead of a traceback. The help of `--allowed-hosts` names
+  hosts as clients send them, without the port of https.
 
 ## [0.19.0] - 2026-12-20
 

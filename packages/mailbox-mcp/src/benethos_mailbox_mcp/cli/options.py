@@ -91,7 +91,9 @@ def parser(program: str) -> argparse.ArgumentParser:
     found.add_argument("--path")
     found.add_argument(
         "--allowed-hosts",
-        help="comma-separated Host values, e.g. mcp.example.org:443",
+        help="comma-separated Host values as clients send them, e.g. "
+        "mcp.example.org, with a port only where it is not the scheme's own, "
+        "as in 127.0.0.1:8000",
     )
     found.add_argument("--allowed-origins", help="comma-separated Origin values")
     found.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS)

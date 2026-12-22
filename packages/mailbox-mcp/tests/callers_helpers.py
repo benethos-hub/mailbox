@@ -46,6 +46,7 @@ class Service:
         self.ungated: set[str] = set()
         self.routes: dict[str, Any] = {}
         self.calls: list[tuple[str, str]] = []
+        self.version = "0.0.0"
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         token = request.headers["authorization"].removeprefix("Bearer ")
@@ -71,7 +72,7 @@ class Service:
             error = {"code": "unauthorized", "message": "no"}
             return httpx.Response(401, json={"error": error})
         if path == "/v1/health":
-            return httpx.Response(200, json={"status": "ok", "version": "0.0.0"})
+            return httpx.Response(200, json={"status": "ok", "version": self.version})
         if path in self.routes:
             return httpx.Response(200, json=self.routes[path])
         error = {"code": "not_found", "message": "no such path"}
