@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts, state_links, facts, acts, message_link, sender_line with context %}
+{% from "parts.html" import state_tag, named_notice, waits, counts, state_links, facts, acts, message_link, sender_line with context %}
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
@@ -43,6 +43,7 @@
       <dt>Decisions, last 24 hours</dt><dd>{{ counts(row.labels) }}</dd>
       <dt>Model calls since midnight UTC</dt><dd>{{ row.model_calls }}</dd>
       <dt>Last progress</dt><dd>{{ row.progress | when }}</dd>
+      {% if row.wait %}<dt>Now</dt><dd>{{ waits(row.wait) }}</dd>{% endif %}
     </dl>
   </div>
 </section>
@@ -115,7 +116,7 @@
       </div>
     </form>
   </div>
-  {% if unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+  {{ named_notice(asked, named) }}
   {{ pager() }}
   <div class="body tight">
     {% if results %}

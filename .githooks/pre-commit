@@ -83,6 +83,8 @@ credential='mbx_[A-Za-z0-9_-]{16,}'
 credential="$credential|sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}"
 credential="$credential|glpat-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}"
 credential="$credential|whsec_[A-Za-z0-9_-]{16,}"
+# A token of PyPI, which begins with the name of its server.
+credential="$credential|pypi-AgE[A-Za-z0-9_-]{16,}"
 credential="$credential|GOCSPX-[A-Za-z0-9_-]{16,}"
 credential="$credential|ya29\\.[A-Za-z0-9_-]{20,}"
 credential="$credential|1//0[A-Za-z0-9_-]{30,}"
@@ -118,21 +120,25 @@ named="$named([\"'][A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}|[A-Za-z0-9+_-][A-Za-z0-9+
 # A shorter value, or one with other characters such as a password holds:
 # in quotes, given to more names, also behind the type of a variable or
 # an index, a bare one behind an environment variable or an option of a
-# command, and one YAML ends a line with. mixed holds each to a digit and
-# a letter, which a word of the code seldom has both of.
+# command, and one YAML ends a line with, maybe before a comment. mixed
+# holds each to a digit and a letter, which a word of the code seldom has
+# both of.
 value="[^[:space:]\"'\\{}\$<>]{8,}"
 bare="[^][[:space:]\"'\\{}\$<>(),;\`]{8,}"
 names='(token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)'
 wide_named="$names[\"']?\\]?([[:space:]]*:[[:space:]]*[a-z][][a-z0-9_.| ]*)?"
 wide_named="$wide_named[[:space:]]*[:=][[:space:]]*[\"']$value[\"']"
 wide_named="$wide_named|--[a-z-]*(token|secret|password|passphrase|api-?key)[ =][\"']?$bare"
-wide_named="$wide_named|$names:[[:space:]]+$bare[[:space:]]*\$"
+wide_named="$wide_named|$names:[[:space:]]+$bare[[:space:]]*([[:space:]]#.*)?\$"
 wide_env='(TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)'
 wide_env="$wide_env([\"'][[:space:]]*,[[:space:]]*[\"']$value[\"']|=$bare([[:space:]]|\$))"
+# Two names of the containers here that say nothing of what they hold.
+wide_env="$wide_env|(STALWART_RECOVERY_ADMIN|SECRETS_SYSTEM)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?$bare"
 # The value in quotes is what is between the last two, else what follows
 # the name and its = or blank.
 mixed() {
     awk '{
+        sub(/[[:space:]]+#.*$/, "")
         sub(/[[:space:]]+$/, "")
         v = $0
         if (v ~ /["\047]$/) {
@@ -145,8 +151,10 @@ mixed() {
 # What such a name is given in code without being a value: the path of
 # a *_FILE setting, a constant or the name of an environment variable
 # (SECRET_PREFIX), the name of a field in quotes ("refresh_token"), a
-# type (IdempotencyKey) and an attribute (tokens.refresh_token).
+# type (IdempotencyKey), an attribute (tokens.refresh_token) and the
+# folder a shell works in.
 reference="_FILE[\"']?[[:space:]]*[:=]"
+reference="$reference|^PWD=/"
 reference="$reference|[:=][[:space:]]*[\"']?[A-Z][A-Z0-9]*(_[A-Z0-9]+)+\$"
 reference="$reference|[:=][[:space:]]*[\"'][a-z]+(_[a-z]+)+\$"
 reference="$reference|[:=][[:space:]]*[A-Z][a-z]+([A-Z][a-z]+)+\$"
@@ -176,12 +184,16 @@ added=$(added_in .)
 # tests/content_helpers.py names the same files as NOTICES.
 notices='packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt'
 added_but_notices=$(added_in . ":(exclude)$notices")
+# A key that names something and opens nothing: that of a send, of a
+# cache, of an order. It is read without the word.
+of_nothing='(idempotency|Idempotency|IDEMPOTENCY|cache|Cache|CACHE|sort|Sort|SORT)'
+keyless=$(printf '%s\n' "$added" | sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g")
 hits=$(
     {
-        printf '%s\n' "$added" | grep -aoE "$credential" || true
-        printf '%s\n' "$added" | grep -aoiE "$named" || true
-        printf '%s\n' "$added" | grep -aoiE "$wide_named" | mixed || true
-        printf '%s\n' "$added" | grep -aoE "$wide_env" | mixed || true
+        printf '%s\n' "$keyless" | grep -aoE "$credential" || true
+        printf '%s\n' "$keyless" | grep -aoiE "$named" || true
+        printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed || true
+        printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed || true
     } \
         | sed 's/[[:space:]]*$//' \
         | grep -avE "$reference" \

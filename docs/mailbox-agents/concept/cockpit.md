@@ -131,7 +131,10 @@ order:
    of a date with a time, `D.M.YYYY`, and `D.M.` with the year of the
    decision, the next year when that day lies more than 30 days before
    the decision or that year does not have it, as 29 February. A name
-   of a month or a weekday is not read. Below the
+   of a month or a weekday is not read. An agent whose loop waits for
+   something that does not answer, such as an account, stands here with
+   what it waits for and since when, and counts among what needs the owner
+   (2026-12-22), as on the page of the agents and on its own. Below the
    cards stand the messages with an action held because the sender
    check did not pass, of every instance, the newest twenty of each,
    the newest first, leaving out one carried out later. A row says

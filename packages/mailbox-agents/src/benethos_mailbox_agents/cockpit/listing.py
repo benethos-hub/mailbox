@@ -174,6 +174,7 @@ async def results(
     return Results(
         tuple(result_of(entry) for entry in entries),
         unanswered,
+        partly=any(entry.away for entry in entries),
         count=count,
         older=older,
         keywords=_counts(keywords),

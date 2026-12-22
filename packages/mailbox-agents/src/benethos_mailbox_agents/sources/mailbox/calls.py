@@ -24,7 +24,7 @@ from ...errors import (
     MessageGoneError,
 )
 
-__all__ = ["Pause", "call"]
+__all__ = ["Pause", "call", "no_wait"]
 
 T = TypeVar("T")
 
@@ -35,6 +35,12 @@ LONGEST_WAIT = 60
 
 # Waits so many seconds.
 Pause = Callable[[float], Awaitable[None]]
+
+
+async def no_wait(seconds: float) -> None:
+    """The wait of whoever may not wait, such as a page a person looks at:
+    a limit is a service that does not answer now."""
+    raise MailboxUnavailableError("the mailbox service answered 429 (rate_limited)")
 
 
 async def call(
@@ -83,6 +89,16 @@ async def _translated(ask: Callable[[], Awaitable[T]], account_id: str | None) -
         ) from None
 
 
+def _of_the_account(exc: ApiError) -> bool:
+    """Whether an answer says that one account cannot be reached for now:
+    its provider does not answer or refuses, or its stored sign-in is
+    missing or cannot be read, as after a restore with another key."""
+    if exc.code in ("credential_missing", "credential_unreadable"):
+        return True
+    away = exc.status >= 500 or exc.status == 429
+    return away and exc.code.startswith("provider_")
+
+
 def _of(exc: ApiError, account_id: str | None) -> Exception:
     """The error of the agents for an answer of the service."""
     if exc.status == 410 and exc.code == "changes_expired":
@@ -92,13 +108,13 @@ def _of(exc: ApiError, account_id: str | None) -> Exception:
     if exc.status == 429 and exc.code == "rate_limited" and wait is not None:
         if wait <= LONGEST_WAIT:
             return _LimitedError(wait)
+    said = f"the mailbox service answered {exc.status} ({exc.code})"
+    if account_id is not None and _of_the_account(exc):
+        return AccountUnavailableError(said, account_id)
     # What an account cannot do, a keyword on POP3 or a draft without a
     # drafts folder: a refusal of this request, the service is there.
     unsupported = exc.status == 501 and exc.code == "not_supported"
     if (exc.status >= 500 or exc.status == 429) and not unsupported:
-        said = f"the mailbox service answered {exc.status} ({exc.code})"
-        if account_id is not None and exc.code.startswith("provider_"):
-            return AccountUnavailableError(said, account_id)
         return MailboxUnavailableError(said)
     refused = MessageGoneError if exc.status == 404 else MailboxRefusedError
     return refused(

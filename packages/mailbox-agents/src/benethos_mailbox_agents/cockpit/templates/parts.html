@@ -4,6 +4,17 @@
 <span class="tag {{ kinds.get(state, '') }}">{{ state }}</span>
 {%- endmacro %}
 
+{# Why subject and sender are missing: none at all, those of one account,
+   or no token to ask with. #}
+{% macro named_notice(page, named) -%}
+{% if page.unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif page.partly %}<div class="body"><div class="notice warn" role="status">An account did not answer: its mail shows the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+{%- endmacro %}
+
+{# What the loop of an instance waits for. #}
+{% macro waits(wait) -%}
+{{ wait.what }} since {{ wait.since | when }}{{ wait.note }}
+{%- endmacro %}
+
 {% macro counts(found) -%}
 {% for count in found if count.count %}<span class="tag">{{ count.name }} {{ count.count }}</span> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}

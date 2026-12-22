@@ -760,11 +760,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: `set` in `GET /v1/settings` is described
   as what it is: whether a secret is given, true for every other
   setting.
-- `benethos-mailbox-service`: a command or a start of a newer version
-  that would migrate the database is refused while another service runs
-  on it, and names the schema. Stop the service first, also for a backup
-  before an update. The migration left the running service a database it
-  could not start on again.
+- **Breaking:** `benethos-mailbox-service`: a command or a start of a
+  newer version that would migrate the database is refused while another
+  service runs on it, and names the schema. Stop the service first, also
+  for a backup before an update. The migration left the running service a
+  database it could not start on again.
 - `benethos-mailbox-common`: `Database` refuses to migrate a schema
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
@@ -785,31 +785,29 @@ adheres to [Semantic Versioning](https://semver.org/).
   to anyone, or name `*`. A grant stored so stays, also when the rights
   of its user are saved unchanged beside another change. A grant holds at
   most 1,000 accounts and 200 rights.
-- `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
-  description hold no mark that turns the direction of the text and no
-  character nobody sees: the space and the joiner of no width (U+200B,
-  U+2060), the byte order mark, the soft hyphen, the invisible marks of
-  mathematics, annotations, shorthand, music and hieroglyphs, U+180E, and
-  the tags of
-  U+E0000 to U+E007F, which the flags of England, Scotland and Wales are
-  made of.
-  `values.text.has_control` finds them. U+200C, U+200D and the variation
-  selectors stay, and with them the other emoji. A name stored before
-  keeps them until it is changed. A refusal names the character and its
-  place (`values.text.control_in`), for the name of an account, a user, a
-  role, a token and a device alike. The folders of a grant may hold such
-  a character, as a server may.
+- **Breaking:** `benethos-mailbox-service`, `benethos-mailbox-common`: a
+  name and a description hold no mark that turns the direction of the text
+  and no character nobody sees: the space and the joiner of no width
+  (U+200B, U+2060), the byte order mark, the soft hyphen, the invisible
+  marks of mathematics, annotations, shorthand, music and hieroglyphs,
+  U+180E, and the tags of U+E0000 to U+E007F, which the flags of England,
+  Scotland and Wales are made of. `values.text.has_control` finds them.
+  U+200C, U+200D and the variation selectors stay, and with them the other
+  emoji. A name stored before keeps them until it is changed. A refusal
+  names the character and its place (`values.text.control_in`), for the
+  name of an account, a user, a role, a token and a device alike. The
+  folders of a grant may hold such a character, as a server may.
 - **Breaking:** `benethos-mailbox-service`: two spellings of one name are
   one user: a letter with its accent in one character or in two, letters
   of full width, a space that does not break. `POST` and `PATCH` of a user
   answer `409` where another user has the name so, and a new name is kept
   in Unicode NFC. Users stored before stay, and each signs in with its
   own spelling.
-- `benethos-mailbox-service`: the cookies of the UI are `Secure` also where
-  `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy is not named in
-  `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
-  its public address: at a plain http address beside it, other than
-  localhost, a browser no longer keeps the sign-in.
+- **Breaking:** `benethos-mailbox-service`: the cookies of the UI are
+  `Secure` also where `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy
+  is not named in `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an
+  installation is opened at its public address: at a plain http address
+  beside it, other than localhost, a browser no longer keeps the sign-in.
 - `benethos-mailbox-service`: the cursor of `GET /v1/messages`, the list
   across accounts, is some 34 characters with any number of accounts. It
   grew with each account, to some thousands of characters, which a model
@@ -819,6 +817,26 @@ adheres to [Semantic Versioning](https://semver.org/).
   one made up does. The UI then says to open the list again.
 
 ### Fixed
+- `benethos-mailbox-agents`: after an expired feed, a mail that cannot be
+  read no longer holds its account up for good while another account
+  receives mail. The command `backfill` leaves such a mail, says at its
+  end how many it left, and answers exit code 1, where it ended at the
+  same mail each time.
+- `benethos-mailbox-agents`: one target of a hand-over that does not
+  answer no longer slows the hand-overs to the others down.
+- `benethos-mailbox-agents`: a mail of a POP3 account whose server is
+  down waits as any other and no longer ends `failed`. An account whose
+  stored sign-in is missing or cannot be read holds up its own mail alone.
+- `benethos-mailbox-agents`: a page of the cockpit and `status` no longer
+  wait for minutes at the limit of the token, and one account that does
+  not answer no longer takes the subjects of every other account from a
+  page.
+- `benethos-mailbox-agents`: the cockpit names what a loop waits for and
+  since when, such as an account that does not answer, on the overview
+  among what needs the owner, with the agents and on the page of the
+  agent.
+- `benethos-mailbox-agents`: a hand-over takes the first 20 attachments of
+  a mail along and says how many it has.
 - The production folders: a first run of `setup.sh` cut off half way is
   taken up by the next. A key or a password the service could not read is
   not kept, and the run says how to make the administrator when an
@@ -903,10 +921,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   is an outcome that cannot be told: the outbox looks into the sent
   folder before it tries again. With JMAP and no sent folder such a send
   ends `unknown`.
-- `benethos-mailbox-service`: a temporary refusal of the mail server,
-  such as a greylisting, no longer ends a send of the outbox as `failed`
-  at its first attempt. A direct send answers it with
-  `502 provider_unavailable` in place of `400`.
+- **Breaking:** `benethos-mailbox-service`: a temporary refusal of the
+  mail server, such as a greylisting, no longer ends a send of the outbox
+  as `failed` at its first attempt. A direct send answers it with `502
+  provider_unavailable` in place of `400`.
 - `benethos-mailbox-service`: the same draft sent twice at once goes out
   once, the second send answers `409`. A draft changed after its job
   sent it is no longer stored in the sent folder as what went out.

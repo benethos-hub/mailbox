@@ -1,8 +1,8 @@
 """What the overview of the cockpit shows, the first page: what needs the
-owner, what waits for a sender check that did not pass, what failed, what
-was done, what is for the owner's information,
-and the agents in one line, over the last seven days in the cockpit's
-time zone.
+owner, which agent waits for something that does not answer, what waits
+for a sender check that did not pass, what failed, what was done, what is
+for the owner's information, and the agents in one line, over the last
+seven days in the cockpit's time zone.
 
 The page names no agent. An agent declares which labels of its
 decisions want the owner and which field says by when
@@ -22,8 +22,10 @@ from benethos_mailbox_common.times import clock as zone_days
 
 from ..errors import MailboxAgentError
 from ..records import Headline, MessageRef
+from ..runtime.review import Named
+from ..runtime.waits import Wait
 from ..store import Day, DayDecision, Done, Instance, Unchecked
-from . import days, views
+from . import days, declared, views
 from .views import link_part, safe_text, sender_of
 from .words import SENT_ONLY, done_as, end_tag
 
@@ -32,6 +34,7 @@ __all__ = [
     "Failed",
     "Overview",
     "Unverified",
+    "Waits",
     "Wanted",
     "due_date",
     "page",
@@ -136,6 +139,15 @@ class Failed:
 
 
 @dataclass(frozen=True, slots=True)
+class Waits:
+    """An instance whose loop waits for something that does not answer."""
+
+    name: str
+    link: str
+    wait: Wait
+
+
+@dataclass(frozen=True, slots=True)
 class Changed:
     """What was carried out, by what it means and the name it carried,
     such as a keyword or a folder, with the instances that did it."""
@@ -155,7 +167,7 @@ class Overview:
     owner are read apart, so a cut leaves out cards for the owner's
     information first. ``unanswered``: the mailbox
     service was asked and did not answer, so the cards show their ids
-    alone."""
+    alone, ``partly``: an account did not, so those of its mail do."""
 
     since: date
     now: datetime
@@ -170,22 +182,31 @@ class Overview:
     unreadable: int
     cut: tuple[tuple[str, int, int], ...] = ()
     unanswered: bool = False
+    partly: bool = False
     unchecked: tuple[Unverified, ...] = ()
+    waiting: tuple[Waits, ...] = ()
 
     @property
     def calm(self) -> bool:
-        """Nothing needs the owner, nothing waits for a sender check,
-        nothing failed and no decision was left unread."""
-        return (
-            not self.wanted and not self.unchecked and not self.failed and not self.cut
+        """Nothing needs the owner, nothing waits for a sender check or for
+        an upstream that is away, nothing failed and no decision was left
+        unread."""
+        return not (
+            self.wanted or self.unchecked or self.failed or self.cut or self.waiting
         )
+
+    @property
+    def needs(self) -> int:
+        """How much needs the owner: the cards, and each instance that
+        waits for something that does not answer."""
+        return self.wanted_of + len(self.waiting)
 
 
 @dataclass(frozen=True, slots=True)
 class _Read:
     file: Instance
     row: views.Row
-    wants: views.Wants | None = None
+    wants: declared.Wants | None = None
     day: Day | None = None
     asks: tuple[DayDecision, ...] = ()
     done: tuple[Done, ...] = ()
@@ -198,7 +219,7 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
     try:
         with file.open() as store:
             profile = store.profile()
-            wants = views.wants("" if profile is None else profile.agent)
+            wants = declared.wants("" if profile is None else profile.agent)
             day = store.day(since, until, decisions=DECISIONS if wants else 0)
             asks = (
                 store.labelled(since, until, labels=wants.labels, limit=DECISIONS)
@@ -331,7 +352,9 @@ async def page(
         ]
     asked: list[MessageRef] = [decision.ref for _, decision, _ in picked]
     asked += [held.ref for read in reads for held in read.unchecked]
-    named, unanswered = await days.headlines_of(mailbox, list(dict.fromkeys(asked)))
+    answered = await days.headlines_of(mailbox, list(dict.fromkeys(asked)))
+    names = answered or Named({})
+    named = names.found
     unchecked = sorted(
         (_unverified(read, held, named) for read in reads for held in read.unchecked),
         key=lambda found: -found.at.timestamp(),
@@ -361,6 +384,12 @@ async def page(
         stopped=sum(r.row.state == "stopped" for r in reads),
         unreadable=sum(r.row.state == "unreadable" for r in reads),
         cut=tuple(cut),
-        unanswered=unanswered,
+        unanswered=answered is None,
+        partly=bool(names.away),
         unchecked=tuple(unchecked),
+        waiting=tuple(
+            Waits(read.row.name, read.row.link, read.row.wait)
+            for read in reads
+            if read.row.wait is not None
+        ),
     )

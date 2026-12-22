@@ -11,7 +11,6 @@ it, and the pages escape it once more as HTML.
 
 from __future__ import annotations
 
-import functools
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
@@ -21,7 +20,6 @@ from urllib.parse import quote
 from benethos_mailbox_common.mail import addresses
 from benethos_mailbox_common.values import text as text_values
 
-from ..contract import Actor, discover
 from ..errors import (
     ConfigError,
     MailboxAgentError,
@@ -32,7 +30,9 @@ from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
 from ..runtime.model import start_of_day
 from ..runtime.review import Entry, Headlines, entry
+from ..runtime.waits import Wait, worded
 from ..store import ActionRow, Instance, Position
+from . import declared
 from .words import end_tag, named_as
 
 __all__ = [
@@ -134,6 +134,8 @@ class Row:
     problem: str | None = None
     facts: tuple[Fact, ...] = ()
     items: tuple[Item, ...] = ()
+    # What its loop waits for, None while it waits for nothing.
+    wait: Wait | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,13 +197,15 @@ class Result:
 @dataclass(frozen=True, slots=True)
 class Results:
     """A page of the messages of an instance. ``unanswered``: the mailbox
-    service was asked and did not answer, so they show their ids alone.
+    service was asked and did not answer, so they show their ids alone,
+    ``partly``: an account did not, so those of its mail do.
     ``count``: how many match, ``older``: where the next page starts, when
     one follows. ``keywords`` and ``labels``: the choices to narrow by,
     ``without``: how many were decided or done without a keyword."""
 
     items: tuple[Result, ...]
     unanswered: bool = False
+    partly: bool = False
     count: int = 0
     older: Position | None = None
     keywords: tuple[Choice, ...] = ()
@@ -243,34 +247,6 @@ class Detail:
     evidence: tuple[Quote, ...]
     steps: tuple[StepLine, ...]
     unanswered: bool = False
-
-
-@functools.cache
-def _kinds() -> dict[str, tuple[str, str]]:
-    """The kind and the description of each agent this version knows."""
-    return {
-        name: ("actor" if issubclass(cls, Actor) else "classifier", cls.description)
-        for name, cls in discover().items()
-    }
-
-
-@dataclass(frozen=True, slots=True)
-class Wants:
-    """What an agent declares of the owner: the labels of a decision that
-    ask something of the owner, and the field that says by when, if any."""
-
-    labels: frozenset[str]
-    due: str | None
-
-
-@functools.cache
-def wants(agent: str) -> Wants | None:
-    """What agent ``agent`` declares of the owner, or None when it declares
-    nothing or this version does not know it."""
-    cls = discover().get(agent)
-    if cls is None or not cls.wants_owner:
-        return None
-    return Wants(cls.wants_owner, cls.due_field)
 
 
 def _facts(profile: Profile, description: str) -> tuple[Fact, ...]:
@@ -331,6 +307,7 @@ def row(file: Instance, now: datetime) -> Row:
             calls = store.model_calls_since(start_of_day(now))
             due = len(store.due_items(now))
             items = tuple(_item(item) for item in store.open_items())
+            wait = worded(store.waiting())
     except MailboxAgentError as exc:
         return Row(
             name=safe_text(file.name),
@@ -347,8 +324,11 @@ def row(file: Instance, now: datetime) -> Row:
     facts: tuple[Fact, ...] = ()
     if profile is not None:
         agent, stage, version = profile.agent, profile.stage, profile.agent_version
-        kind, description = _kinds().get(agent, ("unknown to this version", ""))
+        kind, description = declared.kinds().get(agent, ("unknown to this version", ""))
         facts = _facts(profile, description)
+    state = _state(file, profile, progress, now)
+    # A stopped loop waits for nothing, whatever it noted last.
+    shown = None if wait is None or state == "stopped" else wait
     return Row(
         name=safe_text(file.name),
         link=link_part(file.name),
@@ -356,7 +336,8 @@ def row(file: Instance, now: datetime) -> Row:
         kind=kind,
         stage=safe_text(stage),
         version=safe_text(version),
-        state=_state(file, profile, progress, now),
+        state=state,
+        wait=shown and replace(shown, what=safe_text(shown.what)),
         progress=progress,
         counts=tuple(Count(state, count) for state, count in counts.items()),
         labels=tuple(Count(safe_text(label), count) for label, count in labels.items()),

@@ -57,6 +57,22 @@ def folder(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
     return copy
 
 
+def _takes_the_stand_in(env: dict[str, str]) -> None:
+    """The shell of the script finds the stand-in for docker and nothing
+    else: the script would act on the containers of this machine."""
+    assert SH is not None
+    found = subprocess.run(
+        [SH, "-c", 'test -x "$(command -v docker)" && cat "$(command -v docker)"'],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert found.stdout == DOCKER, "the shell finds another docker"
+
+
 def _setup(folder: Path, fails: str = "") -> tuple[int, str, str]:
     """The exit code of setup.sh, what it said, and the calls of docker.
     The call that holds ``fails`` fails."""
@@ -64,7 +80,16 @@ def _setup(folder: Path, fails: str = "") -> tuple[int, str, str]:
     programs = folder.parent / "programs"
     (programs / "fails").write_text(fails, encoding="utf-8")
     (programs / "calls").write_text("", encoding="utf-8")
-    env = {**os.environ, "PATH": f"{programs}{os.pathsep}{os.environ['PATH']}"}
+    # The real docker stays behind the stand-in on the path. Were it ever
+    # taken, on a disk that runs no file for example, it would reach no
+    # daemon, and the check below comes before the script.
+    env = {
+        **os.environ,
+        "PATH": f"{programs}{os.pathsep}{os.environ['PATH']}",
+        "DOCKER_HOST": "tcp://127.0.0.1:9",
+        "DOCKER_CONTEXT": "default",
+    }
+    _takes_the_stand_in(env)
     done = subprocess.run(
         [SH, "setup.sh"],
         cwd=folder,
@@ -128,3 +153,8 @@ def test_a_certificate_of_ones_own_is_closed_in_the_container(folder: Path) -> N
     assert closing.startswith("run --rm") and "chmod 600 /certs/server.key" in closing
     script = (folder / "setup.sh").read_text(encoding="utf-8")
     assert "chmod 600 secrets/tls" not in script
+
+
+def test_another_docker_is_never_run(tmp_path: Path) -> None:
+    with pytest.raises(AssertionError, match="finds another docker"):
+        _takes_the_stand_in({**os.environ, "PATH": str(tmp_path)})

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import days, views
+from benethos_mailbox_agents.cockpit import days, declared
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.errors import MailboxUnavailableError
 from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
@@ -123,7 +123,7 @@ def test_cards_follow_what_an_agent_declares_not_its_name(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _summarizing(tmp_path)
-    monkeypatch.setattr(views, "wants", lambda agent: None)
+    monkeypatch.setattr(declared, "wants", lambda agent: None)
     signed_in(client)
 
     page = client.get(TODAY).text

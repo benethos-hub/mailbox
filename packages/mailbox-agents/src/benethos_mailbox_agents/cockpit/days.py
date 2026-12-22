@@ -23,9 +23,9 @@ from benethos_mailbox_common.times import clock as zone_days
 
 from ..errors import MailboxAgentError
 from ..records import Decision, Headline, MessageRef
-from ..runtime.review import headlines
+from ..runtime.review import Named, headlines
 from ..store import Day, DayAction, DayDecision, Instance
-from . import views
+from . import declared, views
 from .views import link_part, safe_text, sender_of
 
 __all__ = [
@@ -97,13 +97,15 @@ class DayRow:
 class DayPage:
     """The page of ``day``, with the day before and the day after, none
     after today. ``unanswered``: the mailbox service was asked for the
-    cards and did not answer, so they show their ids alone."""
+    cards and did not answer, so they show their ids alone, ``partly``: an
+    account did not, so those of its mail do."""
 
     day: date
     before: date
     after: date | None
     rows: tuple[DayRow, ...]
     unanswered: bool = False
+    partly: bool = False
 
     @property
     def cards(self) -> bool:
@@ -174,22 +176,22 @@ def _read(file: Instance, since: datetime, until: datetime) -> tuple[str, Day]:
     with file.open() as store:
         profile = store.profile()
         agent = "" if profile is None else profile.agent
-        cards = CARDS if views.wants(agent) else 0
+        cards = CARDS if declared.wants(agent) else 0
         return agent, store.day(since, until, decisions=cards)
 
 
 async def headlines_of(
     mailbox: views.MailboxFactory | None, refs: list[MessageRef]
-) -> tuple[dict[MessageRef, Headline], bool]:
-    """Subject and sender of ``refs``, and whether the service was asked
-    and did not answer."""
+) -> Named | None:
+    """Subject and sender of ``refs``, None when the service was asked and
+    did not answer."""
     if mailbox is None or not refs:
-        return {}, False
+        return Named({})
     try:
         async with mailbox() as reader:
-            return await headlines(reader, refs), False
+            return await headlines(reader, refs)
     except MailboxAgentError:
-        return {}, True
+        return None
 
 
 async def page(
@@ -211,14 +213,15 @@ async def page(
             continue
         read.append((file, agent, taken, None))
     refs = [d.ref for _, _, taken, _ in read if taken for d in taken.decisions]
-    named, unanswered = await headlines_of(mailbox, refs)
+    asked = await headlines_of(mailbox, refs)
+    named = asked or Named({})
     rows = []
     for file, agent, found, problem in read:
         name, link = safe_text(file.name), link_part(file.name)
         if found is None:
             rows.append(DayRow(name, link, safe_text(agent), problem=problem))
             continue
-        cards = (card_of(d, named.get(d.ref)) for d in latest(found.decisions))
+        cards = (card_of(d, named.found.get(d.ref)) for d in latest(found.decisions))
         rows.append(
             DayRow(
                 name,
@@ -238,5 +241,6 @@ async def page(
         before=day - ONE_DAY,
         after=after if after <= today else None,
         rows=tuple(rows),
-        unanswered=unanswered,
+        unanswered=asked is None,
+        partly=bool(named.away),
     )

@@ -146,8 +146,10 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # sender of one message
   sources/
     mailbox/      # the only package importing benethos_mailbox_client,
-                  # imported as a whole: service.py the class Mailbox,
-                  # calls.py the errors of the client as the agents'
+                  # imported as a whole: service.py the class Mailbox
+                  # and what it reads, writing.py what it changes,
+                  # asking.py how it asks, the accounts granted and
+                  # the folders kept, calls.py the errors of the client as the agents'
                   # own and the wait for its limit, mappers.py its
                   # answers as records, paging.py a list page by page,
                   # connecting.py a client of its own
@@ -176,7 +178,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # instance narrowed and a page at a time, and the
                   # neighbours of a message in it, addresses.py what an
                   # address narrows a list by and the addresses built
-                  # from it, words.py the words for who decided, for
+                  # from it, declared.py what an agent declares of itself,
+                  # words.py the words for who decided, for
                   # an action and for a step, days.py
                   # what the page of a day shows,
                   # overview.py what the first page shows, what needs
@@ -228,7 +231,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # the rights checked before a pass (grants.py),
                   # readiness, health, metrics, a classification for a
                   # peer, what an agent decided and did for a person to
-                  # review (review.py)
+                  # review (review.py), what a loop waits for in words
+                  # (waits.py)
   evaluation/     # the gold format, the run, scoring per label and per
                   # field, the report
   agents/         # one package per agent. agent.py holds its one

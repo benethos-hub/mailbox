@@ -161,8 +161,10 @@ here with three changes:
 An assistant attaches a file by its content as the folder is. By a URL
 the MCP server fetches it, below the addresses the service allows each
 user ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#files-an-assistant-attaches)),
-and here its networks have no way out, so every such fetch fails. To
-let it reach the place your files lie, give it a network of its own in
+and here its networks have no way out, so every such fetch fails. The
+folder ships closed on purpose (2026-12-22): a network with a way out
+lets the process of the MCP server reach any host, not the files alone.
+To let it reach the place your files lie, give it a network of its own in
 `compose.override.yaml`:
 
 ```yaml

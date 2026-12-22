@@ -66,10 +66,10 @@ with `403` (measured 2026-12-03). Stalwart writes no entry of
 delivered inside it after a sign-in (measured 2026-12-03), so the live
 setup brings one in its invented mail for the sender check to pass.
 An answer from `500` on counts as the service away: the pass ends and
-the runtime waits. One with a code `provider_*` about one account is that
-account away, and the pass goes on with the others (2026-12-22). A `429`
+the runtime waits. One with a code `provider_*`, `credential_missing` or
+`credential_unreadable` about one account is that account away, and the pass goes on with the others (2026-12-22). A `429`
 of the service's own limit (`rate_limited`) is waited out within the
-pass, any other `429` counts as the service away. A `501` with the code `not_supported` is
+pass of a worker. A page of the cockpit and `status` do not wait. Any other `429` counts as the service away. A `501` with the code `not_supported` is
 not: it says what an account cannot do, a keyword on POP3, a draft on
 an account without a drafts folder. It is a refusal of that
 request, logged as refused and not recorded, the message ends and the

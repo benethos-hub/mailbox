@@ -167,7 +167,10 @@ async def _backfill(name: str, days: int, settings: Settings) -> int:
         added = await found.worker.backfill(days, again=True)
         await found.worker.drain()
         print(f"{found.agent.label}: {added} taken up, {counts_line(found.store)}")
-        return 0
+        left_out = found.worker.feed.left_out
+        if left_out:
+            print(f"{found.agent.label}: {left_out} could not be read and were left")
+        return 1 if left_out else 0
 
 
 # -- report -------------------------------------------------------------------------

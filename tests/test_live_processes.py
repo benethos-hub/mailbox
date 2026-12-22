@@ -167,6 +167,35 @@ def test_a_shell_that_runs_no_script_is_refused(tmp_path: Path) -> None:
         folder.DockerHost(_shell(tmp_path, "none"))
 
 
+def test_a_path_with_backslashes_stays_whole_on_windows() -> None:
+    words = _folder()._words
+    program = "C:" + r"\Windows\System32\wsl.exe"
+    for written in (program, f'"{program}"', f"'{program}'"):
+        assert words(f"{written} -u root --", windows=True) == [
+            *(program, "-u", "root", "--"),
+        ]
+    assert words(r"ssh my\ host '#1'", windows=False) == ["ssh", "my host", "#1"]
+
+
+def test_a_program_that_is_not_there_is_named() -> None:
+    with pytest.raises(RuntimeError, match="LIVE_DOCKER_SHELL.*no-such-program"):
+        _folder().DockerHost("no-such-program --")
+
+
+def test_a_shell_that_waits_is_given_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As ssh does for a password, with nothing on the screen."""
+    folder = _folder()
+    monkeypatch.setattr(folder, "PROBE_SECONDS", 0.5)
+    script = tmp_path / "waits.py"
+    script.write_text("import time; time.sleep(20)", encoding="utf-8")
+    shell = shlex.join([Path(sys.executable).as_posix(), script.as_posix()])
+
+    with pytest.raises(RuntimeError, match="did not answer within 0.5 seconds"):
+        folder.DockerHost(shell)
+
+
 def test_the_check_removes_its_own_project_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
