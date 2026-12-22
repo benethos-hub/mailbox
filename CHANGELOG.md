@@ -1051,6 +1051,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   out, a gateway answers `502` or `504`, or the answer cannot be read.
   `may_be_done` of every `MailboxError` tells, and the model of the MCP
   server reads the same.
+- `benethos-mailbox-mcp`, `benethos-mailbox-agents`: a long HTML mail or
+  file is read beside the event loop, as the service does. One of some
+  megabytes held up every other caller for seconds.
+- `benethos-mailbox-common`: a secret is masked in the log however a URL
+  encodes it, also where only some of its characters are, or with small
+  letters in its digits.
 - `benethos-mailbox-client`: `get_message_summaries` and
   `discover_account` read, so they wait 30 seconds, and nobody is told
   that they may have been done.

@@ -26,6 +26,8 @@ packages/mailbox-common/
                         #   styles.py, what an inline style hides and
                         #   what an element inside shows again,
                         #   colours.py
+      beside.py         # beside_the_loop: a long mail read in a worker
+                        #   thread, so nobody else waits
       addresses.py      # readable: Name <email>, quoted for a form,
                         #   and parsed from a header (Parsed)
       marks.py          # the marks of RFC 8621 and their words, as

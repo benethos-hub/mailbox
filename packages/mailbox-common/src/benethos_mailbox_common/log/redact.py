@@ -17,9 +17,11 @@ layer and in the log, so the noted secrets are held process-wide.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from collections import OrderedDict
-from urllib.parse import quote, quote_plus
+from collections.abc import Iterable
+from urllib.parse import unquote
 
 MASK = "***"
 # Shorter values are not masked: a password "a" would hide every "a".
@@ -30,9 +32,15 @@ KEPT = 2048
 
 # Each secret with the forms a text may hold it in.
 _known: OrderedDict[str, frozenset[str]] = OrderedDict()
-# Every form, the longest first. None after a change, until it is asked.
-_forms: list[str] | None = None
+# Every form, the longest first, and those of them a URL decodes to. None
+# after a change, until they are asked.
+_forms: tuple[list[str], list[str]] | None = None
 _lock = threading.Lock()
+
+# What a URL holds as it is. Which of the others a writer encodes, and
+# with digits of which case, differs from one to the next.
+_UNRESERVED = re.compile(r"[A-Za-z0-9._~-]")
+_ENCODED = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
 
 
 def note(secret: str) -> None:
@@ -50,18 +58,41 @@ def note(secret: str) -> None:
 
 
 def _forms_of(secret: str) -> frozenset[str]:
-    """``secret`` as it is, in a URL, in JSON and in Python's ``repr``."""
-    return frozenset(
+    """``secret`` as it is, in the query of a URL, in JSON and in Python's
+    ``repr``. With characters encoded it is looked for in ``redact``."""
+    return _in_a_query(secret) | frozenset(
         {
-            secret,
-            quote(secret, safe="", errors="replace"),
-            quote(secret, errors="replace"),
-            quote_plus(secret, errors="replace"),
             json.dumps(secret)[1:-1],
             json.dumps(secret, ensure_ascii=False)[1:-1],
             repr(secret)[1:-1],
         }
     )
+
+
+def _in_a_query(secret: str) -> frozenset[str]:
+    """``secret`` decoded from a URL: the query of one may write a blank
+    as ``+``."""
+    return frozenset({secret, secret.replace(" ", "+")})
+
+
+def _in_a_url(form: str) -> re.Pattern[str]:
+    """``form`` with any of its characters as a URL encodes them: each byte
+    as ``%`` and two digits, in either case."""
+    return re.compile("".join(map(_encoded_or_not, form)))
+
+
+def _longest_first(forms: Iterable[frozenset[str]]) -> list[str]:
+    return sorted(set().union(*forms), key=len, reverse=True)
+
+
+def _encoded_or_not(char: str) -> str:
+    if _UNRESERVED.fullmatch(char):
+        return re.escape(char)
+    encoded = "".join(
+        "%" + "".join(f"[{digit}{digit.lower()}]" for digit in f"{byte:02X}")
+        for byte in char.encode("utf-8", errors="replace")
+    )
+    return f"(?:{re.escape(char)}|{encoded})"
 
 
 def forget() -> None:
@@ -79,9 +110,17 @@ def redact(text: str) -> str:
     global _forms
     with _lock:
         if _forms is None:
-            _forms = sorted(set().union(*_known.values()), key=len, reverse=True)
-        known = _forms
-    for secret in known:
-        if secret in text:
-            text = text.replace(secret, MASK)
+            _forms = (
+                _longest_first(_known.values()),
+                _longest_first(map(_in_a_query, _known)),
+            )
+        known, decoded_forms = _forms
+    if "%" in text:
+        decoded = _ENCODED.sub(lambda found: unquote(found.group()), text)
+        for form in decoded_forms:
+            if form in decoded:
+                text = _in_a_url(form).sub(MASK, text)
+    for form in known:
+        if form in text:
+            text = text.replace(form, MASK)
     return text
