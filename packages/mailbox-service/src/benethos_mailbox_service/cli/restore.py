@@ -68,8 +68,13 @@ def run(args: argparse.Namespace) -> None:
         manifest = restore_on_server(args.source, master, server)
         kept = "It went into the empty schema of the database."
     else:
-        manifest = restore_backup(args.source, master, settings.database_path)
-        kept = "The previous database was kept beside it."
+        restored = restore_backup(args.source, master, settings.database_path)
+        manifest = restored.manifest
+        kept = (
+            f"The previous database was kept as {restored.kept.name}."
+            if restored.kept is not None
+            else "There was no database before."
+        )
     if held != master:
         with opened_vault(settings) as (vault, _):
             vault.import_master_key(master, replace=args.replace_master_key)

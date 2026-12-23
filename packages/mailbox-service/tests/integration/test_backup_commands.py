@@ -179,3 +179,17 @@ def test_keys_import_without_a_database_names_the_restore(
     assert main(["keys", "import"]) == 1
     said = capsys.readouterr().err
     assert "`restore FILE --recovery-key`" in said and "`keys init`" in said
+
+
+def test_a_restore_names_the_database_it_kept(
+    host: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = host / "mailbox.bak"
+    assert main(["backup", str(target)]) == 0
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "new"))
+    capsys.readouterr()
+    assert main(["restore", str(target)]) == 0
+    assert "There was no database before." in capsys.readouterr().err
+    assert main(["restore", str(target)]) == 0
+    [kept] = (host / "new").rglob("*.before-restore-*")
+    assert f"The previous database was kept as {kept.name}." in capsys.readouterr().err

@@ -905,6 +905,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: `restore` names the file the previous
+  database was kept as, and says so when there was none. It said that one
+  was kept in either case.
 - `benethos-mailbox-service`: `keys import` on a machine without a database
   names `restore FILE --recovery-key` for somebody who came with a
   backup. It named `keys init` alone, whose new key opens no old backup.
