@@ -31,7 +31,7 @@ the list `benethos-mailbox-mcp passthrough --list-tools` prints.
 | `send_draft` | 620 | 2,770 | 692 |
 | `list_outbox` | 312 | 2,283 | 571 |
 | `cancel_send` | 361 | 1,733 | 433 |
-| `server_status` | 486 | 791 | 198 |
-| **20 tools** | 9,847 | **50,140** | **12,535** |
+| `server_status` | 514 | 820 | 205 |
+| **20 tools** | 9,875 | **50,169** | **12,542** |
 
 <!-- /tool-sizes -->

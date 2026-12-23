@@ -324,6 +324,24 @@ def test_a_service_without_its_database_answers_but_cannot_work() -> None:
     assert (seen.reachable, seen.available, seen.token_valid) == ("yes", "yes", "yes")
 
 
+@pytest.mark.parametrize("known", ["yes", "no", "unknown"])
+@pytest.mark.parametrize(
+    "error",
+    [
+        ApiError(502, "connect_error", "the authorization server failed"),
+        ApiError(503, "service_unavailable", "the service cannot work now"),
+    ],
+)
+def test_an_authorization_server_away_tells_nothing_of_the_token(
+    error: ApiError, known: str
+) -> None:
+    """The service asks it about the token of a connected app: it
+    answered before it knew whether to take the token."""
+    seen = status.saw(Running(seen=Seen(token_valid=known)), error).seen
+    assert (seen.reachable, seen.available) == ("yes", "no")
+    assert seen.token_valid == known
+
+
 @pytest.mark.parametrize(
     "error",
     [

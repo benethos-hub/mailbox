@@ -40,7 +40,8 @@ class ApiError(MailboxError):
     """The REST API answered with an error, or a gateway in front of it.
     ``retry_after`` is the seconds its ``Retry-After`` header asks to
     wait, as a limit answers and as the service does while it cannot
-    reach its database (503, ``service_unavailable``), else None."""
+    reach its database or its authorization server (503,
+    ``service_unavailable``), else None."""
 
     def __init__(
         self,

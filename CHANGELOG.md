@@ -1484,6 +1484,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - MCP server, program `passthrough`: a client that kept only the stream
   of its session open for an hour got `404` for its next call once
   another caller had come in. Its session goes on now.
+- MCP server: `server_status` reads `available: no` while the
+  authorization server of connected apps fails (`502 connect_error`),
+  and leaves `token_valid` as it was. It said the service took the token
+  and could work. Its description names the authorization server beside
+  the database.
 
 ## [0.19.0] - 2026-12-20
 
