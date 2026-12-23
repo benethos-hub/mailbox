@@ -319,7 +319,11 @@ async def test_files_are_handed_over_one_at_a_time(
         tasks.start_soon(first)
         with anyio.fail_after(5):
             await held.wait()
-        with pytest.raises(ToolError, match="another file") as refused:
+        # Without a turn the call would stand at the service for good.
+        with (
+            pytest.raises(ToolError, match="another file") as refused,
+            anyio.fail_after(5),
+        ):
             await call(as_file=True)
         assert refused.value.kind == "another file is handed over"
         make_client(plain)
