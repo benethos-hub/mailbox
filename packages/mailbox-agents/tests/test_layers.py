@@ -14,6 +14,7 @@ import another, and no import may close a circle, which
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -172,6 +173,12 @@ CONFINED: dict[str, frozenset[str]] = {
     "imaplib": frozenset(),
 }
 
+# A library any module may import, each with its reason.
+UNHOMED = {
+    # The records, the settings and every answer read are its models.
+    "pydantic",
+}
+
 # contract/registry.py is the one module that reaches into the package by
 # name, through importlib, to find the agents: no import statement shows it,
 # so no row of MAY_IMPORT can.
@@ -285,6 +292,25 @@ def test_a_confined_dependency_is_imported_in_its_homes_alone(
         if dependency in third_party(path)
     }
     assert importers == homes
+
+
+def _loose(paths: list[Path]) -> list[str]:
+    """The libraries ``paths`` import that have no home and no reason."""
+    known = CONFINED.keys() | UNHOMED | sys.stdlib_module_names | {PACKAGE}
+    return sorted({name for path in paths for name in third_party(path)} - known)
+
+
+def test_every_library_has_a_home_or_a_reason() -> None:
+    """A library without a home could be imported anywhere."""
+    assert _loose(modules()) == []
+
+
+def test_a_library_without_a_home_is_found(tmp_path: Path) -> None:
+    """The check itself, on a module that imports one nobody decided on."""
+    probe = tmp_path / "probe.py"
+    probe.write_text("import json\nimport boto3.session\n", encoding="utf-8")
+
+    assert _loose([probe]) == ["boto3"]
 
 
 def test_the_check_finds_a_relative_import(
