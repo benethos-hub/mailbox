@@ -140,7 +140,10 @@ The limits apply in this order. The first that refuses answers.
    - UI with a session: the request counts against the session, a
      step of a sign-in against its address (step 1).
    - The UI's sign-in form: the address's lockout and the name's wait
-     first, then the password is hashed, two at a time.
+     first, then the password is hashed, two at a time. Both are asked
+     again once the hash is there. So forms sent at once learn the
+     outcome of 10 passwords and no more, and the others answer that the
+     limit is reached, right or wrong.
 4. **The domain.** Rights first (`403`, or `404` for an account the
    caller may not see). Then the discovery limit, or the send limit,
    where only mails that went out or may have count.
@@ -185,7 +188,8 @@ a credential: the page and the form. With 30 a minute per address that
 allows about 15 attempts a minute, and the tenth failure locks the
 address. The limit per name covers guessing from many addresses: 10
 failures at one name make it wait a minute, from anywhere, so its owner
-is never locked out for long. Two hashes at a time keep a flood of forms
+is never locked out for long. It holds for forms sent at once as for
+forms sent one after another. Two hashes at a time keep a flood of forms
 from taking the memory. The others wait.
 
 **Guessing a code.** A user with a second factor gets no session for the

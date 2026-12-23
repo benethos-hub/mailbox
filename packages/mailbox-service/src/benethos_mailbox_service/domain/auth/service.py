@@ -127,6 +127,11 @@ class AuthService:
             raise UnauthorizedError(WRONG)
         named = self.user_named(name)
         checked = await self.passwords.checked(named.id if named else None, password)
+        # Asked again before anything is told: forms sent at once all pass
+        # the brakes above, and wait here for their hash. Those past the
+        # limit learn nothing of their password, right or wrong.
+        self.lockouts.check(source)
+        self.lockouts.check_name(key)
         # Read again: the check takes most of a second.
         user = self._stored_user(named.id) if named is not None else None
         stored = self.passwords.stored(user.id) if user is not None else None
@@ -262,6 +267,8 @@ class AuthService:
             if len(password) <= MAX_LENGTH
             else None
         )
+        # Again, as in ``sign_in``.
+        self.lockouts.check_caller(access, key)
         if checked is None:
             self.lockouts.failed_caller(access, key, user)
             self.activity.record(said.ConfirmFailed(by=Actor.of(access)))

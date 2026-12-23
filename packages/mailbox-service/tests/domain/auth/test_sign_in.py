@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import threading
+from collections.abc import Awaitable
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -20,6 +23,7 @@ from benethos_mailbox_service.data.storage import (
 )
 from benethos_mailbox_service.domain.auth.passwords import Passwords
 from benethos_mailbox_service.domain.auth.service import WRONG, AuthService
+from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
@@ -364,3 +368,79 @@ async def test_wrong_confirmations_from_one_address_lock_it_out(
         await services.auth.sign_in("Anna", SECRET, source="10.0.0.9")
     # Another address is not held up.
     await services.auth.sign_in("Anna", SECRET, source="10.0.0.10")
+
+
+class Gate(PasswordHasher):
+    """Answers no check before ``open``, so many are in flight at once."""
+
+    def __init__(self) -> None:
+        super().__init__(Scrypt(log_n=4, r=1, p=1))
+        self.open = threading.Event()
+
+    def verify(self, password: str, stored: str) -> bool:
+        self.open.wait(10)
+        return super().verify(password, stored)
+
+
+async def _at_once(gate: Gate, attempts: list[Awaitable[object]]) -> list[str]:
+    """What each of ``attempts`` was told, all begun before the first
+    password was checked."""
+    tasks = [asyncio.ensure_future(attempt) for attempt in attempts]
+    for _ in range(5):
+        await asyncio.sleep(0)
+    gate.open.set()
+    told = await asyncio.gather(*tasks, return_exceptions=True)
+    return [type(answer).__name__ for answer in told]
+
+
+@pytest.mark.parametrize("one_address", [False, True])
+async def test_forms_sent_at_once_learn_no_more_than_one_after_another(
+    settings: Settings, one_address: bool
+) -> None:
+    gate = Gate()
+    services = build_services(settings, password_hasher=gate)
+    await anna(services)
+    told = await _at_once(
+        gate,
+        [
+            services.auth.sign_in(
+                "Anna",
+                f"a wrong long passphrase {n}",
+                source="10.0.0.1" if one_address else f"10.0.0.{n}",
+            )
+            for n in range(30)
+        ],
+    )
+    assert told.count("UnauthorizedError") == 10
+    assert told.count("RateLimitedError") == 20
+
+
+async def test_the_right_password_behind_a_wave_is_told_to_wait(
+    settings: Settings,
+) -> None:
+    gate = Gate()
+    services = build_services(settings, password_hasher=gate)
+    await anna(services)
+    wrong = [
+        services.auth.sign_in("Anna", "a wrong long passphrase", source=f"10.0.0.{n}")
+        for n in range(20)
+    ]
+    right = services.auth.sign_in("Anna", SECRET, source="10.0.1.1")
+    told = await _at_once(gate, [*wrong, right])
+    assert told[-1] == "RateLimitedError"
+
+
+async def test_confirmations_sent_at_once_learn_no_more(settings: Settings) -> None:
+    gate = Gate()
+    services = build_services(settings, password_hasher=gate)
+    user = await anna(services)
+    access = Access(user.id, user.name, [], source="10.0.0.1")
+    told = await _at_once(
+        gate,
+        [
+            services.auth.confirm(access, f"a wrong long passphrase {n}")
+            for n in range(20)
+        ],
+    )
+    assert told.count("BadRequestError") == 10
+    assert told.count("RateLimitedError") == 10

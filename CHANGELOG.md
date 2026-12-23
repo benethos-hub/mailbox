@@ -872,6 +872,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- UI: sign-in forms sent at once are held to the same limits as forms
+  sent one after another. The address and the name are asked again after
+  the password was hashed, so of a wave 10 learn whether their password
+  is right, and the others are told to wait. The same holds for the
+  password asked again before a step such as the recovery key.
 - REST API with connected apps: a refused token of a connected app counts
   no failure while its address is locked out. The audit holds one
   `auth.locked_out` per lockout, where it got another one for every ten
