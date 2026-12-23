@@ -936,6 +936,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: the mail search, the sends, the webhooks and
+  the grants of a user name an account by its address, and their filters
+  offer it, to whoever may act on it without the right `accounts.read`.
+  They showed its id, and the filters were empty.
 - `benethos-mailbox-service`: a file whose name is longer than 200
   characters, attached in the UI, brings the mail form back with what was
   typed and names the file field. It ended in the failure page, and the
