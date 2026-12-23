@@ -1738,9 +1738,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   mail with thousands of recipients made an answer of any size, whatever
   `max_chars` said.
 - `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
-  read, for an image over 5 MiB and for a file over 10 MiB name the way
-  on: `as_file` where the server hands over a file so large, else
-  `share_attachment`.
+  read, for an image over 5 MiB, over 8000 pixels a side or not readable
+  as one, and for a file over 10 MiB name the way on: `as_file` where the
+  server hands over a file so large, else `share_attachment`.
 - `benethos-mailbox-agents`: a mail whose HTML no text can be made of
   counts its attempts and ends as `failed`, and the mail behind it is read.
   Such a mail ended the worker, at every start anew.

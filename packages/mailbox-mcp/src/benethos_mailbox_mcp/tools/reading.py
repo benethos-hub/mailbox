@@ -392,7 +392,7 @@ async def get_attachment(
             f"Images over {images.MAX_IMAGE_BYTES} bytes go by name only. {otherwise}."
             if refused is images.Refusal.BYTES
             else "Not handed over: it does not read as an image of its type, or a "
-            f"side is over {images.MAX_IMAGE_SIDE} pixels."
+            f"side is over {images.MAX_IMAGE_SIDE} pixels. {otherwise}."
         )
         return result(f"{head} {why}\n\n" + render.foreign(source, name))
     if kind == "application/pdf":
