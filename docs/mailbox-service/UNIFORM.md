@@ -61,7 +61,11 @@ without a folder hierarchy, an IMAP sign-in with `xoauth2`, a new
 IMAP keyword in a folder that keeps fewer flags than the inbox, whose
 PERMANENTFLAGS decide `keywords`, a JMAP
 method or filter the server does not know, and on Microsoft a `$`
-keyword other than `$answered` and `$forwarded`.
+keyword other than `$answered` and `$forwarded`. Connecting an account
+has three more, where no account names its capabilities yet: a
+provider without a sign-in with a code, a provider no OAuth app is set
+up for in this deployment, and a kind of account the deployment does
+not offer.
 
 **R4. Capabilities follow the server.** An IMAP or JMAP server is asked
 what it offers when the account connects, when it is verified, with the

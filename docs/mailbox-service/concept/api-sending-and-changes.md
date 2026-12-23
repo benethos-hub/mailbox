@@ -6,10 +6,10 @@ Part of the [concept](../CONCEPT.md): sections 6.4 to 6.8.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `{acc}/send` | send. Body: recipients, `reply_to`, subject, text / html, attachments, `attachments_from`, optional `reference: {message_id, action: reply\|reply_all\|forward}`, optional `outbox` and `send_at` for the outbox. Header `Idempotency-Key` |
+| POST | `{acc}/send` | send. Body: recipients, `reply_to`, subject, text / html, attachments, `attachments_from`, optional `reference: {message_id, action: reply\|reply_all\|forward}`, optional `outbox` and `send_at` for the outbox. A message with `html` and no `text` gets its text made from the HTML. Header `Idempotency-Key` |
 | GET | `{acc}/drafts` | list |
 | POST | `{acc}/drafts` | create (same body as send) |
-| PUT | `{acc}/drafts/{draft_id}` | replace, `keep_attachments` names stored attachments that stay. The answer names the draft's id from now on: IMAP keeps it, Gmail, Microsoft and JMAP store a new message under a new id (decided 2026-10-06). Where the old one cannot be deleted, the new one is taken back, and the error names it only where that fails too. IMAP without `UIDPLUS` answers `501` |
+| PUT | `{acc}/drafts/{draft_id}` | replace, `keep_attachments` names stored attachments that stay. The answer names the draft's id from now on: IMAP keeps it, Gmail, Microsoft and JMAP store a new message under a new id (decided 2026-10-06). A replace that changes nothing leaves the provider alone, and the draft keeps its id everywhere. Where the old one cannot be deleted, the new one is taken back, and the error names it only where that fails too. IMAP without `UIDPLUS` answers `501` |
 | DELETE | `{acc}/drafts/{draft_id}` | delete |
 | POST | `{acc}/drafts/{draft_id}/send` | send a draft, `Idempotency-Key`. Optional body `outbox`, `send_at` for the outbox |
 | GET | `{acc}/outbox` | the sends of the outbox, newest first, `state` narrows them |
@@ -104,9 +104,17 @@ the background. Without either, sending stays synchronous as above.
   keeps a job that names the draft, a digest of it and the Message-ID
   every attempt sends, never the mail: it still holds no mail (7.8). An
   account without drafts, such as POP3, has no outbox.
-- `send_at` lies at most 30 days ahead. Attempts go on for
-  `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS`, 48 by default, from the time the
-  send is due. Then it fails and its draft stays.
+- A job is `queued`, `sending` or `copying` while the service works on
+  it, and ends as `sent`, `failed`, `unknown` or `cancelled`. `state` of
+  `GET {acc}/outbox` narrows the list to one of them. Ended sends are
+  kept as long as the audit of sends keeps its records.
+- `send_at` carries a time zone and lies at most 30 days ahead. One up
+  to a minute back is due now, an older one answers `400`. Attempts go
+  on for `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS`, 48 by default, from the
+  time the send is due. Then it fails and its draft stays.
+- Of one account one job goes out at a time, the earliest. After a
+  failed attempt the next follows after 1, 2, 5 and 15 minutes, then
+  every 30 minutes.
 - A send whose outcome cannot be told, such as a connection that drops
   once the server took the message, or a `500`, `502` or `504` to the
   send itself (2026-12-22), is never sent twice: the service
@@ -124,7 +132,9 @@ the background. Without either, sending stays synchronous as above.
 - A draft goes out once: a second send of it while one is under way, or
   while its job may have handed it to the server, answers `409`. One
   that only waits may be sent at once, its job then ends cancelled
-  (2026-12-22).
+  (2026-12-22). A draft that waits in the outbox answers `409` when it
+  is put there again, and so does the cancelling of a send that is
+  being sent or has ended.
 - The send goes with the rights of the user who queued it, read anew for
   each attempt. A right lost in between makes it fail, the draft stays.
 - Whoever queued a send sees and cancels it. `list_sends` sees every
@@ -163,8 +173,8 @@ first request.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `{acc}/changes?since=<state>` | created / updated / deleted message ids since a state token, plus a new state |
-| GET | `/v1/changes?since=<state>` | the same across all accounts (`list_all_changes`) |
+| GET | `{acc}/changes?since=<state>` | created / updated / deleted message ids since a state token, oldest first, plus a new state. `limit` 1 to 200, default 100. The answer is `{"changes": [...], "state": "...", "more": bool}`: with `more`, ask again with the `state` |
+| GET | `/v1/changes?since=<state>` | the same across all accounts (`list_all_changes`). `accounts` narrows them, without it every account the caller may read |
 | GET / POST | `/v1/webhooks` | list, register (URL, events, account filter) |
 | GET / PATCH / DELETE | `/v1/webhooks/{webhook_id}` | one webhook with its last 20 posts to the receiver, change its URL, events or accounts, remove |
 | POST | `/v1/webhooks/{webhook_id}/secret` | a new signing secret, shown once, the one before void at once (`renew_webhook_secret`) |
@@ -228,7 +238,8 @@ The service posts a webhook's events as JSON, up to 100 in one post:
 `{"webhook_id", "delivery_id", "events": [{type, id, account_id, at}],
 "more"}`. `X-Mailbox-Signature: t=<unix time>,v1=<hex>` carries the
 HMAC-SHA256 of `<unix time>.` followed by the body, with the webhook's
-secret. A receiver checks it and may refuse an old time. Each webhook
+secret. A receiver checks it and may refuse an old time.
+`X-Mailbox-Webhook-Id` carries the webhook's id. Each webhook
 keeps the point in the log it has posted up to, so a restart loses
 nothing and repeats nothing a receiver took. Should the service's own
 database fail, or the service stop, between a post and keeping that
@@ -238,6 +249,8 @@ them twice, and knows them by the same `type`, `id`, `account_id` and
 answer with 2xx is tried again after 30 seconds, then twice as long each
 time up to an hour, 8 times in all (the settings
 `MAILBOX_SERVICE_WEBHOOK_ATTEMPTS`, `_FIRST_RETRY`, `_LONGEST_RETRY`).
+A receiver has 10 seconds for the whole post
+(`MAILBOX_SERVICE_WEBHOOK_TIMEOUT`).
 After the last try its events are dropped and the webhook notes why in
 `last_error`. The connection goes to the address that was checked. A host
 in the local network passes. Link-local, multicast, unspecified and
