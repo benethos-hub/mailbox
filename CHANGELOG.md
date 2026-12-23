@@ -1464,6 +1464,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A migration of the database that fails says so: from which schema to
   which it went, at which one the database is now, and what stopped it.
   It named the cause alone.
+- `benethos-mailbox-client`: `send_message` refuses a message with
+  `outbox` or `send_at` with a `ValueError` that names `queue_message`.
+  It answered `Sent` for a mail that waits in the outbox.
 
 ## [0.19.0] - 2026-12-20
 

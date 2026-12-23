@@ -16,6 +16,13 @@ from .outbox import entry
 def send_message(
     account_id: str, message: dict[str, Any], idempotency_key: str
 ) -> Call[Sent]:
+    """Sends at once. A message for the outbox, by its ``outbox`` or
+    ``send_at``, is a ``ValueError``: its answer is no ``Sent`` but a job."""
+    if message.get("outbox") or message.get("send_at") is not None:
+        raise ValueError(
+            "send_message sends at once: a message with outbox or send_at "
+            "goes through queue_message"
+        )
     return Call(
         "POST",
         path("accounts", account_id, "send"),
