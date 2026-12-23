@@ -39,7 +39,7 @@ folder.
 | File | What it is |
 |---|---|
 | `compose.yaml` | the service on PostgreSQL, Caddy, Ory Hydra with its PostgreSQL and its janitor, the MCP server at `/mcp/connector` |
-| `.env.example` | template of `.env`: the version, the port, the domain, the certificate |
+| `.env.example` | template of `.env`: the version, the profiles, the port, the domain, the certificate, how long the MCP server takes a caller's rights for granted |
 | `service.env.example` | template of `service.env`: further settings of the service |
 | `Caddyfile` | HTTPS in front, and the routes by path |
 | `mcp.yaml` | the template of an MCP server instance, the same as in the other folder |
@@ -205,7 +205,24 @@ setting of the service, `MAILBOX_SERVICE_*`, goes into `service.env`
 (template `service.env.example`). The list:
 [packages/mailbox-service/README.md](../../../packages/mailbox-service/README.md#settings).
 `compose.yaml` sets the public address, the proxy, PostgreSQL and
-connected apps. After a change: `docker compose up -d`.
+connected apps.
+
+The service reads `service.env` at its first start and takes most
+settings into its database then. Such a setting changes afterwards on
+the page **Settings** of the UI, or with
+`docker compose exec mailbox-service benethos-mailbox-service settings set NAME VALUE`,
+while the service runs. A line of `service.env` changed later is not
+read for it. A change of `service.env` followed by
+`docker compose up -d` applies to the settings read at the start alone.
+Which those are, and the one step an installation made with 0.19.0
+needs before the page changes anything:
+[Where a setting changes](../../../packages/mailbox-service/README.md#where-a-setting-changes).
+
+`MAILBOX_MCP_RIGHTS_SECONDS` in `.env` is how long the MCP server takes
+a caller's rights for granted, 60 seconds by default and 1 at least. A
+change of a user's rights reaches a connected assistant after that at
+the latest.
+
 A setting in `service.env` can be a secret, so close the file to the
 other users of the host: `chmod 600 service.env`.
 
@@ -235,6 +252,11 @@ docker compose up -d
 `docker compose pull` brings the fixes of Caddy and PostgreSQL within
 their lines. Hydra's image names one version, so a pull brings no fix
 of Hydra: a newer one comes with the compose file of a newer release.
+
+An update takes `compose.yaml` of the new version as well, fetched from
+its tag as in [Get the folder](#get-the-folder). The file of 0.19.0
+names the MCP server's program by a setting that is gone: a later
+image does not start with it.
 
 Hydra logs each token it does not take at the level error, such as one
 that ran out. Those lines are no fault

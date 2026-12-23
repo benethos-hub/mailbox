@@ -363,7 +363,9 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_SERVICE_TOKEN=<token> benethos
 
 `benethos-mailbox-mcp --list-tools` prints every tool as a client lists
 it, with its description, its parameters and its hints, as JSON, and
-exits. It needs no service and no token.
+exits. It needs no service and no token. Each program prints its own
+list: `benethos-mailbox-mcp passthrough --list-tools` and
+`benethos-mailbox-mcp oauth --list-tools` print theirs.
 
 ## Three programs
 
@@ -392,7 +394,7 @@ Of every program:
 |---|---|---|
 | – | `MAILBOX_SERVICE_URL` | `http://127.0.0.1:8080`, where the service answers |
 | – | `MAILBOX_SERVICE_ALLOW_HTTP` | off. `1` allows `http` to a host other than this machine |
-| – | `MAILBOX_MCP_TRANSPORT` | `stdio` for `token`, or `streamable-http`. `passthrough` and `oauth` take `streamable-http` alone |
+| `--transport`, of `token` alone | `MAILBOX_MCP_TRANSPORT` | `stdio` for `token`, or `streamable-http`. `passthrough` and `oauth` take `streamable-http` alone |
 | `--host` | `MAILBOX_MCP_HOST` | `127.0.0.1` |
 | `--port` | `MAILBOX_MCP_PORT` | `8000` |
 | `--path` | `MAILBOX_MCP_PATH` | `/mcp` |
@@ -403,6 +405,8 @@ Of every program:
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | – | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` | `8`, how many files to attach this server fetches at once, for every caller together, see below |
+| `--list-tools` | – | prints the tools of the program and exits, see above |
+| `--version` | – | prints the version and exits |
 
 Of `passthrough` and `oauth`:
 
@@ -416,12 +420,10 @@ Of `token` alone:
 |---|---|---|
 | – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as |
 | – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
-| `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
 | – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
 | – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
-| `--list-tools` | – | prints the tools and exits, see above |
 
 Of `oauth` alone:
 
@@ -526,10 +528,11 @@ shortly, and nothing is saved or sent.
 In `passthrough` and `oauth` a file to attach comes by its content or
 by a URL, never by a path, since the server reads no file from its
 disk. The addresses a URL must lie under come from the service, for
-each caller its own: the service's `MAILBOX_SERVICE_ATTACH_URLS` for
-every caller, and the caller's user's own addresses beside them, which
-an administrator sets on the user's page, or the user on a page of
-their own with the right `attach.own`. The server reads them from
+each caller its own: the service's setting `attach_urls` for every
+caller, which an administrator changes on the page Settings, and the
+caller's user's own addresses beside them, which an administrator sets
+on the user's page, or the user on the tab Settings of their own page
+with the right `attach.own`. The server reads them from
 `GET /v1/me` with the caller's rights, and asks again when it asks for
 those. Nothing is fetched for a caller without an address. A refusal
 names the addresses allowed for that caller and says that an
@@ -790,7 +793,7 @@ beside `server_status`, and it lists no account. The tools:
 | `get_thread` | `mail.read` | a conversation in every folder, oldest first, from a mail of it such as a search hit or from its thread id: the newest 20 mails as plain text, sharing `max_chars`, 12,000 by default, each mail at least 200 characters |
 | `whats_new` | `mail.read` | mail created, updated or deleted since the `state` of an earlier call, ids only, in one account, several or all |
 | `get_attachment` | `mail.read` | an attachment: images up to 5 MiB as images, PDF pages as PNG images (`first_page`, `pages`, up to 10, 4 megapixels a page and 12 together), text as text, HTML as the text a reader sees, both cut to `max_chars`, 20,000 by default. Other types go by name only. So do images over 5 MiB or 8000 pixels a side, and images whose header does not read as their type. An image, PDF or text above 10 MiB is refused, and a PDF whose pages take longer than 30 seconds to render. |
-| `share_attachment` | `mail.share` | a link to an attachment for another service, which fetches the file itself without it passing through the model: a URL that service fetches once, without a token, until it ends, after the service's `MAILBOX_SERVICE_LINK_SECONDS`, 120 by default, or sooner with `expires_in`, with when it ends, the type, the size and the file name |
+| `share_attachment` | `mail.share` | a link to an attachment for another service, which fetches the file itself without it passing through the model: a URL that service fetches once, without a token, until it ends, after the service's setting `link_seconds`, 120 by default, or sooner with `expires_in`, with when it ends, the type, the size and the file name |
 | `update_messages` | `mail.write` | up to 100 mails of one account: read or unread, star, move (folder id or role such as `archive`, not the drafts folder), add and take off keywords, a word of your own or a mark the account writes, such as `$junk`, add and take off labels where a mail can be in several folders at once, or into the trash |
 | `create_folder` | `mail.write` | a new folder, named in up to 200 characters, at the top or in a parent (id or role) |
 | `update_folder` | `mail.write` | renames a folder, in up to 200 characters, or moves it into another one or to the top. Deleting a folder is not a tool |
@@ -833,8 +836,8 @@ can use them to decide when to ask the person before a call.
 another MCP server the client runs beside this one. The model carries
 only the URL across. That service fetches the bytes from the Mailbox
 service directly, with a plain GET and no token of the Mailbox service.
-The link holds once and for as long as the service is set to,
-`MAILBOX_SERVICE_LINK_SECONDS`. Its rights are those of this server's
+The link holds once and for as long as the service is set to, its
+setting `link_seconds`. Its rights are those of this server's
 token with the program `token`, the default, and of the caller's with
 `passthrough` and `oauth`: when the link is used, the token or the caller's
 connection must still hold `get_attachment` and `share_attachment` on

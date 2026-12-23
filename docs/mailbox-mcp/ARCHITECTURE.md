@@ -33,8 +33,7 @@ packages/mailbox-mcp/
                         #   settings and its start
       token/            # the server with its one token
         settings.py     # TokenSettings: the shared ones, the transport,
-                        #   the catalogue, the two tokens, the files to
-                        #   attach
+                        #   the two tokens, the files to attach
         start.py        # serve(): the service as the settings name it,
                         #   why it may not serve as set, the catalogue or
                         #   the server with the token's rights asked at
@@ -42,7 +41,8 @@ packages/mailbox-mcp/
       passthrough/      # each caller with an API token of its own
         settings.py     # PassthroughSettings: the shared ones, over
                         #   HTTP alone, rights asked again after a
-                        #   second or more
+                        #   second or more, how many files it fetches
+                        #   at once for one caller
         start.py        # serve(): the service asked nothing at start,
                         #   the door of the callers. with_callers() and
                         #   served(), which the oauth program shares
@@ -150,7 +150,9 @@ packages/mailbox-mcp/
       folders.py        # read from the folders of
                         #   MAILBOX_MCP_ATTACH_DIRS
       fetch.py          # fetched below an address of
-                        #   MAILBOX_MCP_ATTACH_URLS (httpx)
+                        #   MAILBOX_MCP_ATTACH_URLS, or of the caller's
+                        #   in passthrough and oauth, and how many at
+                        #   once (httpx)
       refusals.py       # each refusal as a ToolError, and the size the
                         #   service takes (MAX_BYTES)
     service/            # the way to the REST API
@@ -167,7 +169,8 @@ packages/mailbox-mcp/
                         #   relative path counts from the file's folder
       base.py           # Base: the settings every program shares, the
                         #   address and port, the log, the rights'
-                        #   interval, the service
+                        #   interval, the service, the catalogue, how
+                        #   many files it fetches at once
       fields.py         # the kinds of value and their rules: folders
                         #   to attach from, addresses, a token's file
       seen.py           # which settings are set at all, by name, for a

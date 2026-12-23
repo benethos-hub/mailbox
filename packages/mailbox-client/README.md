@@ -32,8 +32,9 @@ The Python client of the REST API of
 on PyPI as `benethos-mailbox-client`. It covers the whole REST API: it
 reads, searches, sorts, drafts and sends mail of the accounts the
 service holds, and administers the service: accounts, users, roles,
-tokens, connected apps, second factors, webhooks, the audit and the state of the
-service, as far as its token allows. Every operation of the API but the
+tokens, connected apps, second factors, webhooks, the audit, the
+settings that apply and the state of the service, as far as its token
+allows. Every operation of the API but the
 route a link opens is a method of both clients, named like its `operationId`. The MCP server of the project,
 [`mailbox-mcp`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-mcp),
 is built on it, and so are the agents,
@@ -153,8 +154,8 @@ it. A list of messages or drafts answers a `Page` of summaries, with
 for those that did not answer, as text, and `incomplete`, the same
 accounts as `NotAnswering` records with the error's `code` and
 `message`. The other lists that page, of accounts,
-threads, users, sends, the outbox and the audit, answer `Paged`, with `next_cursor`
-as well.
+threads, users, a user's connected apps, sends, the outbox and the
+audit, answer `Paged`, with `next_cursor` as well.
 
 Beside the operations, `update_messages` and `trash_messages` are
 `batch_messages` for one kind of change, `queue_message` and

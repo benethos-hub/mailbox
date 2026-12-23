@@ -67,13 +67,13 @@ no other group itself.
 
 | Group | What it holds | Needs |
 |---|---|---|
-| `mail` | Mail itself, nothing of Mailbox. The visible text of an HTML body, as the mail page of the service shows it and the models of the MCP server and the agents read it. Addresses in a readable form. The marks a person sees on a message, and their words. | the standard library |
+| `mail` | Mail itself, nothing of Mailbox. The visible text of an HTML body, as the mail page of the service shows it and the models of the MCP server and the agents read it. Addresses in a readable form. The marks a person sees on a message, and their words. A long mail read beside the event loop. | the standard library |
 | `log` | The line of a log: its format, its levels and its time, plain, in colour on a terminal or as JSON. Secrets are noted once and masked in every text. | the standard library |
 | `paths` | Where a program keeps its files: the folders of the operating system for settings and data, and a settings file named on purpose. | the extra `paths`, which brings platformdirs |
 | `settings` | A program's settings, from the command line, the environment, a settings file and the defaults. | the extra `settings`, which brings pydantic-settings |
 | `storage` | The storage of a program: a file of SQLite or a schema on PostgreSQL, the steps of its schema, export and import, the move between the two, and an exclusive lock on a file. | the extra `storage`, which brings SQLAlchemy and Alembic, and `postgres` for the driver of PostgreSQL |
 | `times` | Everything about a time. The clock, read in one place, and the days of a zone with their start in UTC. A time as text in UTC, as a database keeps it, in the name of a file, and as a line of the log writes it. Time zones by their names in the IANA database, and the forms a time is shown in a zone: to the minute, the day, the time of day, short in a list and how long ago. A time and a day a person typed, read in their zone, and a time written back into such a field. | the standard library, and the extra `times`, which brings tzdata where the system has no zone data |
-| `values` | Values written one way: JSON compact to send and canonical to hash, sizes, a pause that doubles up to a ceiling, ids, tokens and digests, and text on one line. | the standard library |
+| `values` | Values written one way: JSON compact to send and canonical to hash, sizes, a pause that doubles up to a ceiling, ids, tokens and digests, text on one line, and an address to fetch from, taken apart and compared. | the standard library |
 
 So the service, the MCP server and the agents turn an HTML mail into
 the same text, write the same log line and mask the same secrets.
