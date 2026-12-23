@@ -151,6 +151,8 @@ def _as_moved_before_the_fix(server: Server) -> None:
             conn.execute(
                 "SELECT setval(pg_get_serial_sequence(%s, 'id'), 1, false)", (table,)
             )
+        # What a later revision adds is not there yet in schema 10.
+        conn.execute("ALTER TABLE cursor DROP COLUMN accounts")
         conn.execute("UPDATE meta SET value = '10' WHERE key = 'schema_version'")
         conn.execute("UPDATE alembic_version SET version_num = '0010'")
 
@@ -164,7 +166,7 @@ def test_a_state_moved_before_schema_11_counts_on_after_it(
 
     ref = MessageRef(account_id="acc", message_id="m3")
     with Store.open_server(server) as moved:
-        assert moved.version == SCHEMA_VERSION == 11
+        assert moved.version == SCHEMA_VERSION
         moved.enqueue(ref, NOW)
         moved.add_step(
             ref, StepResult(step="decision", result={"n": 3}, at=NOW), "alias"
