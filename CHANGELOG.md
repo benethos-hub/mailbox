@@ -905,6 +905,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- REST API: the OpenAPI document says how `GET /v1/messages` pages: a page
+  may be short or empty with a `next_cursor`, and a cursor ends a day
+  after its last use or with a restart, answered `400`.
 - REST API: the description of `record` in `GET /v1/audit` names links and
   connected apps, whose ids it held already.
 - UI: a form without a known session may hold 64 KiB, as one of a sign-in.

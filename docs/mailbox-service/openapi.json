@@ -5121,6 +5121,7 @@
           "mailbox"
         ],
         "summary": "List All Messages",
+        "description": "Messages of every account the caller may read, merged by the time\nreceived, newest first. A page may hold fewer messages than `limit`,\nor none, with a `next_cursor` to read on: the list ends where\n`next_cursor` is null. The service keeps the place of a cursor in\nmemory. One dropped, or from before the service started last, answers\n`400` with \"invalid cursor\", and the list starts again without it. An\naccount that failed is named in `incomplete`.",
         "operationId": "list_all_messages",
         "security": [
           {
@@ -5192,8 +5193,10 @@
                   "type": "null"
                 }
               ],
+              "description": "`next_cursor` of the page before. It belongs to its user and is kept for a day after its last use, at most 50 of a user",
               "title": "Cursor"
-            }
+            },
+            "description": "`next_cursor` of the page before. It belongs to its user and is kept for a day after its last use, at most 50 of a user"
           },
           {
             "name": "q",

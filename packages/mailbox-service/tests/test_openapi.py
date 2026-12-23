@@ -77,6 +77,28 @@ def test_protected_routes_declare_bearer_and_errors() -> None:
             assert {"404", "409", "501"} <= declared, path
 
 
+def test_every_paged_list_is_described() -> None:
+    schemas = create_app().openapi()["components"]["schemas"]
+    paged = 0
+    for path, op in _operations():
+        answer = op["responses"].get("200", {}).get("content", {})
+        ref = answer.get("application/json", {}).get("schema", {}).get("$ref", "")
+        if "next_cursor" in schemas.get(ref.split("/")[-1], {}).get("properties", {}):
+            paged += 1
+            assert op.get("description"), path
+    assert paged > 8
+
+
+def test_the_list_across_accounts_says_how_its_cursor_ends() -> None:
+    """It is the one cursor the service keeps, so it ends by itself."""
+    listing = create_app().openapi()["paths"][f"{API_PREFIX}/messages"]["get"]
+    said = " ".join(listing["description"].split())
+    for fact in ('"invalid cursor"', "`400`", "or none", "newest first"):
+        assert fact in said
+    cursor = next(p for p in listing["parameters"] if p["name"] == "cursor")
+    assert "for a day after its last use" in cursor["description"]
+
+
 def test_the_search_form_uses_the_query_names_of_the_api() -> None:
     """The UI's search (web.search) and the API's query parameters name
     the same filter fields, so a search reads the same in both."""
