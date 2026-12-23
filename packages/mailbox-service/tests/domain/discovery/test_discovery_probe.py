@@ -159,11 +159,11 @@ async def test_kinds_not_offered_are_left_out() -> None:
         FakeSource(ISPDB, found(pop3("pop.firma.example", ISPDB))),
         FakeSource(PRESET, found(imap("imap.firma.example", PRESET))),
     )
-    s = service(*sources, offered={ProviderType.POP3, ProviderType.JMAP})
+    s = service(*sources, offered=frozenset({ProviderType.POP3, ProviderType.JMAP}))
     candidates = (await s.discover(ADMIN, "me@firma.example")).candidates
     # Without IMAP, POP3 is what there is.
     assert [c.provider for c in candidates] == [ProviderType.POP3]
-    s = service(*sources, offered={ProviderType.JMAP})
+    s = service(*sources, offered=frozenset({ProviderType.JMAP}))
     assert (await s.discover(ADMIN, "me@firma.example")).candidates == []
 
 

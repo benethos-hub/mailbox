@@ -97,34 +97,24 @@ class _Result:
 class DiscoveryService:
     def __init__(
         self,
-        sources: Sequence[DiscoverySource] | Callable[[], Sequence[DiscoverySource]],
+        sources: Settable[Sequence[DiscoverySource]],
         probe: ServerProbe,
         check_host: HostCheck,
         trusted_hosts: Iterable[str] = (),
         clock: Clock = time.monotonic,
         per_user: Settable[int] = PER_USER,
         activity: ActivityLog | None = None,
-        offered: Iterable[ProviderType]
-        | Callable[[], frozenset[ProviderType] | None]
-        | None = None,
+        offered: Settable[frozenset[ProviderType] | None] = None,
     ) -> None:
         """``sources``: the sources asked, or a function that answers them
         at each lookup. ``offered``: the kinds of account that can be
         connected here, None for every kind, or a function that answers
         them. Candidates of other kinds are left out."""
         self._activity = activity or ActivityLog()
-        if callable(offered):
-            self._offered = offered
-        else:
-            fixed = frozenset(offered) if offered is not None else None
-            self._offered = lambda: fixed
+        self._offered = offered
         # Per user, the first call of the window whose limit was logged.
         self._told: dict[str, float] = {}
-        if callable(sources):
-            self._sources = sources
-        else:
-            listed = list(sources)
-            self._sources = lambda: listed
+        self._sources = sources
         # The names of the sources a finding in the cache was looked up in.
         self._cached_with: list[DiscoverySourceName] = []
         self._probe = probe
@@ -143,19 +133,19 @@ class DiscoveryService:
     @property
     def sources(self) -> list[DiscoverySourceName]:
         """The sources asked, in the order their answers are ranked."""
-        return [source.name for source in self._sources()]
+        return [source.name for source in value_now(self._sources)]
 
     async def discover(self, access: Access, email: str) -> Discovery:
         access.require("discover_account")
         query = query_of(email)
         self._count(access)
-        sources = list(self._sources())
+        sources = list(value_now(self._sources))
         results = await self._lookup(query, sources)
         order = {source.name: i for i, source in enumerate(sources)}
 
         candidates: list[Candidate] = []
         hints: list[Hint] = []
-        offered = self._offered()
+        offered = value_now(self._offered)
         for result in results:
             if result.finding is None:
                 continue

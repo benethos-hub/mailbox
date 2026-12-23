@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import builtins
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from pydantic import SecretStr
@@ -16,6 +16,7 @@ from benethos_mailbox_common.values import secret as secret_values
 
 from ...common.hosts import address_problem
 from ...common.locks import KeyedLocks
+from ...common.settable import Settable, value_now
 from ...data.models import Abilities, Account, AccountStatus, Page, ProviderType
 from ...data.protocols import HostCheck, Tokens
 from ...data.providers import (
@@ -116,17 +117,11 @@ class AccountService:
         idempotency: IdempotencyRepository | None = None,
         changes: ChangeFeed | None = None,
         activity: ActivityLog | None = None,
-        offered: Iterable[ProviderType]
-        | Callable[[], frozenset[ProviderType] | None]
-        | None = None,
+        offered: Settable[frozenset[ProviderType] | None] = None,
     ) -> None:
         self._repository = repository
         self._activity = activity or ActivityLog()
-        if callable(offered):
-            self._offered = offered
-        else:
-            fixed = frozenset(offered) if offered is not None else None
-            self._offered = lambda: fixed
+        self._offered = offered
         self._vault = vault
         self._adapters = adapters
         self._on_delete = hooks.on_delete
@@ -463,7 +458,7 @@ class AccountService:
 
     def offers(self, provider: ProviderType) -> bool:
         """Whether accounts of this kind can be connected here."""
-        offered = self._offered()
+        offered = value_now(self._offered)
         return offered is None or provider in offered
 
     def signs_in_with_oauth(self, provider: ProviderType) -> bool:
