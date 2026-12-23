@@ -229,8 +229,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The security test in `containers/pentest/mailbox-service/`: a sixth
   instance, `connect`, with Ory Hydra as its authorization server and
   a PostgreSQL. Two invented apps are connected there, the rights check
-  runs on it as well, schemathesis calls the two operations of a
-  user's connections, and ZAP's scan of the UI meets the pages a
+  runs on it as well, schemathesis calls every operation as the
+  administrator, and ZAP's scan of the UI meets the pages a
   sign-in and a consent of an app show. A scan that did not reach the
   consent fails the instance.
 
@@ -834,6 +834,29 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261222.
 
 ### Fixed
+- REST API and UI: a request of a signed-in caller with a NUL character
+  (`%00`) in its path or query answers `400 bad_request`, whatever the
+  storage. On SQLite it answered `404` or an empty list, on PostgreSQL
+  mostly `500 storage_error`.
+- The audit keeps a record also when what a caller typed holds a NUL
+  character, on PostgreSQL as on SQLite. Every control character in a
+  record stands as its escape, as in the log: an address `a` NUL `b` as
+  `a\x00b`. Schema 35 writes the NUL of a record a database in SQLite
+  holds already in the same way, so the file can move to PostgreSQL. It
+  changes no column and touches no other record.
+- REST API and UI on PostgreSQL: an id with a NUL character in a body or
+  a form answers that there is no such record, as on SQLite: `account_id`
+  of `POST /v1/oauth/{provider}/device`, the messages of a batch, of
+  `messages/summaries`, of a reply and of attachments taken from another
+  mail, and in the UI the account of a sign-in, the role to load, the
+  tokens to revoke and the messages ticked.
+- REST API: `POST /v1/accounts` and `PATCH /v1/accounts/{account_id}`
+  answer `400` to a credential whose name holds a NUL character or has
+  more than 64 characters. PostgreSQL answered `500 storage_error` to a
+  name of some thousand.
+- On PostgreSQL a webhook that names an account with a NUL character no
+  longer ends each round of the deliveries, which left the webhooks
+  after it without a post.
 - REST API: `GET /v1/users/{user_id}/connections` and `DELETE
   /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
   without the right also while the service names no authorization

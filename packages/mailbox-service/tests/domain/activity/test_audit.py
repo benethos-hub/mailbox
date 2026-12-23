@@ -18,6 +18,7 @@ from benethos_mailbox_service.data.models import (
     ActivityRecord,
     Before,
     Grant,
+    ProviderType,
 )
 from benethos_mailbox_service.data.storage import (
     AuditRepository,
@@ -114,6 +115,16 @@ async def test_a_command_on_the_host(services: Services) -> None:
         "the host",
         "host",
     )
+
+
+async def test_a_control_character_that_was_typed_stands_as_its_escape(
+    services: Services,
+) -> None:
+    """As in the line of the log: PostgreSQL takes no NUL in a text."""
+    with pytest.raises(BadRequestError):
+        await services.accounts.create(ADMIN, ProviderType.MEMORY, "a\x00\nb")
+    [record] = kept(services, activity="accounts.connect_failed")
+    assert r"could not connect a\x00\nb (memory)" in record.detail
 
 
 async def test_a_failed_sign_in_keeps_no_name_that_was_typed(

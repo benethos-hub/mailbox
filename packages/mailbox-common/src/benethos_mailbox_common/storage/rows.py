@@ -45,7 +45,11 @@ class SqlRows(Generic[T]):
 
     def row(self, row_id: str) -> sa.RowMapping:
         """The row itself, for a column the record does not carry. The
-        error of a missing record when it is not there."""
+        error of a missing record when it is not there, and for an id that
+        holds a NUL: no row has one, and PostgreSQL would refuse the
+        question, since it takes none in a text."""
+        if "\x00" in row_id:
+            raise self._db.errors.missing(self._what, row_id)
         with self._db.connected() as conn:
             row = (
                 conn.execute(sa.select(self._table).where(self._id == row_id))

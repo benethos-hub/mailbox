@@ -1,0 +1,143 @@
+"""A NUL in what a request carries. PostgreSQL takes none in a text, so
+none in a path or a query of a signed-in caller goes further than the
+sign-in, and none anywhere is a failure of the service.
+``tests/postgres/test_server_nul.py`` holds the service on PostgreSQL to
+the same."""
+
+from __future__ import annotations
+
+import secrets
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Message
+
+from ..conftest import admin_bearer, bearer_for
+from ..nul_helpers import (
+    World,
+    refused_connect_is_audited,
+    the_round_of_the_webhooks_goes_on,
+    walk_the_api,
+    walk_the_pages,
+)
+
+pytestmark = pytest.mark.usefixtures("master_key")
+
+REFUSED = {
+    "error": {
+        "code": "bad_request",
+        "message": "the path or the query holds a NUL character",
+    }
+}
+
+
+@pytest.fixture
+def world(messages: list[Message], tmp_path: Path) -> Iterator[World]:
+    built = World(messages, storage="sqlite", data_dir=tmp_path)
+    yield built
+    built.services.close()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/v1/accounts/a%00b",
+        "/v1/accounts?q=a%00b",
+        "/v1/audit?user=%00",
+        "/v1/audit?a%00b=1",
+        "/v1/me?unknown=%00",
+    ],
+)
+def test_a_signed_in_caller_of_the_api_is_told(
+    app_client: TestClient, services: Services, path: str
+) -> None:
+    """Before its right to the operation is asked for as well."""
+    for bearer in (admin_bearer(services), bearer_for(services)):
+        answer = app_client.get(path, headers=bearer)
+        assert (answer.status_code, answer.json()) == (400, REFUSED)
+
+
+def test_a_percent_sign_that_was_escaped_is_no_nul(
+    app_client: TestClient, services: Services
+) -> None:
+    bearer = admin_bearer(services)
+    assert app_client.get("/v1/audit?user=%2500", headers=bearer).status_code == 200
+
+
+def test_a_signed_in_browser_is_told_on_a_page(ui: TestClient) -> None:
+    for path in ("/ui/users/a%00b", "/ui/sends?account=a%00b"):
+        answer = ui.get(path)
+        assert answer.status_code == 400
+        assert "text/html" in answer.headers["content-type"]
+        assert "The path or the query holds a NUL character." in answer.text
+
+
+def test_the_sign_in_comes_first(app_client: TestClient, services: Services) -> None:
+    """Without one, each answers as it does without the NUL."""
+    admin_bearer(services)
+    for headers in ({}, {"Authorization": "Bearer mbx_wrong"}):
+        answer = app_client.get("/v1/accounts/a%00b", headers=headers)
+        assert answer.status_code == 401
+    assert app_client.get("/v1/links/a%00b").status_code == 404
+    page = app_client.get("/ui/users/a%00b", follow_redirects=False)
+    assert page.status_code == 303
+    assert page.headers["location"].startswith("/ui/login?next=")
+
+
+def test_a_nul_in_any_input_of_the_api_is_no_failure(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with TestClient(world.app, raise_server_exceptions=False) as client:
+        walked = walk_the_api(world, client, monkeypatch)
+    assert walked.failed == []
+    # The secret of a link is its credential: nobody signs in there.
+    assert walked.let_through == {"GET /v1/links/{secret}"}
+
+
+def test_a_nul_in_any_input_of_the_pages_is_no_failure(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with TestClient(world.app, raise_server_exceptions=False) as client:
+        walked = walk_the_pages(world, client, monkeypatch)
+    assert walked.failed == []
+    # The steps of a sign-in, which read no session.
+    assert walked.let_through == {
+        "GET /ui/login/code",
+        "GET /ui/connect/login",
+        "GET /ui/connect/consent",
+        "GET /ui/oauth/{provider}/callback",
+    }
+
+
+def test_a_refused_connect_with_a_nul_is_in_the_audit(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    refused_connect_is_audited(world, caplog)
+
+
+async def test_a_webhook_for_an_account_with_a_nul_ends_no_round(world: World) -> None:
+    await the_round_of_the_webhooks_goes_on(world)
+
+
+@pytest.mark.parametrize(("length", "status"), [(64, 201), (65, 400), (20_000, 400)])
+def test_the_name_of_a_credential_has_a_longest_length(
+    world: World, length: int, status: int
+) -> None:
+    """It is part of a key, which PostgreSQL holds to some thousand bytes
+    after it packed them: hence a name that does not pack."""
+    name = secrets.token_hex(length)[:length]
+    client = TestClient(world.app, headers=world.bearer, raise_server_exceptions=False)
+    body = {
+        "provider": "memory",
+        "email": "new@example.org",
+        "credentials": {name: "x"},
+    }
+    assert client.post("/v1/accounts", json=body).status_code == status
+    patched = client.patch(
+        f"/v1/accounts/{world.last['account_id']}", json={"credentials": {name: "x"}}
+    )
+    assert patched.status_code == (200 if status == 201 else status)

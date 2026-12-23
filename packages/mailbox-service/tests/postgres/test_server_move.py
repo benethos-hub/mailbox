@@ -13,6 +13,7 @@ import pytest
 
 from benethos_mailbox_common.storage import database as stored_database
 from benethos_mailbox_common.storage import server_place as stored_place
+from benethos_mailbox_common.storage.move import Misfit, misfits
 from benethos_mailbox_service.data.models import ChangeRecord
 from benethos_mailbox_service.data.storage import (
     Database,
@@ -23,7 +24,7 @@ from benethos_mailbox_service.data.storage import (
 from benethos_mailbox_service.errors import StorageError, StorageUnavailableError
 
 from ..postgres_helpers import database, schema, server
-from ..schema_helpers import exported
+from ..schema_helpers import exported, run
 
 
 def test_a_move_there_and_back_is_the_same_export(
@@ -45,6 +46,35 @@ def test_a_move_there_and_back_is_the_same_export(
         assert exported(returned) == before
     finally:
         returned.close()
+
+
+def test_an_audit_with_a_nul_from_before_schema_35_moves(tmp_path: Path) -> None:
+    """The check of the move stops at the NUL. The step to schema 35
+    writes it as its escape, so a service brought up to date can move."""
+    path = tmp_path / "source.db"
+    older = Database(path, schema=34)
+    run(
+        older,
+        "INSERT INTO activity (id, at, activity, outcome, user_name, record, detail)"
+        " VALUES ('evt_1', '2026-12-01T00:00:00Z', 'accounts.connect_failed',"
+        " 'failed', 'Anna', NULL, ?)",
+        ("could not connect a\x00b (imap): not a valid email address",),
+    )
+    assert misfits(older) == [Misfit("activity", "detail", 1)]
+    older.close()
+    newer = Database(path)
+    assert misfits(newer) == []
+    newer.close()
+    with schema() as name:
+        move_records(path, server(name))
+        moved = database(name)
+        try:
+            [record] = repositories_on(moved).audit.list(limit=2, before=None)
+        finally:
+            moved.close()
+    assert record.detail == (
+        r"could not connect a\x00b (imap): not a valid email address"
+    )
 
 
 def test_the_numbers_stay_and_the_next_change_counts_on(

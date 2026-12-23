@@ -1,13 +1,15 @@
 """Addresses: this service's as the outside sees it, and the caller's,
-and the path of a request as the log names it."""
+the path of a request as the log names it, and what no address of a
+request may hold."""
 
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+from urllib.parse import unquote_to_bytes, urlsplit
 
 from fastapi import Request
 
 from ..data.models import ProviderType
+from ..errors import BadRequestError
 from .state import app_settings
 
 # Where a link to an attachment is used: ``api.PREFIX`` and the router of
@@ -44,6 +46,15 @@ def logged_path(path: str) -> str:
     if path.startswith(LINKS) and len(path) > len(LINKS):
         return f"{LINKS}…"
     return path
+
+
+def refuse_nul(request: Request) -> None:
+    """Refuse a request whose path or query holds a NUL: no id and no
+    filter has one, and PostgreSQL takes none in a text, while SQLite
+    does. Both storages answer the same so."""
+    query = unquote_to_bytes(request.scope["query_string"])
+    if "\x00" in request.scope["path"] or b"\x00" in query:
+        raise BadRequestError("the path or the query holds a NUL character")
 
 
 def oauth_callback(request: Request, provider: ProviderType) -> str:

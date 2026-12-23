@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_common.values import secret
+from benethos_mailbox_common.values import secret, text
 
 from ...common import shown_text
 from ...common.clock import utc_now
@@ -68,14 +68,14 @@ class Audit:
                 at=activity.at or self._clock(),
                 activity=activity.kind(),
                 user_id=by.user_id,
-                user_name=by.name,
+                user_name=text.escaped(by.name),
                 credential=by.credential,
-                record=_shortened(activity.touched(), LONGEST_RECORD),
+                record=_written(activity.touched(), LONGEST_RECORD),
                 source=by.source,
                 outcome=activity.outcome,
                 # No line names a secret on purpose. One a library put
                 # into an error is masked here as in the log.
-                detail=_shortened(redact.redact(activity.detail()), LONGEST_DETAIL),
+                detail=_written(redact.redact(activity.detail()), LONGEST_DETAIL),
             )
         )
         return purged
@@ -99,8 +99,11 @@ class Audit:
         return paging.page_before(found, limit, CURSOR, lambda record: record.at)
 
 
-def _shortened(text: str | None, most: int) -> str | None:
-    return None if text is None else shown_text.cut(text, most)
+def _written(value: str | None, most: int) -> str | None:
+    """``value`` as a record holds it: a control character as its escape,
+    as in the line of the log, since PostgreSQL takes no NUL in a text
+    and what a caller typed may hold one, and no longer than ``most``."""
+    return None if value is None else shown_text.cut(text.escaped(value), most)
 
 
 def audited() -> list[str]:

@@ -360,7 +360,7 @@ One envelope for every error the API raises itself:
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `bad_request` | semantically invalid input |
+| 400 | `bad_request` | semantically invalid input, and a NUL character in the path or the query of a signed-in caller |
 | 401 | `unauthorized` | missing, wrong, expired or revoked credential, or disabled user |
 | 403 | `forbidden`, `recipient_not_allowed` | the user has a grant for the account but not for this operation, or not in the folders it names, or no grant allows the recipient (7.5) |
 | 404 | `not_found` | account, folder, message, also an account the user has no grant for |

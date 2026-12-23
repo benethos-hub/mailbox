@@ -108,9 +108,11 @@ packages/mailbox-service/
                         #   and OneState: a request holds one state of
                         #   the settings
       urls.py           # this service's public address, OAuth callback,
-                        #   a link's URL, a path as the log names it
+                        #   a link's URL, a path as the log names it, and
+                        #   a NUL in an address refused
       limits.py         # the size of a request body, the requests a
-                        #   minute, for both
+                        #   minute, for both. signed_in: where every
+                        #   signed-in request passes
       errors.py         # error class -> status code, for both
       responses.py      # download: bytes to save as a file, for both,
                         #   nosniff on every answer, and the answer
