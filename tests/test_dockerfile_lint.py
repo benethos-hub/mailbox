@@ -102,6 +102,23 @@ def test_the_check_of_the_digest_finds_a_bare_tag() -> None:
     assert _unpinned(text) == ["python:3.15-slim", f"python{digest}", "python"]
 
 
+def _pythons(text: str) -> set[str]:
+    """The versions of the image python a Dockerfile names."""
+    found = (re.match(r"python:(\d+\.\d+)", image) for image in _images(text))
+    return {version.group(1) for version in found if version}
+
+
+def test_the_images_run_the_newest_tested_python() -> None:
+    """A new Python is a minor to Dependabot, which groups it with the
+    others: the images would run on one the suite never saw. The version
+    that measures the coverage is the newest tested one, as
+    test_packaging.py holds it."""
+    [newest] = re.findall(r"^ +coverage-python: [\"']?([\d.]+)", read("ci.yml"), re.M)
+    for path in _dockerfiles():
+        assert _pythons(path.read_text("utf-8")) == {newest}, path
+    assert _pythons("FROM python:3.99-slim AS build\nFROM build\n") == {"3.99"}
+
+
 def test_no_dockerfile_loads_a_frontend_by_its_tag() -> None:
     """The frontend turns the file into build steps, so it decides what
     ends up in the image, and Dependabot does not raise its line."""
