@@ -872,7 +872,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service and of the agents install fastapi 0.168.4 from
   the lockfile, the image of the service publicsuffixlist
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
-- MCP server: over streamable HTTP a client has 60 seconds to take an
+- `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
   answer. Then the connection is closed. A stream that stays open is held
   to it for each message, not for the time between two.
 
@@ -1481,19 +1481,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   anything is sent, as every wrong argument is. The first was an error
   of the HTTP library, the second said that the service is not
   reachable.
-- MCP server, program `passthrough`: a client that kept only the stream
+- `benethos-mailbox-mcp`, program `passthrough`: a client that kept only the stream
   of its session open for an hour got `404` for its next call once
   another caller had come in. Its session goes on now.
-- MCP server: `server_status` reads `available: no` while the
+- `benethos-mailbox-mcp`: `server_status` reads `available: no` while the
   authorization server of connected apps fails (`502 connect_error`),
   and leaves `token_valid` as it was. It said the service took the token
   and could work. Its description names the authorization server beside
   the database.
-- MCP server: `get_message` and `get_thread` show at most 50 addresses of
+- `benethos-mailbox-mcp`: `get_message` and `get_thread` show at most 50 addresses of
   a header and 50 attachments of a mail, and a note counts the rest. A
   mail with thousands of recipients made an answer of any size, whatever
   `max_chars` said.
-- MCP server: the answers of `get_attachment` for a type it does not
+- `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
   read, for an image over 5 MiB and for a file over 10 MiB name the way
   on: `as_file` where the server hands over a file so large, else
   `share_attachment`.
