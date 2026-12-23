@@ -59,7 +59,7 @@ class AcrossAccounts:
         visible, reaches = await self._visible(access, allowed, failures)
         folder_role = folder_role or FolderRole.INBOX
         query = fingerprint(folder_role, search)
-        if cursor:
+        if cursor is not None:
             carried = merge.read(self._places.at(access.user_id, cursor), query)
             positions = {a: p for a, p in carried.at.items() if a in allowed}
             size = carried.size

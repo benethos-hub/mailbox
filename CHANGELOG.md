@@ -265,6 +265,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
+  answers `400`, as every other list does. It answered the first page
+  again.
 - `benethos-mailbox-service`: a forward passes on no more than the
   caller may read. It needs `get_attachment` where the original has
   attachments, and `get_message_raw` with `forward_as: attachment`, each
