@@ -60,12 +60,16 @@ def received(data: dict[bytes, Any]) -> datetime | None:
 
 def structure(data: dict[bytes, Any]) -> tuple[parse.PartShape, ...] | None:
     """The parts BODYSTRUCTURE describes (RFC 3501 7.4.2), without what a
-    message attached as a part holds. None where the server sent none."""
+    message attached as a part holds. None where the server sent none, or
+    one that lacks what every part has."""
     body = data.get(b"BODYSTRUCTURE")
     if not isinstance(body, tuple | list) or not body:
         return None
     found: list[parse.PartShape] = []
-    _walk(body, found)
+    try:
+        _walk(body, found)
+    except (IndexError, TypeError, ValueError):
+        return None
     return tuple(found)
 
 

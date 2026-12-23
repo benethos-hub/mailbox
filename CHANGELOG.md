@@ -1003,6 +1003,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail whose structure an IMAP server
+  reports nested without end, or cut short, no longer fails the list of
+  its folder. Such a mail is listed without its attachments.
 - `benethos-mailbox-service`: a sign-in with a code goes on when the
   provider cannot be reached for a moment right after the person signed
   in. It ended with "the code has expired" and had to start again.

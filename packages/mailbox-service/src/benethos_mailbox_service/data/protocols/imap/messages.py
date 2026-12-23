@@ -87,7 +87,14 @@ class Messages:
     # --- fetching -------------------------------------------------------------------
 
     def fetch_headers(self, uids: list[int]) -> list[FetchedMessage]:
-        """Flags and headers. Never sets ``\\Seen``."""
+        """Flags and headers. Never sets ``\\Seen``. Where the structure of
+        a message is nested deeper than the library reads, it reads none of
+        the answer: the same is asked again without the structures."""
+        items = ["FLAGS", "INTERNALDATE", _HEADER]
+        try:
+            found = self._fetch(uids, [*items, "BODYSTRUCTURE"])
+        except RecursionError:
+            found = self._fetch(uids, items)
         return [
             FetchedMessage(
                 uid,
@@ -96,9 +103,7 @@ class Messages:
                 received(data),
                 structure(data),
             )
-            for uid, data in self._fetch(
-                uids, ["FLAGS", "INTERNALDATE", "BODYSTRUCTURE", _HEADER]
-            ).items()
+            for uid, data in found.items()
         ]
 
     def fetch_dates(self, uids: list[int]) -> dict[int, datetime | None]:

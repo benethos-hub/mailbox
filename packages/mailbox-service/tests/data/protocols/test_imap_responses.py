@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from imapclient.response_parser import parse_fetch_response
 
-from benethos_mailbox_service.data.protocols.imap import FetchedMessage
-from benethos_mailbox_service.data.protocols.imap.responses import flags, received
+from benethos_mailbox_service.data.protocols.imap import (
+    FetchedMessage,
+    ImapSession,
+    Server,
+)
+from benethos_mailbox_service.data.protocols.imap.responses import (
+    flags,
+    received,
+    structure,
+)
 from benethos_mailbox_service.data.providers.imap import mappers
 
 
@@ -46,3 +55,46 @@ def test_a_keyword_of_digits_and_one_named_nil_are_keywords() -> None:
     summary = mappers.summary(message, "INBOX", 1, None)
     assert summary.keywords == ["007", "12a", "2024", "NIL"]
     assert not summary.unread
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'("TEXT")',
+        b'("TEXT" "PLAIN" NIL)',
+        b'("APPLICATION" "PDF" NIL NIL NIL "BASE64" 9 NIL ("ATTACHMENT") NIL)',
+    ],
+)
+def test_a_structure_cut_short_tells_nothing_of_the_parts(body: bytes) -> None:
+    raw = [b"1 (UID 7 BODYSTRUCTURE " + body + b")"]
+    assert structure(parse_fetch_response(raw, False, True)[7]) is None
+
+
+def test_a_structure_nested_beyond_reading_leaves_the_list() -> None:
+    """The library reads none of an answer that holds one, the mails
+    beside it included."""
+    deep = b'("TEXT" "PLAIN" NIL NIL NIL "7BIT" 1 1)'
+    for _ in range(3000):
+        deep = b"(" + deep + b' "MIXED")'
+    head = b"BODY[HEADER]<0> {13}"
+    asked: list[list[str]] = []
+
+    class Client:
+        def fetch(self, uids: list[int], items: list[str]) -> Any:
+            asked.append(items)
+            raw: list[Any] = []
+            for uid in uids:
+                shape = deep if uid == 7 else b"NIL"
+                extra = b" BODYSTRUCTURE " + shape if "BODYSTRUCTURE" in items else b""
+                raw.append(
+                    (b"%d (UID %d%s " % (uid, uid, extra) + head, b"Subject: x\r\n\r")
+                )
+                raw.append(b")")
+            return parse_fetch_response(raw, False, True)
+
+    session = ImapSession(Server("imap.example.org", 993, "tls"))
+    session._client = Client()
+    found = session.messages.fetch_headers([7, 8])
+    assert [m.uid for m in found] == ["7", "8"]
+    assert [m.subject for m in found] == ["x", "x"]
+    assert len(asked) == 2 and "BODYSTRUCTURE" not in asked[1]
