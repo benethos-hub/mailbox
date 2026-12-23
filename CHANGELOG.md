@@ -936,6 +936,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: a file whose name is longer than 200
+  characters, attached in the UI, brings the mail form back with what was
+  typed and names the file field. It ended in the failure page, and the
+  text was gone. A file whose type a mail cannot carry is attached as
+  `application/octet-stream`.
 - REST API: a message, a draft or a reply with `html` alone, of which no
   text can be made, is refused with a `400` that names `html`. It answered
   a `500`. With a `text` beside it the message goes out as it is.

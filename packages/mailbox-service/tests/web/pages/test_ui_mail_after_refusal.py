@@ -117,6 +117,62 @@ def test_a_send_refused_after_the_save_shows_the_draft_as_saved(
     assert raw.count(b"new.txt") == 1 and b"plan.txt" not in raw
 
 
+def _with_file(
+    client: TestClient, url: str, do: str, name: str, kind: str
+) -> httpx.Response:
+    page = client.get(url).text
+    key = re.search(r'name="idempotency_key" value="([^"]+)"', page)
+    assert key is not None
+    return client.post(
+        url,
+        data={
+            "csrf_token": csrf_of(page),
+            "idempotency_key": key[1],
+            "to": "bob@example.org",
+            "text": "typed words",
+            "do": do,
+        },
+        files=[("attachments", (name, b"new", kind))],
+    )
+
+
+@pytest.mark.parametrize("where", ["new", "stored"])
+@pytest.mark.parametrize("do", ["save", "send", "queue"])
+def test_a_file_with_a_name_too_long_leaves_what_was_typed(
+    ui: TestClient, services: Services, account_id: str, where: str, do: str
+) -> None:
+    url = f"/ui/accounts/{account_id}/compose"
+    if where == "stored":
+        url, _ = _draft_with_file(ui, account_id)
+    memory = memory_of(services, account_id)
+    held = [m.model_dump() for m in memory.messages]
+    refused = _with_file(ui, url, do, "n" * 201, "text/plain")
+    assert refused.status_code == 400
+    assert "typed words" in refused.text and "bob@example.org" in refused.text
+    assert "Name of an attached file: write at most 200 characters" in refused.text
+    assert re.search(r'id="f-attachments"[^>]*aria-invalid="true"', refused.text)
+    assert [m.model_dump() for m in memory.messages] == held and not memory.outbox
+    assert _with_file(ui, url, do, "n" * 200, "text/plain").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("kind", "sent"),
+    [
+        ("text/plain; charset=utf-8", b"text/plain"),
+        ("text", b"application/octet-stream"),
+        ("text/x!y", b"application/octet-stream"),
+    ],
+)
+def test_the_type_a_browser_names_refuses_no_file(
+    ui: TestClient, services: Services, account_id: str, kind: str, sent: bytes
+) -> None:
+    url = f"/ui/accounts/{account_id}/compose"
+    assert "Sent." in _with_file(ui, url, "send", "new.bin", kind).text
+    [(_, _, raw)] = memory_of(services, account_id).outbox
+    part = raw.partition(b"new.bin")[0].rpartition(b"Content-Type: ")[2]
+    assert part.startswith(sent)
+
+
 def test_a_file_of_a_mail_never_saved_is_asked_for_again(
     ui: TestClient, account_id: str
 ) -> None:

@@ -27,11 +27,15 @@ class Recipient(BaseModel):
     name: str | None = Field(default=None, pattern=_ONE_LINE, max_length=200)
 
 
+# The type an attachment is sent as: narrower than what a header may hold.
+ATTACHMENT_TYPE = r"^[\w.+-]+/[\w.+-]+$"
+
+
 class OutgoingAttachment(BaseModel):
     filename: str = Field(pattern=_ONE_LINE, min_length=1, max_length=200)
     content_type: str = Field(
         default="application/octet-stream",
-        pattern=r"^[\w.+-]+/[\w.+-]+$",
+        pattern=ATTACHMENT_TYPE,
     )
     data: Base64Bytes = Field(description="The content, base64-encoded.")
 
