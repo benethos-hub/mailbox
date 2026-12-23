@@ -185,7 +185,7 @@ class Messages:
                 reported = with_code(client, "COPYUID", copy_and_expunge)
             else:
                 raise _cannot_move()
-        return new_uids(reported)
+        return new_uids(reported, uids)
 
     def require_move(self) -> None:
         """Refuses before anything changes where ``move`` would: without

@@ -110,26 +110,38 @@ def part(data: dict[bytes, Any], key: bytes) -> bytes:
     return b""
 
 
-def new_uids(reported: list[Any]) -> dict[int, int]:
-    """Old UID to new, from ``COPYUID <validity> <old set> <new set>``."""
+def new_uids(reported: list[Any], asked: list[int]) -> dict[int, int]:
+    """Old UID to new, from ``COPYUID <validity> <old set> <new set>``, for
+    the UIDs ``asked`` for. A set of more UIDs than that, or one that is
+    none, names nothing: the server is not believed, and the sets are not
+    written out."""
     found: dict[int, int] = {}
     for item in reported:
         said = text(item) if isinstance(item, bytes | str) else ""
         match = re.search(r"(?:COPYUID )?\d+ ([\d:,]+) ([\d:,]+)", said)
         if match is None:
             continue
-        old, new = uid_set(match.group(1)), uid_set(match.group(2))
+        old, new = (uid_set(match.group(n), len(asked)) for n in (1, 2))
         if len(old) == len(new):
             found.update(zip(old, new, strict=True))
-    return found
+    return {uid: found[uid] for uid in asked if uid in found}
 
 
-def uid_set(value: str) -> list[int]:
-    """``3:5,9`` to ``[3, 4, 5, 9]``, in the order given."""
+def uid_set(value: str, most: int) -> list[int]:
+    """``3:5,9`` to ``[3, 4, 5, 9]``, in the order given. Empty for a set of
+    more than ``most``, counted before it is written out, and for one that
+    cannot be read."""
+    try:
+        ends = [
+            (int(first), int(last or first))
+            for first, _, last in (piece.partition(":") for piece in value.split(","))
+        ]
+    except ValueError:
+        return []
+    if sum(abs(end - start) + 1 for start, end in ends) > most:
+        return []
     uids: list[int] = []
-    for piece in value.split(","):
-        first, _, last = piece.partition(":")
-        start, end = int(first), int(last or first)
+    for start, end in ends:
         step = 1 if end >= start else -1
         uids += range(start, end + step, step)
     return uids

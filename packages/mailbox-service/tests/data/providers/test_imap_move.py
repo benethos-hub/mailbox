@@ -29,8 +29,9 @@ MESSAGE = mappers.message_id("INBOX", 7, 3)
 
 
 def test_uid_sets() -> None:
-    assert uid_set("3:5,9") == [3, 4, 5, 9]
-    assert uid_set("7") == [7]
+    assert uid_set("3:5,9", 4) == [3, 4, 5, 9]
+    assert uid_set("7", 1) == [7]
+    assert uid_set("5:3", 3) == [5, 4, 3]
 
 
 @pytest.mark.parametrize(
@@ -38,11 +39,31 @@ def test_uid_sets() -> None:
     [[b"1 3 12"], [b"[COPYUID 1 2:4 11:13] Copy completed"], [b"1 4,3 13,12"]],
 )
 def test_new_uid_from_copyuid(reported: list[bytes]) -> None:
-    assert new_uids(reported)[3] == 12
+    assert new_uids(reported, [2, 3, 4])[3] == 12
 
 
 def test_no_copyuid() -> None:
-    assert new_uids([b"Move completed"]) == {}
+    assert new_uids([b"Move completed"], [3]) == {}
+
+
+@pytest.mark.parametrize(
+    "sets",
+    [
+        "1:200000 1:200000",
+        "3:4 12:13",
+        "9 12",
+        "3 12:13",
+        "3, 12",
+        "3,,3 12",
+        ": :",
+        f"{'9' * 5000} 12",
+    ],
+)
+def test_a_server_that_names_more_or_nonsense_named_no_new_id(sets: str) -> None:
+    """Asked for one message: what goes beyond is not written out, and the
+    mail is moved already, so nothing is raised."""
+    assert new_uids([f"COPYUID 9 {sets}".encode()], [3]) == {}
+    assert new_uids([b"COPYUID 9 3:4,7 12:13,20"], [3, 4, 7]) == {3: 12, 4: 13, 7: 20}
 
 
 # --- the IMAP adapter ---------------------------------------------------------
@@ -102,6 +123,22 @@ async def test_a_move_failing_after_the_flags_says_so(
 
 async def test_without_copyuid_found_by_message_id(server: FakeMailBox) -> None:
     server.copyuid = False
+    summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
+    new_uid = max(server.folders["Sent"].messages)
+    assert summary.id == mappers.message_id("Sent", 1, new_uid)
+
+
+async def test_a_copyuid_beyond_what_was_moved_counts_as_none(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = server.move
+
+    def boasting(uids: list[int], target: str) -> bytes:
+        real(uids, target)
+        server._imap.untagged_responses["COPYUID"] = [b"1 1:200000 1:200000"]
+        return b"Done"
+
+    monkeypatch.setattr(server, "move", boasting)
     summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
     new_uid = max(server.folders["Sent"].messages)
     assert summary.id == mappers.message_id("Sent", 1, new_uid)

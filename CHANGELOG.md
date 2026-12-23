@@ -997,6 +997,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail server that answers a move with more
+  new ids than messages were moved, or with ids that are none, no longer
+  takes the memory of the service or turns the move into a `500`. The
+  mail is found by its `Message-ID`, as on a server that names none.
 - The configuration UI: a time of Send later that is refused is named in
   the words of the form, and the field is marked.
 - `benethos-mailbox-service`: the file name of an attachment is one line.
