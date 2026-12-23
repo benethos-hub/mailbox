@@ -34,9 +34,10 @@ from benethos_mailbox_service.errors import (
 )
 
 BOUND = 0.3
-# What a test allows on top. The drip goes on for much longer.
-MARGIN = 3.0
-DRIP = 30.0
+# The drip outlasts every test. One that ends within the margin was ended
+# by its bound: no test measures how fast the machine is.
+MARGIN = 20.0
+DRIP = 60.0
 
 
 class Peer:
@@ -45,6 +46,10 @@ class Peer:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.ends: list[socket.socket] = []
         self.first = b""  # sent at once
+        # With a command named, each one before it is answered: the
+        # library asks for the capabilities on some versions of Python
+        # and reads them from the greeting on others.
+        self.drips_from = b""
         self.stop = threading.Event()
 
         def create(address: Any, timeout: Any = None, *args: Any) -> socket.socket:
@@ -60,10 +65,19 @@ class Peer:
         until = time.monotonic() + DRIP
         try:
             far.sendall(self.first)
+            if self.drips_from:
+                self._answers(far)
             while time.monotonic() < until and not self.stop.wait(0.02):
                 far.sendall(b"x")
         except OSError:
             return
+
+    def _answers(self, far: socket.socket) -> None:
+        for line in far.makefile("rb"):
+            tag, command = line.split()[:2]
+            if command == self.drips_from:
+                return
+            far.sendall(b"* CAPABILITY IMAP4REV1\r\n" + tag + b" OK done\r\n")
 
 
 @pytest.fixture
@@ -109,6 +123,7 @@ async def test_a_connection_kept_from_an_earlier_step_ends_as_well(
     peer: Peer,
 ) -> None:
     peer.first = b"* OK [CAPABILITY IMAP4REV1] ready\r\n"
+    peer.drips_from = b"NOOP"
     session = ImapSession(
         _server("starttls"), client_factory=_in_the_clear, client_id=None
     )
@@ -159,13 +174,15 @@ async def test_what_a_step_answers_or_raises_comes_back() -> None:
         assert caught.value is exc
 
 
-async def _cancelled(step: Callable[[], Any], grace: float | None) -> float:
-    """How long a step under a bound of a second goes on once its task was
+async def _cancelled(
+    step: Callable[[], Any], bound: float, grace: float | None
+) -> float:
+    """How long a step under ``bound`` goes on once its task was
     cancelled."""
     began = time.monotonic()
     with anyio.move_on_after(0.05) as scope:
         with suppress(ProviderUnavailableError):
-            await bounded(step, 1.0, grace=grace)
+            await bounded(step, bound, grace=grace)
         await anyio.sleep(0)
     assert scope.cancelled_caught
     return time.monotonic() - began
@@ -173,12 +190,12 @@ async def _cancelled(step: Callable[[], Any], grace: float | None) -> float:
 
 async def test_a_cancel_ends_a_step_after_its_grace(peer: Peer) -> None:
     """A stop of the service waits for no server that drips."""
-    assert await _cancelled(STEPS["imap"]("starttls"), 0.1) < 0.8
+    assert await _cancelled(STEPS["imap"]("starttls"), DRIP, 0.1) < MARGIN
 
 
 async def test_a_cancel_lets_a_send_go_on_to_its_bound(peer: Peer) -> None:
     """One that comes to its end is better than one nobody knows of."""
-    assert 0.9 < await _cancelled(STEPS["smtp"]("starttls"), None) < 1.0 + MARGIN
+    assert 0.9 < await _cancelled(STEPS["smtp"]("starttls"), 1.0, None) < MARGIN
 
 
 async def test_what_a_step_did_is_told_after_a_cancel() -> None:
