@@ -872,6 +872,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- UI: **Sign in with Google** works at once after the Google client was
+  set on the page Settings or with `settings app google`. The content
+  security policy named the providers of the start, so a browser that
+  holds a form's redirect to it refused the way to Google until the
+  service was restarted.
 - UI: the page that answers `429` or `413` carries the content security
   policy and the other headers of every page, `Cache-Control: no-store`
   among them.

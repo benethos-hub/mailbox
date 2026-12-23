@@ -12,8 +12,10 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, create_app
+from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import (
     Candidate,
     Discovery,
@@ -24,6 +26,7 @@ from benethos_mailbox_service.data.protocols.oauth import App
 from benethos_mailbox_service.data.providers.microsoft import (
     endpoints as microsoft_endpoints,
 )
+from benethos_mailbox_service.domain.activity import HOST
 
 from ...clocks import Clock
 from ...conftest import admin_bearer, bearer_for, browser_admin
@@ -88,6 +91,33 @@ def test_the_sign_in_is_offered(browser: tuple[TestClient, Services]) -> None:
     # A custom domain at Microsoft is found by no source: the way stays.
     assert "Sign in with Microsoft" in page.text
     assert 'name="login_hint" value="me@example.org"' in page.text
+
+
+def test_the_policy_follows_an_app_changed_while_the_service_runs(
+    settings: Settings, services: Services
+) -> None:
+    """A browser holds the redirect to the provider to the policy of the
+    page the form was on."""
+    services.vault.initialize()
+    live = services.settings.live
+    live.take_once()
+    client = TestClient(create_app(settings, services))
+    google = "https://accounts.google.com"
+
+    def policy(path: str) -> str:
+        return client.get(path).headers["content-security-policy"]
+
+    assert google not in policy("/ui/login")
+    live.set_app(
+        "google",
+        {
+            "oauth_google_client_id": "an-id.apps.example",
+            "oauth_google_client_secret": SecretStr("invented"),
+        },
+        HOST,
+    )
+    assert google in policy("/ui/login")
+    assert google in policy("/ui/static/css/app.css")
 
 
 def test_off_to_the_provider(browser: tuple[TestClient, Services]) -> None:
