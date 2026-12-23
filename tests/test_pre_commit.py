@@ -26,24 +26,11 @@ from .content_helpers import (
     UNSEEN_KEPT,
 )
 from .repository_helpers import BINARY, ROOT
+from .scripts_helpers import posix_shell
 
 HOOK = ROOT / ".githooks" / "pre-commit"
 GIT = shutil.which("git")
-
-
-def _shell() -> str | None:
-    """The shell git runs a hook with. Git for Windows brings its own,
-    which is not on the path of every terminal."""
-    found = shutil.which("sh")
-    if found is None and GIT is not None:
-        home = Path(GIT).resolve().parent.parent
-        for place in ("bin/sh.exe", "usr/bin/sh.exe"):
-            if (home / place).is_file():
-                return str(home / place)
-    return found
-
-
-SH = _shell()
+SH = posix_shell()
 
 pytestmark = pytest.mark.skipif(
     SH is None or GIT is None, reason="the hook needs sh and git"

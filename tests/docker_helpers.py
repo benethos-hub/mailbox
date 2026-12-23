@@ -4,13 +4,14 @@ it acts on no container of this machine."""
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
-SH = shutil.which("sh")
+from .scripts_helpers import posix_shell
+
+SH = posix_shell()
 NEEDS_SH = pytest.mark.skipif(SH is None, reason="the scripts need sh")
 
 # In place of docker: it writes down each call, answers as the images do,
