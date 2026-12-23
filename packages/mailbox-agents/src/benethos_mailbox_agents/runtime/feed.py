@@ -6,11 +6,11 @@ feed or as the command ``backfill`` asks for them.
 A pass that ends early, at an upstream away or at a stop, leaves the
 cursor, and the next one reads the same events again. What was observed
 since that cursor is remembered, so it goes on where the last pass ended
-and a message given up stays given up (decided 2026-12-22). The memory is
-the process's: after a restart the events are observed once more.
+and a message given up stays given up. The memory is the process's: after
+a restart the events are observed once more.
 
 An account that is away after an expired feed holds up the backfill of its
-own mail alone (decided 2026-12-22): the others are taken up and the feed
+own mail alone: the others are taken up and the feed
 is read on, while the cursor in the state file stays at the expired place
 until the last account has caught up, so a restart in between loses
 nothing.

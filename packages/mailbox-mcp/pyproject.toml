@@ -54,9 +54,10 @@ classifiers = [
 # server knows about mail it learns from the REST API.
 dependencies = [
     # A dependency stays inside a patch window at the version tested last,
-    # `~=x.y.z`. An install from the index (uvx, pip, the Claude Desktop
-    # bundle) takes the newest version a window allows, so a patch reaches
-    # it by itself. A minor waits for a release that raises the window.
+    # `~=x.y.z`. An install from the index (uvx, pip) takes the newest
+    # version a window allows, so a patch reaches it by itself. The Claude
+    # Desktop bundle runs the versions its uv.lock pins. A minor waits for
+    # a release that raises the window.
     # The floor of a window is a version without a known vulnerability:
     # the job lowest-versions of ci.yml checks it against OSV.
     # uvicorn, starlette, anyio and typing-extensions keep a floor without

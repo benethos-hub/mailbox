@@ -49,7 +49,7 @@ class ToolError(_McpToolError):
         self.kind = kind
 
 
-# What the model of a caller reads in pass-through and the way oauth
+# What the model of a caller reads in pass-through and the program oauth
 # when the service cannot be reached. The client's own text names the
 # service's address and how to start it, which is for its operator.
 AWAY_FOR_A_CALLER = "The mail service does not answer now. Try again later."

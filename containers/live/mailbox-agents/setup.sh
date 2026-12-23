@@ -1,9 +1,10 @@
 #!/bin/sh
 # Makes the live setup anew: a test CA and a certificate for the mail
-# server, Stalwart with one account made for the agents, the mailbox
-# service with an administrator, the account connected, a user for the
-# agents with mail.read and mail.write on it, its token, invented mail,
-# and the model gateway in front of Claude and of a local model.
+# server, Stalwart with two accounts made for it, the agents' own and the
+# one a forward of theirs goes to, the mailbox service with an
+# administrator, the agents' account connected, a user for the agents
+# with mail.read and mail.write on it, its token, invented mail, and the
+# model gateway in front of Claude and of a local model.
 #
 # Needs Docker with compose, openssl, curl and python3, as README.md says:
 # curl fetches the file of a local model. Run from the repository:

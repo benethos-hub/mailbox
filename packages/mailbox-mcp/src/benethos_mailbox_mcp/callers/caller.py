@@ -32,10 +32,10 @@ class Caller:
     ``shown`` names the tools it is offered, in the order of ``TOOLS``.
     ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
     it. ``user_id`` is what ``/v1/me`` answered in pass-through and the
-    way oauth, ``app_id`` the connected app it named
-    in the way oauth. ``addresses`` are where a tool may fetch a file to
+    program oauth, ``app_id`` the connected app it named
+    in the program oauth. ``addresses`` are where a tool may fetch a file to
     attach from for it, as ``/v1/me`` named them in pass-through and the
-    way oauth, taken apart, and ``left_out`` how many of those named this
+    program oauth, taken apart, and ``left_out`` how many of those named this
     server does not take. ``asked_at`` is when it was last asked what the
     token may do, ``used_at`` when it last came with a request, and
     ``busy`` the requests it is served now."""
@@ -101,7 +101,7 @@ def addresses_of(me: Me) -> Named:
 
 def of(caller: Caller | None) -> str:
     """Who ``caller`` is in a line of the log: its user in pass-through,
-    its user and app in the way oauth, nothing in the token program, whose
+    its user and app in the program oauth, nothing in the token program, whose
     lines read as they always did. Never its token, nor a digest."""
     if caller is None or not caller.user_id:
         return ""
@@ -110,7 +110,7 @@ def of(caller: Caller | None) -> str:
     return f" for user {caller.user_id} through app {caller.app_id}"
 
 
-# The caller of the request served now, in pass-through and the way oauth.
+# The caller of the request served now, in pass-through and the program oauth.
 _serving: ContextVar[Caller | None] = ContextVar("serving", default=None)
 
 

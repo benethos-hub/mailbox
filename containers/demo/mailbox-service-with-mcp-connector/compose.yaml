@@ -1,7 +1,7 @@
 # The mailbox service with the MCP server as a connector, on one
 # machine: Stalwart with two mailboxes of invented mail, the service on
 # PostgreSQL, Ory Hydra as the authorization server of connected apps,
-# the MCP server in the way oauth, and Caddy as the one door. setup.sh
+# the MCP server in the program oauth, and Caddy as the one door. setup.sh
 # makes it, down.sh removes it, README.md says how to use it.
 #
 # setup.sh writes .env beside this file: the images to run, the public
@@ -225,7 +225,7 @@ services:
       - ./secrets/database_password:/run/secrets/database_password:ro
       - ./secrets/tls/ca.pem:/run/secrets/ca.pem:ro
 
-  # The MCP server in the way oauth: each person signs in through the
+  # The MCP server in the program oauth: each person signs in through the
   # browser, and the server keeps no token of its own.
   mailbox-mcp:
     <<: *hardened

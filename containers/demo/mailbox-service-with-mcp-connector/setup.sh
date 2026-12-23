@@ -2,7 +2,7 @@
 # Makes the demo with the connector anew: Stalwart with the mailboxes
 # anna and ben of invented mail, the mailbox service on PostgreSQL with
 # an administrator, Ory Hydra with a PostgreSQL of its own, the MCP
-# server in the way oauth, and Caddy as the one door on
+# server in the program oauth, and Caddy as the one door on
 # 127.0.0.1:37443. It shows that no mail leaves the mail server, and
 # removes the setup if one could. Last it checks itself through Caddy.
 #

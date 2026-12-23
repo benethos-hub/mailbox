@@ -1,6 +1,6 @@
 """Who a tool runs for: the caller of a token, the callers of the
 per-caller ways, which tokens a way lets in, and the protected
-resource of the way oauth."""
+resource of the program oauth."""
 
 from __future__ import annotations
 

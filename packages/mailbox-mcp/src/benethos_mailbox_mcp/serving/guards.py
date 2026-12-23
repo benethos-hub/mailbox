@@ -81,7 +81,7 @@ def unguarded(
     address other hosts reach it needs the token of its clients and the
     Host or Origin values they use. Without them anything that reaches
     the port could use every tool, and a web page could reach it through
-    DNS rebinding. With ``per_caller``, in pass-through and the way
+    DNS rebinding. With ``per_caller``, in pass-through and the program
     oauth, each caller's own token is the guard, and the hosts alone are
     asked for."""
     if host in LOCALHOST_BINDS:
@@ -188,7 +188,7 @@ def bearer_bytes(scope: Scope) -> bytes | None:
 
 async def unauthorized(send: Send, challenge: bytes | None = None) -> None:
     # The same answer for a missing and a nearly right token, but for
-    # invalid_token in the way oauth.
+    # invalid_token in the program oauth.
     await answer(
         send, 401, _REFUSED, extra=[(b"www-authenticate", challenge or b"Bearer")]
     )

@@ -72,7 +72,7 @@ def caller_door(
 ) -> ASGIApp:
     """``app``, letting in an HTTP request whose bearer token the service
     takes, as its caller. A request without one, or with one the service
-    refused, gets 401 alike, which names where to sign in in the way
+    refused, gets 401 alike, which names where to sign in in the program
     oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
     with Retry-After and without a word of the service's own. One more

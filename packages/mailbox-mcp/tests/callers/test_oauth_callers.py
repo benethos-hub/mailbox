@@ -1,4 +1,4 @@
-"""The way oauth lets in only the token a connected app got for this
+"""The program oauth lets in only the token a connected app got for this
 instance, and pass-through only an API token: what /v1/me names decides,
 and a token not let in is refused as one the service refused."""
 

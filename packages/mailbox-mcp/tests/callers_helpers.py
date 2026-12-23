@@ -102,7 +102,7 @@ def app_of(
     fetching: httpx.AsyncBaseTransport | None = None,
 ) -> Any:
     """The app of a server whose callers bring their own token, in
-    pass-through, or in the way oauth with ``way`` and ``protected``. A
+    pass-through, or in the program oauth with ``way`` and ``protected``. A
     file to attach is fetched through ``fetching``."""
     built = server.build_passthrough(
         service.connect, every, way=way, clock=clock, fetching=fetching

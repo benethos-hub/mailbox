@@ -40,7 +40,7 @@ def http_app(
     protected: Protected | None = None,
 ) -> ASGIApp:
     """The app of ``server``: behind the door of its ``callers`` in
-    pass-through and in the way oauth (``protected``), else behind the
+    pass-through and in the program oauth (``protected``), else behind the
     guard of ``token`` where one is set."""
     app: ASGIApp = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
@@ -70,7 +70,7 @@ def serve_http(
     protected: Protected | None = None,
 ) -> None:
     """Over streamable HTTP as ``settings`` say, behind the door of
-    ``callers`` in pass-through and in the way oauth, else behind the
+    ``callers`` in pass-through and in the program oauth, else behind the
     bearer guard where ``token`` is set. What may not serve so, by the
     rule of ``refusal``, raises ``UnguardedError``."""
     refused = refusal(settings, token, per_caller=callers is not None)

@@ -1,7 +1,7 @@
-"""The callers of pass-through and the way oauth.
+"""The callers of pass-through and the program oauth.
 
 In the token program the instance has one caller, its own token's. In
-pass-through each caller brings an API token of its own, in the way
+pass-through each caller brings an API token of its own, in the program
 oauth the token a connected app got for this instance, and ``Callers``
 keeps them: found by the SHA-256 of the token, never by the token, which only
 the caller's REST client holds in its headers. A caller is asked for
@@ -69,7 +69,7 @@ Changed = Callable[[Caller, tuple[str, ...]], Awaitable[None]]
 
 
 class Callers:
-    """The callers of one server in pass-through and the way oauth,
+    """The callers of one server in pass-through and the program oauth,
     let in by the door, ``serving.door.caller_door``. ``connect`` makes the
     REST client of a token, ``offer`` the tools for what it may do,
     ``every`` the seconds a caller's rights hold, ``changed`` is told
@@ -231,7 +231,7 @@ class Callers:
         self._remember_refused(key)
 
     async def _older(self, me: Me | None, made: MailboxClient, api_token: bool) -> None:
-        """Says once that the service is too old for the way oauth: it took
+        """Says once that the service is too old for the program oauth: it took
         a token and named no connection. Of an API token every service
         names none, so its version is asked, with that token."""
         if not self.way.oauth or self._age_settled:

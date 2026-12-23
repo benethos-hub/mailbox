@@ -46,7 +46,7 @@ class Instance:
 
     def allowed_for(self, caller: Caller) -> attach.Allowed:
         """Where a tool may attach a file from for ``caller``: what the
-        instance allows in the token program, in pass-through and the way oauth
+        instance allows in the token program, in pass-through and the program oauth
         the caller's addresses alone and no folder, fetched through the
         instance's transport, the caps counted per user."""
         if self.callers is None:

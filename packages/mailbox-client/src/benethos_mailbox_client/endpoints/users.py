@@ -21,8 +21,8 @@ def list_users(
     limit: int | None = None,
     cursor: str | None = None,
 ) -> Call[Paged[User]]:
-    """The users the caller may read, by name. ``name`` is a part of it
-    regardless of case. ``ui_sign_in`` False: the API users."""
+    """The users the caller may read, by name. ``name`` is a part of the
+    name or the description, regardless of case. ``ui_sign_in`` False: the API users."""
     return Call(
         "GET",
         path("users"),

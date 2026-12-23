@@ -241,8 +241,8 @@ def check_draft(run: Run, client: httpx.Client, base: str, message_id: str) -> N
 
 
 def clean_up(mailbox: SyncMailboxClient, account_id: str) -> None:
-    """Mails and drafts of an earlier run, in any folder, deleted for good,
-    and its folders where they are empty."""
+    """Mails of an earlier run in the inbox, deleted for good, and its
+    folders where they are empty."""
     old = delete_for_good(
         mailbox, [(account_id, None)], TITLE, matches=lambda found: TITLE in found
     )

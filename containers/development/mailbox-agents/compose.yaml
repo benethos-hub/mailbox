@@ -81,7 +81,7 @@ services:
       retries: 3
 
   # Asks the model of ./.env for the groups with a topic. Writes to the
-  # test account in the stage full only.
+  # test account in the stages suggest and full.
   categorization:
     <<: *agent
     profiles: ["categorization"]

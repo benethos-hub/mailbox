@@ -1,10 +1,10 @@
 """The accounts that do not answer while the mailbox service does.
 
 One account whose provider is down, whose sign-in is refused or that is
-not granted for the moment holds up its own mail alone (decided
-2026-12-22): its messages wait with no attempt counted, however long it
-takes, and the pass goes on with the others. It is asked again after a
-wait that doubles as the one after an upstream away.
+not granted for the moment holds up its own mail alone: its messages
+wait with no attempt counted, however long it takes, and the pass goes
+on with the others. It is asked again after a wait that doubles as the
+one after an upstream away.
 See docs/mailbox-agents/concept/runtime.md.
 """
 

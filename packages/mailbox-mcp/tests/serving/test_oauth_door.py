@@ -1,4 +1,4 @@
-"""The door in the way oauth: its 401 names the document of the
+"""The door in the program oauth: its 401 names the document of the
 protected resource as the SDK's own client reads it (RFC 9728), with
 invalid_token where a token was presented (RFC 6750). The other ways
 keep their plain challenge."""

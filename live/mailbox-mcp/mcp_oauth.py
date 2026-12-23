@@ -1,4 +1,4 @@
-"""Live check of the MCP server in the way oauth, against the test
+"""Live check of the MCP server in the program oauth, against the test
 authorization server and the test database of our own
 (containers/test-authorization-server/, containers/test-database/),
 never against another server.
@@ -7,7 +7,7 @@ never against another server.
 
 A service of its own runs on 127.0.0.1:34480 with connected apps set
 up, on a role of its own on the test database, gone at the end. It
-starts two MCP servers in the way oauth, with public addresses
+starts two MCP servers in the program oauth, with public addresses
 ``https`` on names under ``.example``, and takes tokens for both. What
 DNS and a proxy with TLS do in production, the way to the servers, is replaced:
 a request to those names goes as http to 127.0.0.1 with its Host

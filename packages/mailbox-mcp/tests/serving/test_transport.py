@@ -447,7 +447,7 @@ def test_an_open_bind_without_its_guard_is_refused(
 def test_the_start_line_of_a_door_names_no_api_token(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """In the way oauth the callers bring the tokens of connected apps."""
+    """In the program oauth the callers bring the tokens of connected apps."""
     _serving(monkeypatch)
     way = way_module.Way("https://mcp.example.org/mcp")
     door = store_module.Callers(

@@ -31,8 +31,8 @@ from ...settings import (
 
 class TokenSettings(Base):
     """The shared settings, and those of the one token: the token of
-    the service, the guard over HTTP, the catalogue, the files a tool
-    may attach."""
+    the service, the transport and the guard over HTTP, the files a
+    tool may attach."""
 
     transport: Transport = "stdio"
     # The one token callers over HTTP bring. None: no guard. Or from a
