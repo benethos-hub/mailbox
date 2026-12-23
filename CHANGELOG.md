@@ -1003,6 +1003,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a folder of an IMAP account whose name the
+  server hands out unencoded, such as `R&D`, no longer fails the list of
+  every folder and the sync with a `400`. It is left out.
 - `benethos-mailbox-service`: a mail on an IMAP account with a keyword of
   digits alone, such as `2024`, is listed. Every list of its folder and
   the mail itself answered `500`, also right after the service had set

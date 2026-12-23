@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Any
 
+import pytest
 from imapclient import testable_imapclient
 from pydantic import SecretStr
 
@@ -66,6 +67,26 @@ def test_folder_names_are_decoded() -> None:
         "Kunden",
         "Kunden/Müller GmbH",
     ]
+
+
+@pytest.mark.parametrize("name", [b"R&D", b"Sales & Marketing", b"&2D0-"])
+def test_a_name_that_cannot_be_read_leaves_the_others(name: bytes) -> None:
+    """One written without its encoding, and half a character."""
+    odd = b'(\\HasNoChildren) "/" "' + name + b'"'
+    session, _ = _session([LIST_REPLY[1], odd, LIST_REPLY[0]])
+    listed = session.folders.list_folders(subscriptions=True)
+    assert [raw.name for raw in listed] == ["Entw\u00fcrfe", "INBOX"]
+    assert all(raw.subscribed for raw in listed)
+    assert [f.name for f in mappers.folders(listed)] == ["Entw\u00fcrfe", "INBOX"]
+
+
+def test_folder_names_are_encoded_again_after_a_list() -> None:
+    session, client = _session(LIST_REPLY)
+    session.folders.list_folders()
+    client._imap.create.return_value = ("OK", [b"Created"])
+    client._imap.subscribe.return_value = ("OK", [b"Subscribed"])
+    session.folders.create_folder("Entw\u00fcrfe")
+    assert client._imap.create.call_args.args == (b'"Entw&APw-rfe"',)
 
 
 def test_localised_special_folders_get_their_roles() -> None:

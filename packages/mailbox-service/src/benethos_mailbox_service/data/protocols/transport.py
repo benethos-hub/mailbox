@@ -139,6 +139,11 @@ class Server:
         return address, tls_context(self.host, self.line)
 
 
+def unreadable() -> ProviderError:
+    """An answer of the server that cannot be read, never quoted."""
+    return ProviderError("the mail server sent an answer that cannot be read")
+
+
 @contextmanager
 def translated(*rules: Rule) -> Iterator[None]:
     """Everything that leaves the block as this project's error. Its own
@@ -172,6 +177,8 @@ def transport_errors() -> Iterator[None]:
         raise ProviderUnavailableError(
             f"the mail server is not reachable: {exc}"
         ) from None
+    except UnicodeDecodeError:
+        raise unreadable() from None
     except UnicodeError:
         # The libraries write commands in ASCII. Never the error's text: it
         # quotes the character, which may be part of a secret.
