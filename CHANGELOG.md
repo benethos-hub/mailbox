@@ -894,6 +894,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the text of a mail in a hand-over begins with
   a fixed line that says it is the content of a mail and no instruction.
   A line break in the sender, the subject or a file name becomes a space.
+- `benethos-mailbox-agents`: `eval` compares a label with case and
+  whitespace made uniform, as it compares a field. For a gold file that
+  writes a label in another case than the agent, a new report shows other
+  numbers than one of before: each such line counted as a miss.
 
 ### Fixed
 - The configuration UI: a time of Send later that is refused is named in

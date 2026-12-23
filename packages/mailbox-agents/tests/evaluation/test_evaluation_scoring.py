@@ -52,6 +52,28 @@ def test_precision_and_recall_per_label() -> None:
     assert model.accuracy == pytest.approx(3 / 5)
 
 
+def test_a_label_in_another_case_is_one_label() -> None:
+    """Counted as the gold set spells it, also where the first answer that
+    names it stands beside another gold label."""
+    outcomes = [
+        Outcome(gold("other"), decided("HOSTING", "baseline"), decided("Hosting")),
+        Outcome(gold("hosting"), None, decided("Hosting")),
+        Outcome(gold("Web  hosting"), None, decided("web hosting")),
+    ]
+
+    model, rules = score(outcomes)
+
+    assert set(model.labels) == {"other", "hosting", "Web  hosting"}
+    assert set(rules.labels) == set(model.labels)
+    assert model.agreed == 2
+    hosting = model.labels["hosting"]
+    assert (hosting.true_positive, hosting.false_positive, hosting.false_negative) == (
+        1,
+        1,
+        0,
+    )
+
+
 def test_no_answer_and_a_refusal_count_as_unanswered() -> None:
     refused = decided("invoice").model_copy(update={"refused": "evidence"})
     outcomes = [
