@@ -84,6 +84,22 @@ async def test_what_arrived_moved_and_went(gmail: FakeGmail) -> None:
     assert inbox.token == all_mail.token == str(gmail.history_id)
 
 
+async def test_a_mail_filed_since_it_arrived_is_new_where_it_is(
+    gmail: FakeGmail,
+) -> None:
+    """The label's folder is asked alone: All Mail, which names the
+    arrival as well, would hide what it says."""
+    label = gmail.new_label("Work")
+    provider = adapter(gmail)
+    token = (await provider.folder_changes(label, None)).token
+    new = gmail.add_message()
+    await provider.update_messages([new], MessageUpdate(folder_ids=[label]))
+    work = await provider.folder_changes(label, token)
+    assert [(m.id, m.created) for m in work.changed] == [(new, NOW)]
+    inbox = await provider.folder_changes("INBOX", token)
+    assert inbox.changed == [] and inbox.removed == [new]
+
+
 async def test_a_flag_changes_the_message_where_it_is(gmail: FakeGmail) -> None:
     message_id = gmail.add_message()
     provider = adapter(gmail)
