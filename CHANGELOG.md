@@ -1003,6 +1003,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail moved on an IMAP account is answered
+  as moved when the connection dropped before the server's answer. It
+  was answered as not found, with the mail in the new folder.
 - `benethos-mailbox-service`: an answer of a broken mail server that its
   library cannot read is `502 provider_error`. During autodiscovery such
   a server ended the whole request with a `500`.

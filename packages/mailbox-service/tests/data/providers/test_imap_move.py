@@ -173,6 +173,37 @@ async def test_a_message_id_a_search_cannot_carry_is_not_looked_for(
     assert not [c for c in server.calls if c[0] == "search"]
 
 
+@pytest.mark.parametrize("by_id", [True, False])
+async def test_a_retried_move_that_went_through_is_done(
+    server: FakeMailBox, by_id: bool
+) -> None:
+    """The answer to the MOVE was lost: the message is in the target, under
+    its new id, or without one where the server cannot find it."""
+    raw, flags = server.folders["INBOX"].messages[3]
+    if not by_id:
+        raw = re.sub(rb"Message-ID: <[^>]*>\r?\n", b"", raw)
+        server.folders["INBOX"].messages[3] = (raw, flags)
+    server.lose_the_reply("move")
+    summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
+    assert summary.folder_ids == [SENT] and summary.subject == "Invoice 3"
+    [new_uid] = server.folders["Sent"].messages
+    if by_id:
+        assert summary.id == mappers.message_id("Sent", 1, new_uid)
+    assert len([c for c in server.calls if c[0] == "move"]) == 1
+
+
+async def test_a_message_that_was_never_there_is_not_moved_by_a_retry(
+    server: FakeMailBox,
+) -> None:
+    server.lose_the_reply("move")
+    missing_id = mappers.message_id("INBOX", 7, 99)
+    outcome = await provider(server).update_messages(
+        [MESSAGE, missing_id], MessageUpdate(folder_ids=[SENT])
+    )
+    assert isinstance(outcome[missing_id], NotFoundError)
+    assert not isinstance(outcome[MESSAGE], Exception)
+
+
 async def test_a_message_expunged_meanwhile_is_answered_as_missing(
     server: FakeMailBox,
 ) -> None:

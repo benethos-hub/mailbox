@@ -24,7 +24,7 @@ from ...models import (
     MessageUpdate,
     Page,
 )
-from ...protocols import SearchCriteria
+from ...protocols import FetchedMessage, SearchCriteria
 from .. import rules
 from . import mappers
 from .mailbox import Mailbox, names
@@ -172,17 +172,30 @@ def append(
 
 
 def update_in_folder(
-    box: Mailbox, folder: str, validity: int, uids: list[int], changes: MessageUpdate
+    box: Mailbox,
+    folder: str,
+    validity: int,
+    uids: list[int],
+    changes: MessageUpdate,
+    moving: dict[int, FetchedMessage],
 ) -> dict[int, MessageSummary | MailboxServiceError]:
     """One folder's share of an update: one SELECT, one STORE per set
     of flag changes, one MOVE. IMAP has no transaction over the flags and
     the folder: what can refuse is asked before the first STORE, and a
-    move that fails after it says the flags are changed."""
+    move that fails after it says the flags are changed. ``moving`` keeps
+    the messages a try hands to the MOVE: the next try, after a lost
+    answer, finds those gone from here in the target."""
     found, permanent = open_writable(box, folder, validity, uids)
     results = _missing(uids, found)
-    if not found:
+    gone = {uid: moving[uid] for uid in results if uid in moving}
+    if not found and not gone:
         return results
     target = _move_target(box, changes, folder)
+    if target is not None and gone:
+        results.update(_there(box, gone, folder, validity, target))
+        if not found:
+            return results
+        box.session.select_writable(folder)
     if target is not None:
         box.session.messages.require_move()
     stored_any = _store(box, found, changes, permanent)
@@ -199,18 +212,45 @@ def update_in_folder(
             }
         )
         return results
+    moving.update(found)
     try:
         moved = _move(box, found, target)
     except MailboxServiceError as exc:
         if stored_any:
             raise exc.noting("the flags are changed, the folder is not") from None
         raise
-    for uid, message in found.items():
-        # Not found in the target at once: the next sync follows it.
-        results[uid] = moved.get(uid) or mappers.summary(
-            message, folder, validity, box.trust
-        ).model_copy(update={"folder_ids": [mappers.folder_id(target)]})
+    results.update(_named(box, found, moved, folder, validity, target))
     return results
+
+
+def _there(
+    box: Mailbox,
+    gone: dict[int, FetchedMessage],
+    folder: str,
+    validity: int,
+    target: str,
+) -> dict[int, MessageSummary]:
+    """Messages an earlier try moved, whose answer was lost."""
+    return _named(box, gone, _found_in(box, gone, target, {}), folder, validity, target)
+
+
+def _named(
+    box: Mailbox,
+    messages: dict[int, FetchedMessage],
+    moved: dict[int, MessageSummary],
+    folder: str,
+    validity: int,
+    target: str,
+) -> dict[int, MessageSummary]:
+    """What answers for messages now in ``target``: as found there, else as
+    they were. The next sync follows one not found at once."""
+    return {
+        uid: moved.get(uid)
+        or mappers.summary(message, folder, validity, box.trust).model_copy(
+            update={"folder_ids": [mappers.folder_id(target)]}
+        )
+        for uid, message in messages.items()
+    }
 
 
 def _store(
@@ -292,6 +332,14 @@ def _move(
     """Move messages of the selected folder with one command. Their
     summaries in ``target``, for those found there at once."""
     new_uids = box.session.messages.move(list(found), target)
+    return _found_in(box, found, target, new_uids)
+
+
+def _found_in(
+    box: Mailbox, found: dict[int, Any], target: str, new_uids: dict[int, int]
+) -> dict[int, MessageSummary]:
+    """The summaries of messages now in ``target``, by ``new_uids`` or else
+    by their Message-ID."""
     target_validity = box.session.select(target)
     for uid, message in found.items():
         header = message.message_id

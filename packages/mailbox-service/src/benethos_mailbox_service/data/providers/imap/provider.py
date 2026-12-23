@@ -35,7 +35,13 @@ from ...models import (
     Page,
     SentMessage,
 )
-from ...protocols import IMAP_PORTS, ImapSession, Pick, SmtpSession
+from ...protocols import (
+    IMAP_PORTS,
+    FetchedMessage,
+    ImapSession,
+    Pick,
+    SmtpSession,
+)
 from .. import rules
 from ..base import CredentialReader, ProviderSettings
 from ..guard import REAL_TIME, Pace, Timing
@@ -260,11 +266,18 @@ class ImapProvider(MailServerAdapter):
     async def update_messages(
         self, message_ids: list[str], changes: MessageUpdate
     ) -> dict[str, MessageSummary | MailboxServiceError]:
+        # What each folder's step hands to its MOVE, for a try after it.
+        moving: dict[tuple[str, int], dict[int, FetchedMessage]] = {}
         return await _per_folder(
             self._retried,
             message_ids,
             lambda box, folder, validity, uids, _: messages.update_in_folder(
-                box, folder, validity, uids, changes
+                box,
+                folder,
+                validity,
+                uids,
+                changes,
+                moving.setdefault((folder, validity), {}),
             ),
         )
 
