@@ -93,7 +93,7 @@ a change to the rest (decided 2026-11-25).
 | `on.keywords` | the keywords the list waits for, a `*` at the end for every keyword it starts (section 8) | none of the keywords the list sets itself |
 | `mark_done` | the agent's keyword after every decision, `none` included (section 8) | `false` when left out |
 | `dimensions` | the dimensions in the order they run | 1 to 4. Their recognizers ask the model twice at most, each once per message |
-| `name` of a dimension | what the decision and `report` call it | lower case letters, digits and `_`, a letter first, unique |
+| `name` of a dimension | what the decision and `report` call it | lower case letters, digits and `_`, a letter first, unique. Not `label` for a later one than the first: the evidence of the first is kept under that name, and one would back the other (2026-12-23) |
 | `when` | the categories of earlier dimensions it runs after, `none` among them | each name an earlier dimension, each category one of it |
 | `categories` | its categories | one at least |
 | `alike` of a dimension | `true`: earlier decisions of the model alike a mail may settle the dimension before `topic` asks (2026-12-05) | `true` or left out. Only for a dimension with a category with a topic, and it needs `MAILBOX_AGENTS_EMBEDDING_MODEL`. A list without it keeps its version |

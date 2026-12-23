@@ -59,7 +59,8 @@ def check(decision: Decision, parts: Sequence[str]) -> Decision:
     Each evidence is marked ``found``. One that code already found by a
     rule stays found. A field whose quote is missing or
     not found is dropped. A decision whose label has no quote that is
-    found is ``refused`` with the reason ``evidence``.
+    found is ``refused`` with the reason ``evidence``. Of two items of one
+    name both are found, or neither backs it.
     """
     evidence = tuple(
         item.model_copy(
@@ -70,7 +71,8 @@ def check(decision: Decision, parts: Sequence[str]) -> Decision:
         )
         for item in decision.evidence
     )
-    backed = {item.field for item in evidence if item.found}
+    unfound = {item.field for item in evidence if not item.found}
+    backed = {item.field for item in evidence} - unfound
     fields = {name: value for name, value in decision.fields.items() if name in backed}
     refused = decision.refused
     if refused is None and LABEL not in backed:

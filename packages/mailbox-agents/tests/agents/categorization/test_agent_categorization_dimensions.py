@@ -101,6 +101,10 @@ def test_the_version_follows_the_list(tmp_path: Path) -> None:
             "two dimensions share the name 'partner'",
         ),
         (
+            lambda c: c["dimensions"][1].update(name="label"),
+            "a later dimension is not called 'label'",
+        ),
+        (
             lambda c: c["dimensions"][0].update(name="Partner"),
             "lower case letters",
         ),

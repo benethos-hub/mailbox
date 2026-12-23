@@ -1578,6 +1578,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   sender is no answer, in whatever order the mail of a thread is read.
 - `benethos-mailbox-agents`: `backfill --days` and `BACKFILL_DAYS` take at
   most 36600 days. A date typed as a number of days ended in a traceback.
+- `benethos-mailbox-agents`: a list of `categorization` with a dimension
+  called `label` behind its first is refused at the start. The evidence of
+  the one backed the other, so a keyword was set on a mail whose quote was
+  not in it. Rename the dimension, a first one may keep the name.
 
 ## [0.19.0] - 2026-12-20
 
