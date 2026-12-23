@@ -63,11 +63,15 @@ services:
 
   # The model gateway: LiteLLM, its aliases in litellm.yaml, its master key,
   # the Claude API key and the address of its database in
-  # secrets/gateway.env, made by setup.sh. LiteLLM's one image, its
-  # database client built in: the web interface signs in only with a
-  # database, and the gateway sets its tables up itself when it starts.
+  # secrets/gateway.env, made by setup.sh. The image follows LiteLLM's
+  # LTS line (README.md, "The gateway's version") and has its database
+  # client built in: the web interface signs in only with a database, and
+  # the gateway sets its tables up itself when it starts. The images of
+  # this line run as root by themselves. The gateway needs no right of
+  # root, so it runs as the user LiteLLM's newer images name.
   gateway:
-    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
+    image: ghcr.io/berriai/litellm:1.108.34-lts@sha256:426fd8b6f3990c1d6a217e0a4f69380976dd4616d46618a39b901ceca8ae9abe
+    user: "65532:65532"
     restart: unless-stopped
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     env_file: ./secrets/gateway.env
