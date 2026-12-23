@@ -40,7 +40,7 @@
   <div class="body">
     <dl class="facts">
       <dt>Messages</dt><dd>{{ state_links(row.counts, row.link) }}</dd>
-      <dt>Decisions, last 24 hours</dt><dd>{{ counts(row.labels) }}</dd>
+      <dt>Decisions, last {{ hours }} hours</dt><dd>{{ counts(row.labels) }}</dd>
       <dt>Model calls since midnight UTC</dt><dd>{{ row.model_calls }}</dd>
       <dt>Last progress</dt><dd>{{ row.progress | when }}</dd>
       {% if row.wait %}<dt>Now</dt><dd>{{ waits(row.wait) }}</dd>{% endif %}

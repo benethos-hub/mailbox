@@ -8,13 +8,13 @@
     <link rel="stylesheet" href="/static/css/app.css" />
   </head>
   <body>
-    <div class="signin">
+    <main class="signin">
       <section class="card">
-        <header><h2>{% block heading %}{{ APP_NAME }}{% endblock %}</h2></header>
+        <header><h1>{% block heading %}{{ APP_NAME }}{% endblock %}</h1></header>
         <div class="body">
           {% block content %}{% endblock %}
         </div>
       </section>
-    </div>
+    </main>
   </body>
 </html>

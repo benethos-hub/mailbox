@@ -43,34 +43,25 @@ def agent(
     return Categorization(settings(stage="full", categorization_file=path))
 
 
-@pytest.fixture
-async def owner_world(tmp_path: Path) -> AsyncIterator[Wired]:
-    async with wired(tmp_path) as found:
-        found.service.add(
-            wire_message("hosting", sender="billing@hosting.example"), change=None
-        )
-        yield found
-
-
 async def test_a_message_moved_by_hand_stays_under_a_changed_list(
-    owner_world: Wired, tmp_path: Path
+    hosting_world: Wired, tmp_path: Path
 ) -> None:
-    assert await run(owner_world, "hosting", agent(tmp_path, CHAIN)) == "done"
-    assert mail(owner_world, "hosting")["folder_ids"] == ["inbox"]
+    assert await run(hosting_world, "hosting", agent(tmp_path, CHAIN)) == "done"
+    assert mail(hosting_world, "hosting")["folder_ids"] == ["inbox"]
     # The owner moves it elsewhere.
-    mail(owner_world, "hosting")["folder_ids"] = ["inv-telco"]
+    mail(hosting_world, "hosting")["folder_ids"] = ["inv-telco"]
     changed = copy.deepcopy(CHAIN)
     changed["dimensions"][0]["categories"][0]["then"].append(
         {"keyword": "agent-hosting-two"}
     )
     later = agent(tmp_path, changed, "changed.json")
 
-    await run(owner_world, "hosting", later, again=True)
+    await run(hosting_world, "hosting", later, again=True)
 
     # Out of the inbox it is the owner's: left alone, the new keyword too.
-    assert mail(owner_world, "hosting")["folder_ids"] == ["inv-telco"]
-    assert mail(owner_world, "hosting")["keywords"] == ["agent-hosting"]
-    assert owner_world.service.made() == []
+    assert mail(hosting_world, "hosting")["folder_ids"] == ["inv-telco"]
+    assert mail(hosting_world, "hosting")["keywords"] == ["agent-hosting"]
+    assert hosting_world.service.made() == []
 
 
 def test_a_move_by_hand_sets_nothing_off_also_on_arrival_in_folders(

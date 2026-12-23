@@ -22,6 +22,7 @@ from ...agents_helpers import (
     Wired,
     actions,
     decision,
+    drafted,
     held,
     run,
     settings,
@@ -38,14 +39,6 @@ def agent(tmp_path: Path, stage: str = "suggest", **rule: Any) -> Forwarding:
     found = {"keywords": [INVOICE], "to": [TO], **rule}
     path.write_text(json.dumps({"rules": [found]}), encoding="utf-8")
     return Forwarding(settings(stage=stage, forwarding_file=path))
-
-
-def drafted(world: Wired) -> list[dict[str, Any]]:
-    return [
-        json.loads(r.content)
-        for r in world.service.requests
-        if r.method == "POST" and r.url.path.endswith("/drafts")
-    ]
 
 
 def writes(world: Wired) -> list[str]:

@@ -102,4 +102,4 @@ def test_a_profile_refuses_a_field_it_does_not_know() -> None:
 
 def test_a_profile_refuses_a_time_without_its_zone() -> None:
     with pytest.raises(ValidationError):
-        Profile(**{**PROFILE, "started": datetime(2026, 11, 27)})  # noqa: DTZ001
+        Profile(**{**PROFILE, "started": datetime(2026, 11, 27)})

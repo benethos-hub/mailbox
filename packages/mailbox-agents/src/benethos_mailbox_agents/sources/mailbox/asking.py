@@ -22,6 +22,8 @@ T = TypeVar("T")
 # How long the accounts granted are believed where no pass asks for them
 # anew, in seconds, such as in the cockpit.
 _GRANTED_FOR = 60.0
+# The operation the service asks of an account for the feed across accounts.
+_CHANGES = "list_all_changes"
 
 
 class Asking:
@@ -80,6 +82,13 @@ class Asking:
         and ``mail.write`` alone no account (measured 2026-11-18)."""
         found = await self._ask(self._client.get_me)
         return tuple(account.id for account in found.accounts)
+
+    async def in_feed(self) -> tuple[str, ...]:
+        """The ids of the accounts whose changes the feed names. ``get_me``
+        names an account by any right on it, the feed leaves one out
+        without a word where the user may not read its changes."""
+        found = await self._ask(self._client.get_me)
+        return tuple(a.id for a in found.accounts if _CHANGES in a.operations)
 
     def forget_folders(self) -> None:
         """Read the folders anew when next asked. A folder renamed keeps

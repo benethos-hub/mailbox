@@ -3,7 +3,6 @@ once per message, within the drafts of a day, never sent."""
 
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 from typing import ClassVar, cast, get_args
 
@@ -16,7 +15,7 @@ from benethos_mailbox_agents.runtime.actions import Executor, Outcome
 from benethos_mailbox_agents.runtime.drafts import FORMS
 
 from ..agents_fake import ACCOUNT, wire_message
-from ..agents_helpers import Wired, settings
+from ..agents_helpers import Wired, drafted, settings
 from .actions_helpers import REF, Every
 
 TO = ("partner@example.org",)
@@ -47,14 +46,6 @@ def executor(world: Wired, stage: str = "suggest") -> Executor:
         mailbox=world.mailbox,
         now=world.clock,
     )
-
-
-def drafted(world: Wired) -> list[dict[str, object]]:
-    return [
-        json.loads(r.content)
-        for r in world.service.requests
-        if r.method == "POST" and r.url.path.endswith("/drafts")
-    ]
 
 
 def test_the_runtime_takes_the_forms_the_contract_names() -> None:

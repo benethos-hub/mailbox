@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
+from pydantic import ValidationError
+
 from benethos_mailbox_common.values import pauses
 
 from ..contract import NO_ALIKE, Agent, Alike, Context, Items, Limits, Reader
@@ -20,7 +22,13 @@ from .items import StoredItems
 from .metrics import Metrics
 from .model import Asker, Calls, InFlight
 
-__all__ = ["backoff", "decide_checked", "make_calls", "make_context"]
+__all__ = [
+    "backoff",
+    "decide_checked",
+    "make_calls",
+    "make_context",
+    "stored_decision",
+]
 
 
 def backoff(settings: Settings, attempts: int) -> float:
@@ -77,6 +85,23 @@ def make_context(
         now=now,
         alike=alike,
     )
+
+
+def stored_decision(
+    agent: Agent, store: Store, message: MailMessage, alias: str
+) -> Decision | None:
+    """The decision stored for ``message`` under the prompt version of the
+    agent and the model ``alias``, as it is for the message now: the one
+    rule for the worker and for a peer that asks. One stored in a shape
+    this version does not read counts as none, so it is decided anew."""
+    stored = store.step(message.ref, "decision", agent.prompt_version, alias)
+    if stored is None:
+        return None
+    try:
+        kept = Decision.model_validate(stored.result)
+    except ValidationError:
+        return None
+    return agent.refresh(kept, message)
 
 
 async def decide_checked(

@@ -31,6 +31,7 @@ from benethos_mailbox_agents.store import (
 from benethos_mailbox_agents.store import store as store_module
 
 from ..agents_helpers import DOCS
+from .store_helpers import read
 
 NOW = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
 REF = MessageRef(account_id="acc", message_id="m1")
@@ -52,14 +53,9 @@ def test_the_file_is_named_after_the_agent(tmp_path: Path) -> None:
     assert path_for(tmp_path, "invoices").name == "invoices.db"
 
 
-def _read(path: Path, sql: str) -> list[tuple[object, ...]]:
-    with closing(sqlite3.connect(path)) as db:
-        return db.execute(sql).fetchall()
-
-
 def test_a_new_file_runs_every_migration_in_wal_mode(path: Path, store: Store) -> None:
     assert store.version == SCHEMA_VERSION
-    assert _read(path, "PRAGMA journal_mode") == [("wal",)]
+    assert read(path, "PRAGMA journal_mode") == [("wal",)]
 
 
 def test_opening_again_runs_nothing_twice(path: Path, store: Store) -> None:
@@ -86,7 +82,7 @@ def test_the_tables_are_those_of_the_state_spec(path: Path, store: Store) -> Non
     named = set(re.findall(r"^\| `([a-z_]+)` \|", section, flags=re.MULTILINE))
     tables = {
         row[0]
-        for row in _read(
+        for row in read(
             path,
             "SELECT name FROM sqlite_master WHERE type = 'table' "
             "AND name NOT LIKE 'sqlite_%' AND name != 'alembic_version'",

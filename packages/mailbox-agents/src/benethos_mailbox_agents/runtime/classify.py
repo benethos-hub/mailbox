@@ -19,8 +19,6 @@ import asyncio
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from pydantic import ValidationError
-
 from ..contract import PASSED_BY, Agent, Reader
 from ..errors import (
     AnswerRefusedError,
@@ -39,7 +37,7 @@ from ..records import (
     OpenItem,
 )
 from ..store import Store
-from .calling import decide_checked, make_calls, make_context
+from .calling import decide_checked, make_calls, make_context, stored_decision
 from .items import StoredItems
 from .model import Asker, InFlight, start_of_day
 from .reader import ReadOnlyMailbox
@@ -169,18 +167,9 @@ class PeerClassifier:
             raise MailboxRefusedError(
                 "the message is not one the agent takes", reason="not_admitted"
             )
-        stored = self._store.step(
-            ref, "decision", self.agent.prompt_version, self._gateway.model
-        )
-        if stored is not None:
-            # One of a shape this version does not read counts as none, as
-            # the worker takes it.
-            try:
-                kept = Decision.model_validate(stored.result)
-            except ValidationError:
-                pass
-            else:
-                return self.agent.refresh(kept, message)
+        kept = stored_decision(self.agent, self._store, message, self._gateway.model)
+        if kept is not None:
+            return kept
         # A decision for a peer is not stored: its calls of the day count
         # against the limit per message, as one message's would. An agent
         # that asks no model, an actor, decides by its rules alone.

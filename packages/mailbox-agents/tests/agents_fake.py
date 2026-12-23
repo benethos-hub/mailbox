@@ -162,6 +162,9 @@ class FakeService:
         # operations, the grants that allow sending and the capabilities.
         self.outbox = Outbox()
         self.me_accounts: dict[str, dict[str, Any]] = {}
+        # Accounts granted without the right to read them: /me names them,
+        # the feed does not.
+        self.unread: set[str] = set()
         # The attachments a one-time link was made for, by id.
         self.shared: list[str] = []
         # Asked before every answer: a response of it is sent instead.
@@ -270,15 +273,22 @@ class FakeService:
         return None
 
     def _me(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
-        """The caller, granted every account that has folders."""
-        accounts = [
-            {
-                "id": account,
-                "email": f"{account}@example.test",
-                **self.me_accounts.get(account, {}),
-            }
-            for account in sorted(self.folders)
-        ]
+        """The caller, granted every account that has folders, and its
+        changes but for one of ``unread``."""
+        accounts = []
+        for account in sorted(self.folders):
+            named = self.me_accounts.get(account, {})
+            operations = list(named.get("operations", ()))
+            if account not in self.unread:
+                operations.append("list_all_changes")
+            accounts.append(
+                {
+                    "id": account,
+                    "email": f"{account}@example.test",
+                    **named,
+                    "operations": operations,
+                }
+            )
         return httpx.Response(
             200, json={"user_id": "usr1", "name": "agents", "accounts": accounts}
         )
@@ -295,7 +305,8 @@ class FakeService:
         end = start + len(chunk)
         # Without a word the service leaves out the changes of an account
         # the user is not granted, and the state moves past them.
-        granted = [c for c in chunk if c.get("account_id") in self.folders]
+        read = self.folders.keys() - self.unread
+        granted = [c for c in chunk if c.get("account_id") in read]
         return escaped(
             200,
             {"changes": granted, "state": str(end), "more": end < len(self.feed)},

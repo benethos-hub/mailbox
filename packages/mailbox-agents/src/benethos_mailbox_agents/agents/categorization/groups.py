@@ -411,12 +411,17 @@ class Groups(BaseModel):
     @field_validator("groups")
     @classmethod
     def _unique(cls, value: tuple[Group, ...]) -> tuple[Group, ...]:
-        for attribute in ("name", "keyword"):
-            seen: set[str] = set()
-            for group in value:
-                key = getattr(group, attribute).casefold()
-                if key in seen:
-                    raise ValueError(f"two groups share the {attribute} {key!r}")
-                seen.add(key)
+        names: set[str] = set()
+        keywords: dict[str, str] = {}
+        for group in value:
+            name, keyword = group.name.casefold(), group.keyword.casefold()
+            if name in names:
+                raise ValueError(f"two groups share the name {name!r}")
+            if keyword in keywords:
+                # The groups, not the keyword: no message names one.
+                first = keywords[keyword]
+                raise ValueError(f"groups {first!r} and {group.name!r} share a keyword")
+            names.add(name)
+            keywords[keyword] = group.name
         check_rules(value)
         return value

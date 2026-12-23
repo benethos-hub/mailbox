@@ -77,8 +77,8 @@ class Upstream(Reader, Writer, Protocol):
     ) -> list[MessageRef]:
         """The messages received since a day in one folder of one account."""
 
-    async def accounts(self) -> tuple[str, ...]:
-        """The ids of the accounts the user is granted."""
+    async def in_feed(self) -> tuple[str, ...]:
+        """The ids of the accounts whose changes the feed names."""
 
     async def reaches(self, account_id: str) -> None:
         """Ask the provider of the account for something small, so one that
@@ -245,10 +245,10 @@ class Feed:
         return await self._beyond(self._gap)
 
     async def _left_out(self) -> frozenset[str]:
-        """The accounts the feed stands for that are not granted now: those
-        the settings name, else those granted at a read before. Asked after
-        the feed was read, so a grant taken away in between is seen."""
-        granted = frozenset(await self._mailbox.accounts())
+        """The accounts the feed stands for that it leaves out now: those
+        the settings name, else those it named at a read before. Asked after
+        the feed was read, so a right taken away in between is seen."""
+        granted = frozenset(await self._mailbox.in_feed())
         if self.settings.accounts:
             self._known = frozenset(self.settings.accounts)
         else:
@@ -322,7 +322,7 @@ class Feed:
         if not gap.owed:
             return
         days, added = self.settings.backfill_days, 0
-        granted = await self._mailbox.accounts()
+        granted = await self._mailbox.in_feed()
         for account_id in sorted(gap.owed):
             if self._watched.skips(account_id):
                 continue

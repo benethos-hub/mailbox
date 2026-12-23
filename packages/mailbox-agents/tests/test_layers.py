@@ -14,6 +14,9 @@ import another, and no import may close a circle, which
 
 from __future__ import annotations
 
+import ast
+import importlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +28,7 @@ from .layers_helpers import (
     imports_of,
     layer,
     layer_of,
+    module_from,
     modules,
     third_party,
 )
@@ -172,6 +176,12 @@ CONFINED: dict[str, frozenset[str]] = {
     "imaplib": frozenset(),
 }
 
+# A library any module may import, each with its reason.
+UNHOMED = {
+    # The records, the settings and every answer read are its models.
+    "pydantic",
+}
+
 # contract/registry.py is the one module that reaches into the package by
 # name, through importlib, to find the agents: no import statement shows it,
 # so no row of MAY_IMPORT can.
@@ -253,6 +263,42 @@ def test_a_layer_that_offers_its_names_is_imported_through_them() -> None:
     assert deep == THROUGH
 
 
+def _not_offered(path: Path) -> list[str]:
+    """What ``path`` takes from the entry of another layer that the entry
+    does not offer, such as a module beside its names."""
+    return [
+        f"line {node.lineno}: {alias.name} from {name}"
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ImportFrom)
+        and (name := module_from(path, node)).count(".") == 1
+        and layer(name) in OFFERING - {layer_of(path)}
+        for alias in node.names
+        if alias.name not in importlib.import_module(name).__all__
+    ]
+
+
+def test_a_layer_offers_what_others_take_from_it() -> None:
+    taken = {
+        path.relative_to(SOURCE).as_posix(): found
+        for path in modules()
+        if (found := _not_offered(path))
+    }
+    assert taken == {}
+
+
+def test_a_module_taken_from_an_entry_is_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The check itself: ``store.days`` counts no dots more than a name of
+    the entry, and stays a module the entry does not offer."""
+    (tmp_path / "cockpit").mkdir()
+    probe = tmp_path / "cockpit" / "probe.py"
+    probe.write_text("from ..store import Store, days\n", encoding="utf-8")
+    monkeypatch.setattr(layers_helpers, "SOURCE", tmp_path)
+
+    assert _not_offered(probe) == [f"line 1: days from {PACKAGE}.store"]
+
+
 # The package of the mailbox service: the rest of the package imports it,
 # never one of its modules, so it stays the one seam to the service.
 MAILBOX = f"{PACKAGE}.sources.mailbox"
@@ -285,6 +331,25 @@ def test_a_confined_dependency_is_imported_in_its_homes_alone(
         if dependency in third_party(path)
     }
     assert importers == homes
+
+
+def _loose(paths: list[Path]) -> list[str]:
+    """The libraries ``paths`` import that have no home and no reason."""
+    known = CONFINED.keys() | UNHOMED | sys.stdlib_module_names | {PACKAGE}
+    return sorted({name for path in paths for name in third_party(path)} - known)
+
+
+def test_every_library_has_a_home_or_a_reason() -> None:
+    """A library without a home could be imported anywhere."""
+    assert _loose(modules()) == []
+
+
+def test_a_library_without_a_home_is_found(tmp_path: Path) -> None:
+    """The check itself, on a module that imports one nobody decided on."""
+    probe = tmp_path / "probe.py"
+    probe.write_text("import json\nimport boto3.session\n", encoding="utf-8")
+
+    assert _loose([probe]) == ["boto3"]
 
 
 def test_the_check_finds_a_relative_import(

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from .database import Database
 
 
-def newest_first(  # noqa: PLR0913
+def newest_first(
     db: Database,
     table: sa.Table,
     at: sa.Column[str],

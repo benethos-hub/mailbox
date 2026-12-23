@@ -54,6 +54,11 @@ def requests(*to: str, held: bool = False) -> list[ActionRequest]:
     ]
 
 
+def me_asked(world: Wired) -> int:
+    """How often the rights were asked for."""
+    return sum(1 for r in world.service.requests if r.url.path == "/v1/me")
+
+
 def executor(world: Wired, stage: str = "full") -> Executor:
     return Executor(
         agent=Sender(settings(stage=stage)),

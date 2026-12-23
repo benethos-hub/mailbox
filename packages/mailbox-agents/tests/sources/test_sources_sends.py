@@ -128,7 +128,8 @@ async def test_the_rights_to_send_are_read_from_me(
 
     found = (await mailbox.sending_all())[ACCOUNT]
 
-    assert found.operations == {"send_draft", "list_outbox"}
+    # The service of the tests names the right to the feed besides.
+    assert found.operations == {"send_draft", "list_outbox", "list_all_changes"}
     assert found.grants == (
         SendGrant(("books@example.org",), 5),
         SendGrant(None, None),

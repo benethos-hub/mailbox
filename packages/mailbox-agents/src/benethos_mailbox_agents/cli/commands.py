@@ -23,7 +23,7 @@ from benethos_mailbox_common.times import zones
 from .. import peers
 from ..cockpit.app import Cockpit, make_app
 from ..cockpit.server import serve
-from ..contract import Agent, load_agent
+from ..contract import Agent, label_of, load_agent
 from ..errors import (
     ConfigError,
     StateFileError,
@@ -215,9 +215,7 @@ def health(args: argparse.Namespace, settings: Settings) -> int:
     state file not there yet or one that cannot be read included: Docker
     keeps 2 for itself."""
     agent = load_agent(args.agent)
-    name = agent.name
-    if settings.instance:
-        name = f"{name}/{settings.instance}"
+    name = label_of(agent.name, settings.instance)
     try:
         reader = state_reader(agent.name, settings)
         if reader is None:

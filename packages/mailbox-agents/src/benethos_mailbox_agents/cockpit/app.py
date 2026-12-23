@@ -23,8 +23,7 @@ from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
 from ..records import MessageRef
-from ..store import STATES, Narrowed
-from ..store import instances as sources
+from ..store import STATES, Narrowed, instances
 from . import days, listing, overview, security, views
 from .addresses import (
     BY,
@@ -72,7 +71,7 @@ class Cockpit:
     owner's time zone, in which a day starts at midnight, and the address
     of the mailbox service in the owner's browser, when it is set."""
 
-    places: tuple[sources.Source, ...]
+    places: tuple[instances.Source, ...]
     secret: str
     mailbox: views.MailboxFactory | None
     now: Callable[[], datetime]
@@ -117,8 +116,8 @@ def _source(request: Request) -> str:
     return request.client.host if request.client is not None else ""
 
 
-def _file(request: Request, name: str) -> sources.Instance:
-    found = sources.find(_cockpit(request).places, name)
+def _file(request: Request, name: str) -> instances.Instance:
+    found = instances.find(_cockpit(request).places, name)
     if found is None:
         raise HTTPException(404)
     return found
@@ -127,12 +126,13 @@ def _file(request: Request, name: str) -> sources.Instance:
 async def first(request: Request, session: Viewer) -> HTMLResponse:
     """The overview: what needs the owner over the last seven days."""
     cockpit = _cockpit(request)
-    files = sources.every(cockpit.places)
+    files = instances.every(cockpit.places)
     shown = await overview.page(files, cockpit.mailbox, cockpit.now(), cockpit.zone)
     return render(
         request,
         "pages/overview.html",
         page=shown,
+        days=overview.DAYS,
         named=cockpit.mailbox is not None and not shown.unanswered,
         nav="overview",
         session=session,
@@ -143,9 +143,14 @@ async def agents(request: Request, session: Viewer) -> HTMLResponse:
     """The table of the instances."""
     cockpit = _cockpit(request)
     now = cockpit.now()
-    rows = [views.row(file, now) for file in sources.every(cockpit.places)]
+    rows = [views.row(file, now) for file in instances.every(cockpit.places)]
     return render(
-        request, "pages/agents.html", rows=rows, nav="agents", session=session
+        request,
+        "pages/agents.html",
+        rows=rows,
+        hours=views.label_hours(),
+        nav="agents",
+        session=session,
     )
 
 
@@ -157,7 +162,7 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
     found = days.day_of(name)
     if found is None or found > zone_days.day_in(now, cockpit.zone):
         raise HTTPException(400)
-    files = sources.every(cockpit.places)
+    files = instances.every(cockpit.places)
     shown = await days.page(files, cockpit.mailbox, found, now, cockpit.zone)
     return render(
         request,
@@ -175,7 +180,7 @@ async def today(request: Request, session: Viewer) -> Response:
     return _to(f"/days/{zone_days.day_in(cockpit.now(), cockpit.zone)}")
 
 
-async def instance(  # noqa: PLR0913
+async def instance(
     request: Request,
     session: Viewer,
     name: str,
@@ -209,7 +214,7 @@ async def instance(  # noqa: PLR0913
     return _instance_page(request, session, row, found, narrowed, shown)
 
 
-def _instance_page(  # noqa: PLR0913
+def _instance_page(
     request: Request,
     session: security.Session,
     row: views.Row,
@@ -222,6 +227,7 @@ def _instance_page(  # noqa: PLR0913
         request,
         "pages/instance.html",
         row=row,
+        hours=views.label_hours(),
         results=found.items,
         with_fields=found.fields,
         chosen=narrowed,
@@ -248,7 +254,7 @@ def _instance_page(  # noqa: PLR0913
     )
 
 
-async def message(  # noqa: PLR0913
+async def message(
     request: Request,
     session: Viewer,
     name: str,
@@ -334,7 +340,7 @@ def _login(
 
 async def login(
     request: Request,
-    given: Annotated[str, Form(alias="secret")] = "",
+    secret_given: Annotated[str, Form(alias="secret")] = "",
     nonce: Annotated[str, Form()] = "",
 ) -> Response:
     cockpit = _cockpit(request)
@@ -349,7 +355,7 @@ async def login(
     expected = request.cookies.get(security.LOGIN_COOKIE) or ""
     if not expected or not secret.same(nonce, expected):
         return _to("/login?notice=expired")
-    if not secret.same(given, cockpit.secret):
+    if not secret.same(secret_given, cockpit.secret):
         cockpit.throttle.failed(source, now)
         return _to("/login?notice=wrong")
     cockpit.throttle.succeeded(source)

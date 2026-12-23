@@ -296,6 +296,11 @@ def _item(item: OpenItem) -> Item:
     )
 
 
+def label_hours() -> int:
+    """The hours of :data:`LABELS_SINCE`, as the pages name them."""
+    return LABELS_SINCE // timedelta(hours=1)
+
+
 def row(file: Instance, now: datetime) -> Row:
     """The instance ``file`` as the overview and its page show it."""
     try:

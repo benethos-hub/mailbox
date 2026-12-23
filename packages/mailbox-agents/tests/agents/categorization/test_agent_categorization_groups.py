@@ -163,7 +163,7 @@ def test_a_group_is_marked_unless_it_is_held(listed: Dimension) -> None:
                 {"name": "A", "keyword": "agent-same", "senders": ["a@b.example"]},
                 {"name": "B", "keyword": "agent-same", "senders": ["c@b.example"]},
             ],
-            "share the keyword",
+            "share a keyword",
         ),
         (
             [{"name": "A", "keyword": "Agent-A", "senders": ["a@b.example"]}],
@@ -325,6 +325,23 @@ def test_a_list_that_is_no_json_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="categorization.json"):
         load_chain(path)
+
+
+def test_two_groups_with_one_keyword_are_named_and_the_keyword_is_not(
+    tmp_path: Path,
+) -> None:
+    entries = [
+        {"name": name, "keyword": "agent-bank", "senders": [f"*@{name}.example"]}
+        for name in ("one", "two")
+    ]
+
+    path = tmp_path / "categorization.json"
+    path.write_text(json.dumps({"groups": entries}), encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="'one' and 'two' share a keyword") as raised:
+        load_chain(path)
+
+    assert "agent-bank" not in raised.value.message
 
 
 def test_a_list_of_another_format_is_refused(tmp_path: Path) -> None:

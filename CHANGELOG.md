@@ -898,6 +898,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   whitespace made uniform, as it compares a field. For a gold file that
   writes a label in another case than the agent, a new report shows other
   numbers than one of before: each such line counted as a miss.
+- `benethos-mailbox-agents`: of two groups of a list that share a keyword
+  the message names the groups, no longer the keyword.
 
 ### Fixed
 - The configuration UI: a time of Send later that is refused is named in
@@ -1585,7 +1587,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: mail that arrives in an account while it is
   not granted to the agent's user is taken up once the grant is back, that
   of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
-  read on past it without a word. The state file goes to schema 12.
+  read on past it without a word. The state file goes to schema 12. The
+  same holds where the right to read alone is taken away.
+- `benethos-mailbox-agents`: the help of `--env-file` says that the layout
+  of the working directory decides which settings file is read, not whether
+  a file is there.
+- `benethos-mailbox-agents`: `eval --agent categorization --recognizer
+  invoice` files its report under the version of `categorization`, 4, no
+  longer under 3.
+- `benethos-mailbox-agents`: the sign-in and the error page of the cockpit
+  have a main part and a heading of the first level, as the pages of the
+  service, for a screen reader. They look the same.
 
 ## [0.19.0] - 2026-12-20
 

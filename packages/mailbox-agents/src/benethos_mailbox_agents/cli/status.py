@@ -100,7 +100,7 @@ def status(args: argparse.Namespace, settings: Settings) -> int:
     if service is not None:
         say(service)
     on_server = settings.storage == "postgres"
-    shown = _server_state(settings) if on_server else {}
+    on_servers = _server_state(settings) if on_server else {}
     for cls in discover().values():
         found = readiness(cls, settings)
         if found.ready:
@@ -114,7 +114,7 @@ def status(args: argparse.Namespace, settings: Settings) -> int:
             for line in (*_sends(found.agent, settings),):
                 say(f"  {line}")
         for line in (
-            shown.get(cls.name, []) if on_server else _state(cls.name, settings)
+            on_servers.get(cls.name, []) if on_server else _state(cls.name, settings)
         ):
             say(f"  {line}")
     return 0
