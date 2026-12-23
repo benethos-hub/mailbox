@@ -565,8 +565,8 @@ Print it again after an update of the service.
   1.5 GiB for 15 minutes, three quarters of the 2 GiB its container
   gets in `compose.yaml`. With another limit, change the 1.5 in the
   file.
-- `MailboxMemoryRises`: the process holds more than 200 MiB above its
-  value of 24 hours before. It counts only once the process runs longer
+- `MailboxMemoryRises`: for 15 minutes the process holds more than
+  200 MiB above its value of 24 hours before. It counts only once the process runs longer
   than 26 hours, so that value is its own and lies past the rise a
   start brings. A restart sets it back.
 

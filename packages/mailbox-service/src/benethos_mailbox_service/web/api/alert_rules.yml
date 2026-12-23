@@ -30,3 +30,4 @@ groups:
       # rise every start brings. A restart sets it back by itself.
       - alert: MailboxMemoryRises
         expr: process_resident_memory_bytes - process_resident_memory_bytes offset 24h > 200 * 1024 * 1024 and time() - process_start_time_seconds > 26 * 3600 and on (job, instance) mailbox_info
+        for: 15m

@@ -202,7 +202,7 @@ writes on Linux, as in its image:
   process held with 16 accounts, and it leaves an operator time before
   the limit ends the container.
 - `MailboxMemoryRises`: more than 200 MiB above the value of 24 hours
-  before. In the run a start brought 65 MiB in the container, from idle
+  before, for 15 minutes, so one large mail does not fire it. In the run a start brought 65 MiB in the container, from idle
   to the end with two accounts, and 14 accounts more brought 32 MiB.
   200 MiB is twice the two together. It is 8.3 MiB an hour, above
   every rate the run showed. The alert counts only once the process

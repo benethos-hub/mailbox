@@ -22,8 +22,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: two more alerts in the file `alert-rules`
   prints, seven in all. `MailboxMemoryHigh` fires when the process
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
-  holds more than 200 MiB above its value of 24 hours before and has
-  run longer than 26 hours. Print the file again and load it.
+  holds more than 200 MiB above its value of 24 hours before, for 15
+  minutes as well, and has run longer than 26 hours. Print the file again and load it.
 - `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
   server took in a measured run, with the date, the commit and the
   conditions, what an account more costs, and how the limits and the

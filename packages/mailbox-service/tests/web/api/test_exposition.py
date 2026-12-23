@@ -184,6 +184,11 @@ def a_process_on_linux(monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
     )
 
 
+def _rule(alert: str) -> str:
+    """The lines of one alert."""
+    return alert_rules().split(f"- alert: {alert}\n")[1].split("- alert:")[0]
+
+
 def test_every_figure_an_alert_names_is_written(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -239,6 +244,8 @@ def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
         " and time() - process_start_time_seconds > 26 * 3600"
         " and on (job, instance) mailbox_info"
     )
+    # One large mail in flight at a scrape is no rise.
+    assert "for: 15m" in _rule("MailboxMemoryRises")
 
 
 def test_a_send_of_unknown_outcome_needs_a_look() -> None:
