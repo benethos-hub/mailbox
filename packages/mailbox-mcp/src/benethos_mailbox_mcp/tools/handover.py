@@ -90,6 +90,10 @@ def up_to(max_bytes: int | None) -> str | None:
     return f"up to {size} on this server"
 
 
+def _mib(size: int) -> str:
+    return f"{size // sizes.MIB} MiB"
+
+
 def otherwise(size: int | None) -> str:
     """The way to an attachment of ``size`` bytes that is not read: the
     file itself, where this server hands over one so large, else a link.
@@ -155,10 +159,16 @@ async def _handed_over(
         account_id, message_id, attachment_id, max_bytes=bound
     )
     if not found.complete:
+        # Over the bound, so read only where more is read than handed over.
+        read = (
+            f"Without as_file a PDF or a text up to {_mib(MAX_READ_BYTES)} and "
+            f"an image up to {_mib(images.MAX_IMAGE_BYTES)} is read. "
+            if bound < MAX_READ_BYTES
+            else ""
+        )
         raise ToolError(
             f"the attachment has more than the {bound} bytes this "
-            "server hands over as a file. Without as_file a PDF, an "
-            f"image or a text is read as before. {_A_LINK}",
+            f"server hands over as a file. {read}{_A_LINK}",
             kind="the attachment is too large",
         )
     source = f"{account_id}/{message_id}/{attachment_id}"

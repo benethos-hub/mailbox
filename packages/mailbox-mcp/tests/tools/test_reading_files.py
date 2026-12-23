@@ -181,7 +181,7 @@ async def test_a_file_has_a_bound_of_its_own(
     make_client: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Larger than a PDF read as pages, and refused above it. The
-    refusal names both ways that are left."""
+    refusal names a link alone: what is not handed over is not read."""
     monkeypatch.setattr(handover, "MAX_READ_BYTES", 10)
     with handover.handing_over(20):
         [file] = files(await as_file(make_client, b"x" * 20, "application/pdf"))
@@ -189,7 +189,7 @@ async def test_a_file_has_a_bound_of_its_own(
         with pytest.raises(ToolError, match="more than the 20 bytes") as refused:
             await as_file(make_client, b"x" * 21, "application/pdf")
         assert refused.value.kind == "the attachment is too large"
-        assert "Without as_file" in str(refused.value)
+        assert "as_file" not in str(refused.value)
         # A caller without the right to share is offered no such tool.
         assert "share_attachment makes a link, where you are offered it" in str(
             refused.value
@@ -198,6 +198,23 @@ async def test_a_file_has_a_bound_of_its_own(
         assert files(await as_file(make_client, b"x", "application/pdf"))
     # Outside, the bound is the tool's own again.
     assert files(await as_file(make_client, b"x" * 21, "application/pdf"))
+
+
+async def test_a_refusal_says_what_is_read_where_the_bound_is_low(
+    make_client: Callable,
+) -> None:
+    """As in Claude Desktop's bundle: more is read than handed over, up
+    to the sizes named."""
+    with (
+        handover.handing_over(3_000_000),
+        pytest.raises(ToolError, match="more than the 3000000 bytes") as refused,
+    ):
+        await as_file(make_client, b"x" * 3_000_001, "application/pdf")
+    said = str(refused.value)
+    assert (
+        "Without as_file a PDF or a text up to 10 MiB and an image up to "
+        "5 MiB is read. For another service"
+    ) in said
 
 
 async def test_the_bound_of_a_server_holds_for_its_tools() -> None:

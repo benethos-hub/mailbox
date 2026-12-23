@@ -538,9 +538,9 @@ Desktop took 4 MiB in one result in December 2026, a file of just under
 3 MiB since Base64 makes it a third larger, and over stdio it ended the
 connection of the server on an answer above 32 MiB, a file of about
 24 MiB. Set the bound lower for such a client, `3000000` for one that
-takes 4 MiB, and higher only for a client known to take more. A larger
-PDF is still read as pages, and `share_attachment` makes a link for
-another service.
+takes 4 MiB, and higher only for a client known to take more. Above the
+bound a PDF or a text is still read up to 10 MiB and an image up to
+5 MiB, and `share_attachment` makes a link for another service.
 
 In `passthrough` and `oauth` a file to attach comes by its content or
 by a URL, never by a path, since the server reads no file from its
