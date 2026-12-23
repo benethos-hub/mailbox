@@ -117,6 +117,10 @@ def test_a_structure_nested_beyond_reading_leaves_the_list() -> None:
 def test_a_refusal_carries_the_code_the_server_named(
     words: str, refusal: Refusal | None
 ) -> None:
-    with pytest.raises(ProviderError) as raised, translated():
-        raise imaplib.IMAP4.error(words)
+    def answers() -> None:
+        with translated():
+            raise imaplib.IMAP4.error(words)
+
+    with pytest.raises(ProviderError) as raised:
+        answers()
     assert raised.value.refusal == refusal and words in raised.value.message
