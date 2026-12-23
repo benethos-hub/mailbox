@@ -236,8 +236,9 @@ docker compose logs -f mailbox-service
 docker compose pull && docker compose up -d
 
 # backup of the service, while it runs
-docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx
-docker compose cp mailbox-service:/data/backup.mbx .
+docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx &&
+  docker compose cp mailbox-service:/data/backup.mbx . &&
+  docker compose exec mailbox-service rm /data/backup.mbx
 
 # backup of Hydra's database, while it runs
 docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump
@@ -274,6 +275,9 @@ Hydra logs each token it does not take at the level error, such as one
 that ran out. Those lines are no fault
 ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#when-it-does-not-connect)).
 
+`backup` writes over no file. So the one in the volume goes once it is
+copied out, and a backup that failed copies nothing.
+
 The backup of the service holds its database. Hydra's dump holds the
 registered assistants and the connections, sealed with the secret in
 `secrets/hydra.env`: keep that file with the dump.
@@ -290,6 +294,7 @@ docker compose run --rm -T --entrypoint sh mailbox-service \
   -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
+docker compose exec mailbox-service rm /data/backup.mbx
 ```
 
 Once the service runs on the restored schema and a new backup is

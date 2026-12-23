@@ -343,8 +343,9 @@ docker compose logs -f mailbox-service
 docker compose pull && docker compose up -d
 
 # backup, while the service runs
-docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx
-docker compose cp mailbox-service:/data/backup.mbx .
+docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx &&
+  docker compose cp mailbox-service:/data/backup.mbx . &&
+  docker compose exec mailbox-service rm /data/backup.mbx
 
 # restore, into a stopped service
 docker compose stop mailbox-service
@@ -352,11 +353,15 @@ docker compose run --rm -T --entrypoint sh mailbox-service \
   -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
+docker compose exec mailbox-service rm /data/backup.mbx
 ```
 
 `docker compose up` with a newer version migrates the database, and no
 older version opens it again. Before an update take the backup as above,
 while the old version still runs: it is the one to go back to.
+
+`backup` writes over no file. So the one in the volume goes once it is
+copied out, and a backup that failed copies nothing.
 
 The backup goes into the volume through the service's own user, so
 `restore` can read it, readable by that user alone.

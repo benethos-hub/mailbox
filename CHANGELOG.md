@@ -922,6 +922,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- The documents of `containers/production/` and `CONNECT.md` remove the
+  backup from the volume once it is copied out. Left there, the next
+  `backup` was refused, and the line after it copied out the old one.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,
   such as a port that is taken. Some ended without a line.
 - `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
