@@ -50,3 +50,20 @@ async def test_send_draft(make_client: Callable) -> None:
     assert api.call() == ("POST", path, {}, None)
     assert api.seen[0].headers["idempotency-key"] == "key-2"
     assert found == Sent("<m@x>", ["b@x.example"], sent_copy_id="msg_9")
+
+
+@pytest.mark.parametrize("key", ["", "a\nb", "schl\u00fcssel", "a b"])
+async def test_a_key_no_header_carries_is_refused(
+    make_client: Callable, key: str
+) -> None:
+    api = FakeApi(SENT)
+    client = make_client(api)
+    for name, sent in (
+        ("send_message", BODY),
+        ("queue_message", BODY),
+        ("send_draft", "drf_1"),
+        ("queue_draft", "drf_1"),
+    ):
+        with pytest.raises(ValueError, match="an idempotency key has"):
+            await getattr(client, name)("acc_1", sent, key)
+    assert api.seen == []

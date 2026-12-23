@@ -28,7 +28,7 @@ def send_message(
         path("accounts", account_id, "send"),
         _sent,
         json=given(message),
-        headers={"Idempotency-Key": idempotency_key},
+        headers=_keyed(idempotency_key),
     )
 
 
@@ -37,7 +37,7 @@ def send_draft(account_id: str, draft_id: str, idempotency_key: str) -> Call[Sen
         "POST",
         path("accounts", account_id, "drafts", draft_id, "send"),
         _sent,
-        headers={"Idempotency-Key": idempotency_key},
+        headers=_keyed(idempotency_key),
     )
 
 
@@ -54,7 +54,7 @@ def queue_message(
         path("accounts", account_id, "send"),
         entry,
         json=given({**message, **_queued(send_at)}),
-        headers={"Idempotency-Key": idempotency_key},
+        headers=_keyed(idempotency_key),
     )
 
 
@@ -71,8 +71,19 @@ def queue_draft(
         path("accounts", account_id, "drafts", draft_id, "send"),
         entry,
         json=_queued(send_at),
-        headers={"Idempotency-Key": idempotency_key},
+        headers=_keyed(idempotency_key),
     )
+
+
+def _keyed(idempotency_key: str) -> dict[str, str]:
+    """The header of the key. One no header can carry is a wrong argument:
+    httpx would refuse it as if the service were not there."""
+    if not idempotency_key or not all("!" <= char <= "~" for char in idempotency_key):
+        raise ValueError(
+            "an idempotency key has at least one character, each of printable "
+            "ASCII and no blank"
+        )
+    return {"Idempotency-Key": idempotency_key}
 
 
 def _queued(send_at: datetime | None) -> dict[str, Any]:

@@ -177,9 +177,13 @@ def failure(
 def translated(base_url: str, seconds: float, *, reads: bool = True) -> Iterator[None]:
     """A request inside it fails as the clients name it: ``failure`` on
     the way, by whether it only ``reads``, ``unreadable`` for an answer
-    httpx could not read."""
+    httpx could not read. One that fits into no URL, such as a search of
+    some ten thousand characters, is a wrong argument, a ``ValueError``
+    that does not repeat it."""
     try:
         yield
+    except httpx.InvalidURL:
+        raise ValueError("the request is too long for a URL") from None
     except httpx.TransportError as exc:
         raise failure(exc, base_url, seconds, reads=reads) from None
     except httpx.HTTPError:

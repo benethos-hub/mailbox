@@ -1471,6 +1471,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   broke says that the service ended it, and one that got no connection
   of the client says that all are in use. The first said to start a
   service that runs, the second to narrow the request.
+- `benethos-mailbox-client`: a request too long for a URL and an
+  idempotency key no header can carry are a `ValueError` before
+  anything is sent, as every wrong argument is. The first was an error
+  of the HTTP library, the second said that the service is not
+  reachable.
 
 ## [0.19.0] - 2026-12-20
 
