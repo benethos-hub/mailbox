@@ -429,11 +429,18 @@ def test_an_editor_says_when_it_holds_what_was_typed(
     assert " data-unsaved" in _form_of(compose, f"/ui/accounts/{account_id}/compose")
 
 
-@pytest.mark.parametrize("folder", ["/ui/static", "/ui/docs/static"])
-def test_a_name_no_system_holds_is_no_file(ui: TestClient, folder: str) -> None:
-    """Windows refuses to look up a name of thousands of characters."""
-    for name in ("a" * 5000, "%00", "..%5C..%5Cx", "nul"):
+@pytest.mark.parametrize(
+    ("folder", "nul"), [("/ui/static", 404), ("/ui/docs/static", 400)]
+)
+def test_a_name_no_system_holds_is_no_file(
+    ui: TestClient, folder: str, nul: int
+) -> None:
+    """Windows refuses to look up a name of thousands of characters. The
+    files of the documentation ask for a sign-in, and a signed-in request
+    with a NUL in its path is refused before its route."""
+    for name in ("a" * 5000, "..%5C..%5Cx", "nul"):
         assert ui.get(f"{folder}/{name}").status_code == 404, name[:20]
+    assert ui.get(f"{folder}/%00").status_code == nul
 
 
 @pytest.mark.parametrize(

@@ -834,6 +834,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261222.
 
 ### Fixed
+- REST API and UI: a request of a signed-in caller with a NUL character
+  (`%00`) in its path or query answers `400 bad_request`, whatever the
+  storage. On SQLite it answered `404` or an empty list, on PostgreSQL
+  mostly `500 storage_error`.
 - REST API: `GET /v1/users/{user_id}/connections` and `DELETE
   /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
   without the right also while the service names no authorization

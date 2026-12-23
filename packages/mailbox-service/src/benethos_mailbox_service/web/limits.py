@@ -43,7 +43,7 @@ from ..domain.rights import Access
 from ..domain.settings import LiveSettings
 from ..errors import RateLimitedError
 from .state import app_limits, app_services
-from .urls import client_address, logged_path
+from .urls import client_address, logged_path, refuse_nul
 
 # A request body that carries the largest mail the service sends.
 MAX_BODY = mail_sizes.MESSAGE_BYTES
@@ -236,10 +236,14 @@ _COUNTED = "mailbox_counted"
 
 def signed_in(request: Request, caller: str, access: Access) -> None:
     """Count a request of a signed-in caller: ``caller`` names its API
-    token or UI session. Raises ``RateLimitedError`` when none is left."""
+    token or UI session. Raises ``RateLimitedError`` when none is left.
+
+    Every signed-in request of both front ends passes here once, before
+    its route: a NUL in its address is refused here for all of them."""
     limits = _limits(request.scope)
     request.scope.setdefault("state", {})[_COUNTED] = True
     _take(request.scope, limits.signed_in, caller, Actor.of(access))
+    refuse_nul(request)
 
 
 class RequestLimit:
