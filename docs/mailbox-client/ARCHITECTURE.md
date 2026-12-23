@@ -70,6 +70,8 @@ packages/mailbox-client/
     environment.py      # the address and the token: from the
                         #   environment (from_environment) or given,
                         #   checked before a client is made
+    _tls.py             # the one TLS context every client of the
+                        #   process shares
     calls.py            # Call: the request an endpoint describes,
                         #   its path below /v1, the timeouts, whether
                         #   it only reads, which a POST may say of

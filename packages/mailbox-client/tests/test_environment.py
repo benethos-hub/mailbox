@@ -3,7 +3,9 @@ before a client is made, and sent with every request."""
 
 from __future__ import annotations
 
+import ssl
 from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 import pytest
@@ -230,3 +232,36 @@ def test_a_url_with_a_query_or_fragment_is_not_repeated(end: str) -> None:
 )
 def test_the_scheme_counts_without_its_case(url: str, proxied: bool) -> None:
     assert connection(url, "tok", False).trust_env is proxied
+
+
+def _context(client: MailboxClient | SyncMailboxClient) -> ssl.SSLContext:
+    context = client._http._transport._pool._ssl_context  # type: ignore[union-attr]
+    assert isinstance(context, ssl.SSLContext)
+    return context
+
+
+async def test_every_client_holds_the_same_tls_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each context holds the CAs anew, and the MCP server has a client
+    per caller. Another file of CAs is another context, and where the
+    environment is not trusted it names none."""
+    url = "https://mail.test"
+    first, second = MailboxClient(url, "one"), MailboxClient(url, "two")
+    with SyncMailboxClient(url, "three") as third:
+        assert _context(first) is _context(second) is _context(third)
+        ours = _context(first)
+    # The same roots as httpx takes by itself.
+    async with httpx.AsyncClient() as plain:
+        own: ssl.SSLContext = plain._transport._pool._ssl_context  # type: ignore[attr-defined]
+        assert ours.get_ca_certs(True) == own.get_ca_certs(True)
+        assert (ours.verify_mode, ours.check_hostname) == (ssl.CERT_REQUIRED, True)
+    named = tmp_path / "ca.pem"
+    named.write_text(ssl.DER_cert_to_PEM_cert(ours.get_ca_certs(True)[0]), "utf-8")
+    monkeypatch.setenv("SSL_CERT_FILE", str(named))
+    fourth = MailboxClient(url, "four")
+    here = MailboxClient("http://127.0.0.1:8080", "five")
+    assert len(_context(fourth).get_ca_certs()) == 1
+    assert len(_context(here).get_ca_certs()) > 1
+    for client in (first, second, fourth, here):
+        await client.aclose()

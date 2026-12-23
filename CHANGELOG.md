@@ -235,6 +235,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service` and `benethos-mailbox-client`: every HTTP
+  client of a process shares one TLS context, where each made its own of
+  some hundred KiB. The service needs less memory per Gmail, Microsoft
+  and JMAP account, the MCP server per caller of `passthrough` and
+  `oauth`. A file of CAs changed under the same name is read at the next
+  start.
 - The live setup of the agents: its model gateway follows LiteLLM's LTS
   line, `ghcr.io/berriai/litellm:1.108.34-lts`, where it ran 1.114.2,
   and still runs without the rights of root. A setup made before takes

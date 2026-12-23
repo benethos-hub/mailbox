@@ -9,6 +9,7 @@ from types import TracebackType
 import httpx
 
 from . import endpoints
+from ._tls import shared_context
 from .answers import api_error, read, translated
 from .attachments import Collected, attachment
 from .calls import Call, T, awaiting, timeouts
@@ -40,6 +41,7 @@ class MailboxClient:
             timeout=timeouts(),
             transport=transport,
             trust_env=found.trust_env,
+            verify=shared_context(found.trust_env),
         )
 
     async def __aenter__(self) -> MailboxClient:

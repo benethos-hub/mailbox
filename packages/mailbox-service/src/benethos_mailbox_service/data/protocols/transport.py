@@ -4,10 +4,12 @@ value beyond ASCII. Translated once, here."""
 
 from __future__ import annotations
 
+import os
 import ssl
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 # Named apart from text() of this module.
@@ -67,7 +69,19 @@ class _NamedContext(ssl.SSLContext):
 
 def system_context() -> ssl.SSLContext:
     """A client context as ``ssl.create_default_context`` makes it: the CAs
-    of the system, ``SSL_CERT_FILE`` included, and the default checks."""
+    of the system, ``SSL_CERT_FILE`` included, and the default checks. One
+    for every HTTP client of the process: each holds the CAs anew, some
+    hundred KiB. Nobody changes it."""
+    return _system_context(*(os.environ.get(name) for name in _CAS))
+
+
+# What OpenSSL reads the CAs from in place of the system's.
+_CAS = ("SSL_CERT_FILE", "SSL_CERT_DIR")
+
+
+@lru_cache(maxsize=1)
+def _system_context(file: str | None, folder: str | None) -> ssl.SSLContext:
+    """Kept for the CAs the environment names, which OpenSSL reads itself."""
     return ssl.create_default_context()
 
 
