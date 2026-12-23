@@ -35,6 +35,7 @@ from benethos_mailbox_service.errors import (
 )
 
 from ...graph_fake import TOKEN, FakeGraph
+from ...graph_fake_filter import filtered
 from ...oauth_fake import Tokens
 from .microsoft_adapter import adapter
 
@@ -140,6 +141,42 @@ async def test_messages_newest_first_and_paged(graph: FakeGraph) -> None:
             await provider.list_messages(
                 folder, limit=2, cursor=page.next_cursor, search=search
             )
+
+
+@pytest.mark.parametrize(
+    "search",
+    [
+        MessageFilter(unread=False),
+        MessageFilter(starred=True),
+        MessageFilter(has_attachments=True),
+        MessageFilter(after=date(2026, 9, 28)),
+    ],
+    ids=["read", "starred", "attachments", "after"],
+)
+async def test_a_filter_finds_the_one_mail_it_names(
+    graph: FakeGraph, search: MessageFilter
+) -> None:
+    early = {"receivedDateTime": "2026-09-01T10:00:00Z"}
+    for _ in range(3):
+        graph.add_message(**early)
+    marks = {"isRead": True, "hasAttachments": True}
+    wanted = graph.add_message(
+        **marks,
+        flag={"flagStatus": "flagged"},
+        receivedDateTime="2026-09-28T10:00:00Z",
+    )
+    page = await adapter(graph).list_messages(
+        graph.well_known["inbox"], limit=10, cursor=None, search=search
+    )
+    assert [m.id for m in page.items] == [wanted]
+
+
+@pytest.mark.parametrize(
+    "asked", ["importance eq 'high'", "isRead eq true or isRead eq false", "isRead"]
+)
+def test_the_fake_knows_a_filter_or_fails(asked: str) -> None:
+    with pytest.raises(AssertionError, match="does not know this filter"):
+        filtered([], asked)
 
 
 @pytest.mark.parametrize(

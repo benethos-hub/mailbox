@@ -78,6 +78,8 @@ class MailMethods:
     def email_query(self, args: dict[str, Any], using: list[str]) -> list[Any]:
         newest_first = [{"property": "receivedAt", "isAscending": False}]
         assert args.get("sort", newest_first) == newest_first
+        if not _known(args["filter"]):
+            return [("error", {"type": "unsupportedFilter"})]
         found = [e for e in self.emails.values() if self.matches(e, args["filter"])]
         found.sort(key=lambda e: e["receivedAt"], reverse=True)
         ids = [e["id"] for e in found]
@@ -99,9 +101,7 @@ class MailMethods:
             return all(self.matches(email, c) for c in condition["conditions"])
         parsed = self.parsed(email)
         return all(
-            _CONDITIONS[key](email, parsed, value)
-            for key, value in condition.items()
-            if key in _CONDITIONS
+            _CONDITIONS[key](email, parsed, value) for key, value in condition.items()
         )
 
     def parsed(self, email: dict[str, Any]) -> dict[str, Any]:
@@ -315,3 +315,10 @@ _CONDITIONS: dict[str, Callable[[dict[str, Any], dict[str, Any], Any], bool]] = 
     ),
     "hasAttachment": lambda email, parsed, value: value == parsed["attached"],
 }
+
+
+def _known(condition: dict[str, Any]) -> bool:
+    """Whether each key is one this server filters by (RFC 8621 4.4.1)."""
+    if "operator" in condition:
+        return all(_known(c) for c in condition["conditions"])
+    return condition.keys() <= _CONDITIONS.keys()
