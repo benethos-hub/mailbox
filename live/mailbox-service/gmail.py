@@ -142,7 +142,8 @@ def check(
     try:
         _send_and_check(run, client, mailbox, gmail_id, bot, bot_id, since, subject)
     finally:
-        sweep(mailbox, [(bot_id, "inbox"), (gmail_id, None)], SUBJECT)
+        # All Mail holds the inbox, Sent, the drafts and what was archived.
+        sweep(mailbox, [(bot_id, "inbox"), (gmail_id, "all")], SUBJECT)
 
     print("\n== receiving, from the first test account only")
     since = client.get(f"{base}/changes").json()["state"]
@@ -150,7 +151,9 @@ def check(
     try:
         _receive_and_check(run, client, mailbox, gmail, bot_id, since, subject)
     finally:
-        sweep(mailbox, [(bot_id, "sent"), (bot_id, "inbox"), (gmail_id, None)], SUBJECT)
+        sweep(
+            mailbox, [(bot_id, "sent"), (bot_id, "inbox"), (gmail_id, "all")], SUBJECT
+        )
 
 
 def _folders(run: Run, client: httpx.Client, base: str) -> None:
