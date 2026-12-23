@@ -179,8 +179,9 @@ their `__init__.py`, export what others import, have no cycle, and keep
 their lines. `tests/test_assembly.py` checks that nothing below reaches
 `assembly/` or `cli/`, that the assembly knows no command, and that the
 modules of both keep their lines: in
-`assembly/` `web`, `lifecycle`, `domain`, then `storage`, `secrets` and
-`providers`, then `services`. In `cli/` each command reaches `common`,
+`assembly/` `web`, `lifecycle`, `domain`, then `auth`, `storage`,
+`secrets` and `providers`, then `base` and `services`. In `cli/` each
+command reaches `common`,
 never another command. The client and the MCP server have an
 architecture test of their own (section 3).
 An import or a line that breaks a rule fails the suite.

@@ -25,9 +25,12 @@ packages/mailbox-service/
       openapi.py        # the OpenAPI document on stdout
       alert_rules.py    # the alerts on the metrics on stdout
       paths.py          # where the settings and the data are
-      settings.py       # list: the settings that apply and where each
-                        #   comes from. import, use-file, set, unset: the
-                        #   settings of connected apps changed on the host
+      settings.py       # list: the settings read while the service
+                        #   runs and where each comes from. import,
+                        #   use-file: the database or the configuration
+                        #   as their source. set, unset: one changeable
+                        #   setting. app: the app of a provider in one
+                        #   step
       users.py          # create-admin, set-password, reset-second-factor
       keys.py           # init, import, generate
       backup.py         # write a backup, verify one
@@ -90,7 +93,9 @@ packages/mailbox-service/
       numbers.py        # whole: a whole number out of a text somebody
                         #   else wrote, None for anything else
       shown_text.py     # shown_text: the text of a mail's HTML, a long
-                        #   one read in a worker thread
+                        #   one read in a worker thread. cut: a text cut
+                        #   to its start and its end for a record that
+                        #   is kept
       media.py          # media_type: the type of a file as a header may
                         #   carry it, else application/octet-stream
       mail_sizes.py     # the sizes of a mail: its attachments, the
@@ -119,7 +124,7 @@ packages/mailbox-service/
         schemas/        # shapes that exist only at the HTTP boundary,
                         #   one module per subject: accounts, oauth,
                         #   mail, users, tokens, status, errors,
-                        #   outbox
+                        #   outbox, settings
         errors.py       # the error envelope, the errors routes document
         exposition.py   # the figures of GET /v1/metrics in the text
                         #   format of Prometheus (prometheus_client),
