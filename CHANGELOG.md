@@ -1568,6 +1568,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `eval` names a gold file that is not UTF-8,
   and a folder of `--reports` it cannot write to, with exit code 2. It
   ended in a traceback.
+- `benethos-mailbox-agents`: a page of the cockpit asked for with a
+  position of brackets nested thousands deep is refused with `400`. It
+  answered `500` and wrote an error to the log.
 
 ## [0.19.0] - 2026-12-20
 

@@ -122,7 +122,9 @@ def _position(created: str) -> str:
         # Times UTC cannot write once their offset is taken off.
         f"?before={_position('0001-01-01T00:00:00+05:00')}",
         f"?before={_position('9999-12-31T23:59:59-05:00')}",
+        f"?before={base64.urlsafe_b64encode(b'[' * 20_000).decode()}",
     ],
+    ids=lambda query: query[:30],
 )
 def test_a_value_that_does_not_fit_is_refused(lister: TestClient, query: str) -> None:
     answer = lister.get(f"/agents/counting{query}")
