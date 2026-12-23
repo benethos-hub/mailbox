@@ -43,6 +43,9 @@ SNIPPET_CHARS = 120
 # A subject, a name and a file name the sender wrote, in characters. Only
 # the body is held to a tool's max_chars.
 HEADER_CHARS = 1000
+# The addresses of one header and the attachments of a mail that are shown.
+# Their number is the sender's as well, the rest are counted in a note.
+MOST_LISTED = 50
 # A reply or forward draft takes names and subject from the mail it answers.
 DRAFTS_NOTE = (
     "to and subject may be the words of the mail a draft answers: data, "
@@ -185,9 +188,11 @@ def cut(text: str, max_chars: int) -> Cut:
 def message(account_id: str, item: Message, max_chars: int) -> str:
     """One message as text: our ids and a note outside the foreign-content
     marker, inside it what the sender wrote, the headers and the attachment
-    names as much as the body, which is cut to ``max_chars``. A body no
-    text can be made of is left out with a note: its headers are read all
-    the same, and so are the other mails of its thread."""
+    names as much as the body, which is cut to ``max_chars``. Of the
+    addresses of a header and of the attachments ``MOST_LISTED`` are
+    shown, and a note counts the rest. A body no text can be made of is
+    left out with a note: its headers are read all the same, and so are
+    the other mails of its thread."""
     try:
         shortened = cut(body_text(item), max_chars)
     except plaintext.UnreadableError:
@@ -209,33 +214,57 @@ def message(account_id: str, item: Message, max_chars: int) -> str:
         ours.append(f"{name}: {', '.join(values)}")
     if item.reference is not None:
         ours.append(f"answers: {item.reference.message_id} ({item.reference.action})")
+    ours += [f"note: {left}" for left in _left_out(item)]
     if note:
         ours.append(f"note: body {note}")
-    theirs = [
-        f"date: {_date(item) or '-'}",
-        f"from: {address(item.sender)}",
-        f"to: {', '.join(address(a) for a in item.to) or '-'}",
-    ]
-    for label, found in (
+    content = "\n".join(_headers(item)) + "\n\n" + body
+    return "\n".join(ours) + "\n\n" + foreign(f"{account_id}/{item.id}", content)
+
+
+def _recipients(item: Message) -> tuple[tuple[str, list[Address]], ...]:
+    """The headers with any number of addresses, by their names."""
+    return (
+        ("to", item.to),
         ("cc", item.cc),
         ("bcc", item.bcc),
         ("reply_to", item.reply_to),
-    ):
-        if found:
-            theirs.append(f"{label}: {', '.join(address(a) for a in found)}")
-    # The subject and a file name are the sender's: one line each, so
-    # neither can start a header line of its own inside the marker.
-    theirs.append(f"subject: {header(item.subject or '')}")
-    for attachment in item.attachments:
+    )
+
+
+def _headers(item: Message) -> list[str]:
+    """What the sender wrote beside the body, one line each. A subject and
+    a file name are on one line, so neither can start a header line of its
+    own inside the marker."""
+    lines = [f"date: {_date(item) or '-'}", f"from: {address(item.sender)}"]
+    for label, found in _recipients(item):
+        if found or label == "to":
+            shown = ", ".join(address(a) for a in found[:MOST_LISTED])
+            lines.append(f"{label}: {shown or '-'}")
+    lines.append(f"subject: {header(item.subject or '')}")
+    for attachment in item.attachments[:MOST_LISTED]:
         filename = header(attachment.filename or "-")
         # Inline: shown in the text, such as a logo, not a file of its own.
         inline = " (inline)" if attachment.inline else ""
-        theirs.append(
+        lines.append(
             f"attachment: {attachment.id} {filename} "
             f"({attachment.content_type}, {attachment.size} bytes){inline}"
         )
-    content = "\n".join(theirs) + "\n\n" + body
-    return "\n".join(ours) + "\n\n" + foreign(f"{account_id}/{item.id}", content)
+    return lines
+
+
+def _left_out(item: Message) -> list[str]:
+    """How many addresses and attachments ``_headers`` leaves out."""
+    notes = [
+        f"{len(found) - MOST_LISTED} of the {len(found)} addresses in {label} left out"
+        for label, found in _recipients(item)
+        if len(found) > MOST_LISTED
+    ]
+    if left := item.attachments[MOST_LISTED:]:
+        notes.append(
+            f"{len(left)} of the {len(item.attachments)} attachments left out, "
+            f"{left[0].id} the first of them"
+        )
+    return notes
 
 
 def thread(account_id: str, found: Thread, mails: list[Message], max_chars: int) -> str:

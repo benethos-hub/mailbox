@@ -82,6 +82,7 @@ The MCP server's own, towards the model:
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |
 | A side of an image or a PDF page | per `get_attachment` | 8,000 pixels | an image is named only, a page comes smaller | fixed |
 | A subject, a name and a file name of a mail | each | 1,000 characters | cut | fixed |
+| The addresses of a header and the attachments of a mail | per mail, each header by itself | 50 | the rest counted in a note | fixed |
 | Files fetched to attach | for the whole MCP server, and with `passthrough` and `oauth` per caller as well | 8 at once, 2 of them for one caller | one more is refused at once | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE`, `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` |
 | Open MCP sessions with `passthrough` and `oauth` | per user of the service | 50 at once, one without a request for 30 minutes ends | `429` with `Retry-After` for one more, the open ones go on | fixed |
 | Mails in one change | per `update_messages` | 100 | refused | fixed |

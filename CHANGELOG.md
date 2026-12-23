@@ -1489,6 +1489,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   and leaves `token_valid` as it was. It said the service took the token
   and could work. Its description names the authorization server beside
   the database.
+- MCP server: `get_message` and `get_thread` show at most 50 addresses of
+  a header and 50 attachments of a mail, and a note counts the rest. A
+  mail with thousands of recipients made an answer of any size, whatever
+  `max_chars` said.
 
 ## [0.19.0] - 2026-12-20
 
