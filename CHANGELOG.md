@@ -1007,6 +1007,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a JMAP server that refuses the recipients or
+  the mail itself is answered with `400`, as on every other account. It
+  was `502 provider_error`.
 - `benethos-mailbox-service`: an IMAP folder that keeps no flags says so:
   the account names no marks and no keywords, and a keyword is refused.
   They were told as kept and were gone with the connection.

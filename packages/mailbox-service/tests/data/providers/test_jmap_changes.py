@@ -94,6 +94,11 @@ async def test_a_refused_submission_leaves_nothing(
     with pytest.raises(ConflictError, match="quota"):
         await jmap.send(make_message("Out"), USER, ["you@example.org"])
     assert server.emails == {}
+    # The request's fault, as SMTP answers it.
+    server.refuse_submission = {"type": "invalidRecipients"}
+    with pytest.raises(BadRequestError, match="invalidRecipients"):
+        await jmap.send(make_message("Out"), USER, ["you@example.org"])
+    assert server.emails == {}
     server.refuse_submission = None
     server.refuse_import = {"type": "tooLarge"}
     with pytest.raises(BadRequestError, match="tooLarge"):

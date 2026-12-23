@@ -180,9 +180,11 @@ it is.
 - **A batch answers what was done before a step failed.** Microsoft's
   delete for good moves to the trash, then deletes, and says so when the
   message stayed in the trash.
-- **A JMAP `forbidden`**, as from a read-only token, is a
-  `ProviderError`, as an HTTP `403` is. It does not set the account to
-  `needs_reauth`.
+- **A JMAP `forbidden`**, as from a read-only token, does not set the
+  account to `needs_reauth`. Said of the whole call it is a
+  `ProviderError` (`502`), as an HTTP `403` is. Said of one object, such
+  as one message of a change or a mail to send, it is a `ConflictError`
+  (`409`, 2026-12-23).
 
 ## 7. What holds it
 
