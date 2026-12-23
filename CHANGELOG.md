@@ -1003,6 +1003,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a sign-in with a code goes on when the
+  provider cannot be reached for a moment right after the person signed
+  in. It ended with "the code has expired" and had to start again.
 - `benethos-mailbox-service`: a JMAP account whose password the server
   refused does not send it again until it is replaced or the account is
   verified, as on every other account. Each call sent it once more, which

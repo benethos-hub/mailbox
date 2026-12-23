@@ -209,6 +209,33 @@ async def test_a_provider_not_reached_keeps_the_code(
     assert await services.oauth.poll_device(ADMIN, MS, started.id) is not None
 
 
+async def test_what_the_code_brought_is_kept_until_the_account_connects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The provider takes a code once. When the mailbox cannot be reached
+    right after it, the next poll connects with the same tokens."""
+    clock = Clock(NOW)
+    endpoint = TokenEndpoint(code(), signed_in())
+    services = services_with(endpoint, clock)
+    checks = services.accounts._checks
+    real = checks.login
+
+    async def away(*args: Any, **kwargs: Any) -> Any:
+        monkeypatch.setattr(checks, "login", real)
+        raise ProviderUnavailableError("the mailbox is away")
+
+    monkeypatch.setattr(checks, "login", away)
+    started = await services.oauth.start_device(ADMIN, MS)
+    clock.now += timedelta(seconds=5)
+    with pytest.raises(ProviderUnavailableError):
+        await services.oauth.poll_device(ADMIN, MS, started.id)
+    asked = len(endpoint.forms)
+    clock.now += timedelta(seconds=10)
+    account = await services.oauth.poll_device(ADMIN, MS, started.id)
+    assert account is not None and account.email == "me@example.org"
+    assert len(endpoint.forms) == asked
+
+
 async def test_a_code_sign_in_belongs_to_who_started_it() -> None:
     clock = Clock(NOW)
     services = services_with(TokenEndpoint(code(), signed_in()), clock)
