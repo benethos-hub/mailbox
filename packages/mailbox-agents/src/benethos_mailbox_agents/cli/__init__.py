@@ -25,7 +25,7 @@ from ..errors import (
     MailboxAgentError,
     ServiceVersionError,
 )
-from ..settings import DEFAULT_ENV_FILE, PREFIX, load_settings
+from ..settings import DEFAULT_ENV_FILE, ENV_FILE_VARIABLE, PREFIX, load_settings
 from . import commands, examples, status, storage
 
 __all__ = ["PROG", "build_parser", "main"]
@@ -48,7 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--env-file",
         type=Path,
         default=None,
-        help=f"the settings file, {DEFAULT_ENV_FILE.as_posix()} when it exists",
+        metavar="PATH",
+        help=f"the settings file, else {ENV_FILE_VARIABLE}, else "
+        f"{DEFAULT_ENV_FILE.as_posix()} if it exists, else .env in the config "
+        "folder of the operating system. The environment wins over it.",
     )
     sub = parser.add_subparsers(dest="command", metavar="command")
 

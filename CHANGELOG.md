@@ -834,6 +834,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261222.
 
 ### Fixed
+- `benethos-mailbox-agents`: the help of `--env-file` names every place
+  the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
+  repository's layout and the config folder of the operating system. It
+  named the second alone.
 - REST API and UI: a request of a signed-in caller with a NUL character
   (`%00`) in its path or query answers `400 bad_request`, whatever the
   storage. On SQLite it answered `404` or an empty list, on PostgreSQL
