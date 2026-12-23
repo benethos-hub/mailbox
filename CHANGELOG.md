@@ -883,6 +883,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: the attachments a draft keeps count toward
+  its 25 MiB, so a draft no longer grows beyond them over several saves.
+  A send or a draft that is larger than 40 MiB as a whole answers `400`:
+  such a draft was stored and could then be neither opened nor sent. The
+  attachments of an original that is forwarded come on top of the 25 MiB
+  and count toward the 40.
 - `benethos-mailbox-service`: a draft replaced or deleted while it is
   being sent answers `409`. On IMAP the new version was stored, answered
   as saved and then deleted by the send.

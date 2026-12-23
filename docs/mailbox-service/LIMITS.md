@@ -34,7 +34,8 @@ Towards the callers of the service:
 | Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
 | Text of a record | per record of the audit, and per line kept for the log page | 8,000 characters, the start and the end of a longer one | the rest is left out, the log on stderr has it | fixed |
 | Recipients of a mail | per send and per draft, each address once | 100 | `400 bad_request` | fixed |
-| Attachments of a mail | per send and per draft, together | 25 MiB | `400 bad_request` | fixed |
+| Attachments of a mail | per send and per draft, together, those a draft keeps among them. The attachments of an original that is forwarded come on top | 25 MiB | `400 bad_request` | fixed |
+| A mail as a whole | per send and per draft, as it is written, with everything a forward carries | 40 MiB | `400 bad_request` | fixed |
 | Lifetime of an API token | per token, `expires_at` | 3650 days ahead | `400 bad_request` | fixed |
 | A send at a set time | per send, `send_at` | at most 30 days ahead, a minute in the past at most, with a time zone | `400 bad_request` | fixed |
 | Failed sign-ins per address | wrong API tokens, wrong UI passwords, wrong codes of a second factor, the password or code asked again before a step such as the recovery key, and links to attachments that do not hold, alike | 10 in 15 minutes lock the address for 15 minutes | `429 rate_limited` for a wrong credential, the UI names the minutes. A valid token passes. A link answers `404`, a valid one too | `MAILBOX_SERVICE_SIGN_IN_FAILURES`, `MAILBOX_SERVICE_SIGN_IN_LOCKOUT_MINUTES` |

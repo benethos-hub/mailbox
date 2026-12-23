@@ -26,5 +26,6 @@ def test_each_cap_is_one_of_the_two_sizes() -> None:
         == values.MAX_MESSAGE_BYTES
         == pop3.MAX_MESSAGE_BYTES
         == limits.MAX_BODY
+        == checks.MAX_MESSAGE_BYTES
         == mail_sizes.MESSAGE_BYTES
     )

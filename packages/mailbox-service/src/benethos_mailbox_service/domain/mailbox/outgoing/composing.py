@@ -75,7 +75,7 @@ class Composer:
                 account_id, account.email, message, reference, original
             )
         message_id = compose.new_message_id(account.email)
-        raw = compose.message(
+        written = compose.message(
             message,
             # One stored before names were checked may break a line.
             Recipient.model_construct(
@@ -88,7 +88,7 @@ class Composer:
             draft=draft,
             reference=compose.write_reference(reference) if reference else None,
         )
-        return Composed(raw, message_id, message, original)
+        return Composed(checks.readable(written), message_id, message, original)
 
     async def _reached(
         self, access: Access, operation: str, account_id: str, message: Message

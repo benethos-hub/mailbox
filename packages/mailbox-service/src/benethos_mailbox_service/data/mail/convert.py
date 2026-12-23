@@ -90,7 +90,8 @@ class StoredDraft:
     text: str | None
     html: str | None
     reference: MessageReference | None
-    attachment_ids: list[str]
+    # The size of each attachment, by its id.
+    attachment_sizes: dict[str, int]
 
 
 def stored_draft(raw: bytes) -> StoredDraft:
@@ -104,7 +105,9 @@ def stored_draft(raw: bytes) -> StoredDraft:
         text=msg.text,
         html=msg.html,
         reference=read_reference(msg.header(REFERENCE_HEADER)),
-        attachment_ids=[attachment_id(i) for i in range(len(msg.attachments))],
+        attachment_sizes={
+            attachment_id(i): part.size for i, part in enumerate(msg.attachments)
+        },
     )
 
 

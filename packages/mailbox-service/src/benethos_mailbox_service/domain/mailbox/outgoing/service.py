@@ -279,12 +279,17 @@ class Outgoing:
         raw = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
-        if checks.unchanged(convert.stored_draft(raw), draft, keep_attachments):
+        before = convert.stored_draft(raw)
+        if checks.unchanged(before, draft, keep_attachments):
             # Stored as it is: the provider is left alone.
             stored = await self._reading.message(account_id, draft_id)
             return await self._calls.published_one(account_id, stored)
         draft = await self._composer.with_sources(access, account_id, draft)
         if keep_attachments:
+            sizes = before.attachment_sizes
+            checks.sized(
+                draft.attachments, sum(sizes.get(each, 0) for each in keep_attachments)
+            )
             kept = [
                 await self._composer.attachment(account_id, draft_id, attachment_id)
                 for attachment_id in keep_attachments

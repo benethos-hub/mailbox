@@ -22,6 +22,8 @@ from ...rights import Access
 # What one message may carry.
 MAX_RECIPIENTS = 100
 MAX_ATTACHMENT_BYTES = mail_sizes.ATTACHMENT_BYTES
+# The whole mail as written, the files of a forwarded original among it.
+MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
 
 
 def require(
@@ -52,12 +54,22 @@ def carried(reference: MessageReference, original: Message) -> str | None:
     return "get_attachment" if original.attachments else None
 
 
-def sized(attachments: list[OutgoingAttachment]) -> None:
-    """No more bytes in attachments than one message carries."""
-    if sum(len(a.data) for a in attachments) > MAX_ATTACHMENT_BYTES:
+def sized(attachments: list[OutgoingAttachment], kept: int = 0) -> None:
+    """No more bytes in attachments than one message carries. ``kept``: the
+    bytes of those a stored draft keeps, which count with the new ones."""
+    if kept + sum(len(a.data) for a in attachments) > MAX_ATTACHMENT_BYTES:
+        which = "the attachments, those kept included," if kept else "the attachments"
+        raise BadRequestError(f"{which} exceed {sizes.megabytes(MAX_ATTACHMENT_BYTES)}")
+
+
+def readable(raw: bytes) -> bytes:
+    """No larger mail than the service reads itself: a draft beyond it
+    could be neither opened nor sent again."""
+    if len(raw) > MAX_MESSAGE_BYTES:
         raise BadRequestError(
-            f"the attachments exceed {sizes.megabytes(MAX_ATTACHMENT_BYTES)}"
+            f"the mail as a whole exceeds {sizes.megabytes(MAX_MESSAGE_BYTES)}"
         )
+    return raw
 
 
 def limited(recipients: list[str]) -> list[str]:
@@ -84,7 +96,7 @@ def unchanged(
     Whitespace counts as one space, as a form sends a text back."""
     if draft.attachments or draft.attachments_from:
         return False
-    if sorted(keep or []) != sorted(stored.attachment_ids):
+    if sorted(keep or []) != sorted(stored.attachment_sizes):
         return False
     if draft.reference is not None and draft.reference.quote:
         return False  # composing adds the quote again
