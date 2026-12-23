@@ -44,7 +44,7 @@ of a model call is never kept on a server (decided 2026-11-25).
 | `open_items` | for an agent that follows a message, `awaiting_reply`, with a deadline (`invoices` kept them without one until it was removed on 2026-11-25): message, thread, due, whether the keyword is on the message, the stage its keyword was recorded in without being set, closed and why, for `awaiting_reply` `replied`, `followed_up`, `keyword_removed`, `message_gone` or `discarded`. The keyword counts as on the message until the runtime saw it taken off, also after the item closed |
 | `calls` | the full request and answer of a model call, only while `PROMPT_RETENTION_DAYS` keeps them |
 | `examples` | for an agent that compares a new mail with earlier ones: a category the model chose for a message in a space of the agent, with the message, its thread, the embedding model and the length of the vector, the vector of the text the model read and when. One row per message and space. Added by revision 8 (2026-12-05) |
-| `profile` | one row the worker writes when it starts, for a reader from outside such as the cockpit: the agent, its instance, the versions of the agent, the package and the prompt, the stage, the accounts, the keyword in effect, the poll and gateway seconds, the model alias and when it started. No secret, no text of a list and no address. Added by migration 4 (2026-11-27) |
+| `profile` | one row a command that opens the state to write sets when it starts, `worker`, `run`, `backfill` and `examples rebuild`, for a reader from outside such as the cockpit: the agent, its instance, the versions of the agent, the package and the prompt, the stage, the accounts, the keyword in effect, the poll and gateway seconds, the model alias and when it started. No secret, no text of a list and no address. Added by migration 4 (2026-11-27) |
 | `meta` | the schema of the file, as the storage of `mailbox-common` keeps it for every database it opens. Added by step 5 of the old ones (2026-11-27) |
 
 Beside them `alembic_version` holds the mark of the revisions.
@@ -98,7 +98,7 @@ there the sha256 of each released revision's module.
 
 **A new table (2026-12-20).** The tables of today keep their shape. A
 table made from now on follows these rules, and
-`tests/store/test_store_schema.py` holds the first two.
+`tests/store/test_store_schema.py` holds the first.
 
 - Its key is NOT NULL. A counting key is `_counting_key` of
   `store/schema.py`, and the table says `**dialect.COUNTED`: a plain
@@ -109,8 +109,11 @@ table made from now on follows these rules, and
   `created`, `updated` or `at`. An index is `<table>_by_<what>`.
 
 The tables of the state do not refer to each other. Nothing is deleted
-from `messages` and `steps`, and from `actions` only an action the
-mailbox service refused, so a purge of messages needs references
+from `messages` and `steps`, and from `actions` only an action that
+was not done: one the mailbox service refused, a write whose answer was
+lost and whose result is not there, and a hand-over not called because
+the gateway or the service is away, the budget is spent or the setup is
+wrong. So a purge of messages needs references
 first. What the agents share with the service stands in its
 [rules for a new table](../../mailbox-service/ARCHITECTURE.md#a-new-table).
 

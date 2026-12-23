@@ -46,6 +46,22 @@ Part of the [concept](../CONCEPT.md).
   of a temporary folder and reads the pages of the command `cockpit`.
   `live/mailbox-agents/postgres_state.py` keeps the state of three
   instances on the test database of `containers/test-database/`.
+  `live/mailbox-agents/summarizing.py` runs the agent `summarizing` over
+  the inbox in each of its forms, sets its keyword in `suggest` and takes
+  it off again.
+  `live/mailbox-agents/handover.py` runs the actor `handover` in `full`
+  behind `bookkeeping` and `summarizing`: one invoice handed to a small
+  agent behind LiteLLM, which fetches its link.
+  `live/mailbox-agents/verified.py` sends two forged mails inside the
+  Stalwart of the live setup and runs `categorization` on a group with
+  and without `"sender_check": "required"`.
+  `live/mailbox-agents/alike.py` sends notices inside that Stalwart and
+  checks that a new one takes the category of the earlier ones, also
+  after the examples are embedded anew.
+  `live/mailbox-agents/clone.py` is no check: it copies a mailbox into an
+  account of its own in that setup, so the agents can run on real mail.
+  What each one reads, sends, changes and deletes:
+  [docs/LIVE.md](../../LIVE.md#the-agents).
   The model gateway belongs to it (decided 2026-11-17): LiteLLM with Claude
   through the owner's API key, and local models under llama.cpp, one
   service on the graphics card and one on the CPU. `live/mailbox-agents/gold.py` turns
