@@ -41,7 +41,7 @@ import sys
 from typing import Any
 
 import anyio
-from common.accounts import accounts, read_env, register
+from common.accounts import accounts, named, read_env, register
 from common.mail import feed_types
 from common.run import Run
 from common.service import in_process_service, mailbox_of
@@ -253,7 +253,10 @@ def main() -> int:
         action="store_true",
         help="keep every mail of the run in both accounts, to look at in a mail client",
     )
-    keep = parser.parse_args().keep
+    parser.add_argument(
+        "--show", action="store_true", help="name the accounts with their addresses"
+    )
+    options = parser.parse_args()
     env = read_env()
     listed_accounts = accounts(env)
     if len(listed_accounts) < 2 or "LIVE_IMAP_HOST" not in env:
@@ -263,13 +266,15 @@ def main() -> int:
         env,
         receiver=listed_accounts[0],
         sender=listed_accounts[1],
-        keep=keep,
+        keep=options.keep,
         services=services,
         client=client,
         mailbox=mailbox_of(client),
         run=Run(),
     )
-    print(f"== {trip.receiver['email']} receives from {trip.sender['email']}")
+    receiver = named(1, trip.receiver["email"], options.show)
+    sender = named(2, trip.sender["email"], options.show)
+    print(f"== {receiver} receives from {sender}")
     try:
         for stage in STAGES:
             if not stage(trip):

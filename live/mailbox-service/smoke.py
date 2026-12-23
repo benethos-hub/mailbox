@@ -27,7 +27,7 @@ import sys
 from typing import Any
 
 import anyio
-from common.accounts import accounts, imap_settings, read_env
+from common.accounts import accounts, imap_settings, named, read_env
 from common.run import Run
 from common.service import in_process_service
 from fastapi.testclient import TestClient
@@ -48,11 +48,12 @@ def smoke_account(
     env: dict[str, str],
     account: dict[str, str],
     used: dict[str, dict[str, Any]],
+    number: int,
     show: bool = False,
 ) -> str | None:
     """Connect and read one account. Records the settings in ``used``."""
     email = account["email"]
-    print(f"\n== {email}")
+    print(f"\n== {named(number, email, show)}")
     found = client.post("/v1/discovery", json={"email": email})
     candidates = found.json().get("candidates", []) if found.status_code == 200 else []
     run.check(
@@ -263,8 +264,12 @@ def main() -> int:
     used: dict[str, dict[str, Any]] = {}
     ids = [
         account_id
-        for account in accounts(env)
-        if (account_id := smoke_account(run, client, env, account, used, args.show))
+        for number, account in enumerate(accounts(env), start=1)
+        if (
+            account_id := smoke_account(
+                run, client, env, account, used, number, args.show
+            )
+        )
     ]
 
     if ids:

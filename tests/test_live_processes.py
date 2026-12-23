@@ -5,6 +5,7 @@ the Docker host whole. And what they remove."""
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import os
 import shlex
@@ -19,7 +20,7 @@ import pytest
 
 from benethos_mailbox_client import Folder
 
-from .repository_helpers import ROOT
+from .repository_helpers import ROOT, repository_files
 
 LIVE = ROOT / "live"
 
@@ -287,3 +288,56 @@ def test_the_smtp_server_of_the_test_accounts_counts_without_an_imap_one(
     }
     named = imap_settings({"LIVE_IMAP_HOST": "own"}, {"username": "a"}, found)
     assert (named["host"], named["smtp_host"]) == ("own", "x")
+
+
+def _prints_an_address(source: str) -> list[int]:
+    """The lines whose ``print`` formats an address of an account. What
+    ``named()`` makes of one is left out: it asks for ``--show``."""
+
+    def shown(node: ast.AST) -> bool:
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "named":
+            return False
+        if isinstance(node, ast.Name) and node.id == "email":
+            return True
+        if isinstance(node, ast.Attribute) and node.attr == "email":
+            return True
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+            if node.slice.value == "email":
+                return True
+        return any(shown(child) for child in ast.iter_child_nodes(node))
+
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", "") == "print"
+        and any(shown(part) for part in node.args)
+    ]
+
+
+def test_no_live_check_prints_the_address_of_a_test_account() -> None:
+    """The output of a run is pasted into issues, pull requests and
+    chats: an account is "account 1" there, its address asks for
+    ``--show``."""
+    assert _prints_an_address("print(f\"== {account['email']}\")") == [1]
+    assert _prints_an_address("print(f'== {email}')") == [1]
+    assert _prints_an_address("print(f'== {named(1, email, show)}')") == []
+    checks = [
+        path
+        for path in repository_files()
+        if path.suffix == ".py" and path.is_relative_to(LIVE)
+    ]
+    assert len(checks) > 30
+    printed = {
+        f"{path.relative_to(ROOT).as_posix()}:{line}"
+        for path in checks
+        for line in _prints_an_address(path.read_text("utf-8"))
+    }
+    assert printed == set()
+
+
+def test_an_account_is_named_with_its_address_only_on_request(processes: Any) -> None:
+    from common.accounts import named
+
+    assert named(2, "bot@example.org", show=False) == "account 2"
+    assert named(2, "bot@example.org", show=True) == "account 2 (bot@example.org)"
