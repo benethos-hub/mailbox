@@ -6,33 +6,14 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from .compose_helpers import CONTAINERS
+from .docker_helpers import NEEDS_SH, run_script, stand_in, takes_the_stand_in
 
-SH = shutil.which("sh")
-pytestmark = pytest.mark.skipif(SH is None, reason="setup.sh needs sh")
-
-# In place of docker: it writes down each call, answers as the images do,
-# and fails at the call that holds the text of the file "fails".
-DOCKER = r"""#!/bin/sh
-here=$(dirname "$0")
-printf '%s\n' "$*" >>"$here/calls"
-[ ! -s "$here/fails" ] || case "$*" in *"$(cat "$here/fails")"*) exit 1 ;; esac
-case "$*" in
-    *"config --images"*) echo ghcr.io/example/benethos-mailbox-service:1 ;;
-    *"keys generate"*) echo an-invented-key ;;
-    *"keys init"*)
-        [ ! -e "$here/keys" ] || { echo "already initialized" >&2; exit 1; }
-        : >"$here/keys"
-        echo the-recovery-key ;;
-    *"users create-admin"*) echo the-one-time-word ;;
-    *psql*) cat >/dev/null ;;
-esac
-"""
+pytestmark = NEEDS_SH
 
 
 @pytest.fixture(
@@ -46,62 +27,15 @@ def folder(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
         copy,
         ignore=shutil.ignore_patterns("secrets", ".env", "service.env"),
     )
-    programs = tmp_path / "programs"
-    programs.mkdir()
-    docker = programs / "docker"
-    docker.write_text(DOCKER, encoding="utf-8", newline="\n")
-    docker.chmod(0o755)
+    stand_in(folder=copy)
     template = (copy / ".env.example").read_text(encoding="utf-8")
     settings = template.replace("MAILBOX_DOMAIN=\n", "MAILBOX_DOMAIN=mail.example\n")
     (copy / ".env").write_text(settings, encoding="utf-8", newline="\n")
     return copy
 
 
-def _takes_the_stand_in(env: dict[str, str]) -> None:
-    """The shell of the script finds the stand-in for docker and nothing
-    else: the script would act on the containers of this machine."""
-    assert SH is not None
-    found = subprocess.run(
-        [SH, "-c", 'test -x "$(command -v docker)" && cat "$(command -v docker)"'],
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    assert found.stdout == DOCKER, "the shell finds another docker"
-
-
 def _setup(folder: Path, fails: str = "") -> tuple[int, str, str]:
-    """The exit code of setup.sh, what it said, and the calls of docker.
-    The call that holds ``fails`` fails."""
-    assert SH is not None
-    programs = folder.parent / "programs"
-    (programs / "fails").write_text(fails, encoding="utf-8")
-    (programs / "calls").write_text("", encoding="utf-8")
-    # The real docker stays behind the stand-in on the path. Were it ever
-    # taken, on a disk that runs no file for example, it would reach no
-    # daemon, and the check below comes before the script.
-    env = {
-        **os.environ,
-        "PATH": f"{programs}{os.pathsep}{os.environ['PATH']}",
-        "DOCKER_HOST": "tcp://127.0.0.1:9",
-        "DOCKER_CONTEXT": "default",
-    }
-    _takes_the_stand_in(env)
-    done = subprocess.run(
-        [SH, "setup.sh"],
-        cwd=folder,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    calls = (programs / "calls").read_text(encoding="utf-8")
-    return done.returncode, done.stdout + done.stderr, calls
+    return run_script(folder, "setup.sh", fails=fails)
 
 
 def test_a_run_cut_off_before_the_administrator_is_told_by_the_next(
@@ -157,4 +91,4 @@ def test_a_certificate_of_ones_own_is_closed_in_the_container(folder: Path) -> N
 
 def test_another_docker_is_never_run(tmp_path: Path) -> None:
     with pytest.raises(AssertionError, match="finds another docker"):
-        _takes_the_stand_in({**os.environ, "PATH": str(tmp_path)})
+        takes_the_stand_in({**os.environ, "PATH": str(tmp_path)})

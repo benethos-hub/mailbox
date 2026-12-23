@@ -920,6 +920,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
+  did not answer, while the demo stayed. It ends with an error now and
+  keeps the file. `setup.sh` removes an earlier demo whose `.env` is gone.
 - `containers/`: the health check of every PostgreSQL asks over TCP. On a
   new volume it could answer for the server the image starts while it
   initializes, and the first `setup.sh` then failed.

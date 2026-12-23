@@ -45,11 +45,7 @@ case "${MAILBOX_DEMO_SERVICE:-published}" in
 esac
 
 say "removing an earlier demo"
-if [ -e .env ]; then
-    # shellcheck disable=SC2086
-    $compose $all down --volumes --remove-orphans >/dev/null 2>&1 || true
-fi
-rm -rf secrets
+sh down.sh --keep-images
 mkdir -p secrets/tls
 
 # What compose reads beside the compose file, also when it is run by hand.

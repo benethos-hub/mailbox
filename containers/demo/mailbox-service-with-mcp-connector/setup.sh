@@ -98,11 +98,7 @@ if ! docker run --rm --entrypoint python "$mcp_image" -I -c \
 fi
 
 say "removing an earlier run"
-if [ -e .env ]; then
-    # shellcheck disable=SC2086
-    $compose $all down --volumes --remove-orphans >/dev/null 2>&1 || true
-fi
-rm -rf secrets
+sh down.sh --keep-images
 mkdir -p secrets/tls
 
 # What compose reads beside the compose file, also when it is run by hand.

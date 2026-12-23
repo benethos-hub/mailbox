@@ -4,7 +4,11 @@ scripts need, what it prints and which addresses it writes to."""
 from __future__ import annotations
 
 import re
+import shutil
 import sys
+from pathlib import Path
+
+import pytest
 
 from .compose_helpers import (
     CONTAINERS,
@@ -15,6 +19,7 @@ from .compose_helpers import (
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports, mounts
+from .docker_helpers import NEEDS_SH, run_script, stand_in
 
 DEMO = CONTAINERS / "demo/mailbox-service"
 # A secret setup.sh holds in a variable while it runs.
@@ -106,3 +111,57 @@ def test_the_mail_server_of_the_demo_has_no_way_out() -> None:
     assert "ports:" not in stalwart
     for name in joined:
         assert internal(compose, name), name
+
+
+@pytest.fixture(params=["mailbox-service", "mailbox-service-with-mcp-connector"])
+def made(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
+    """A copy of each demo's folder as a setup left it, with a stand-in
+    for docker beside it."""
+    copy = tmp_path / "folder"
+    shutil.copytree(
+        CONTAINERS / "demo" / request.param,
+        copy,
+        ignore=shutil.ignore_patterns("secrets", ".env"),
+    )
+    (copy / "secrets").mkdir()
+    (copy / ".env").write_text("", encoding="utf-8")
+    stand_in(copy)
+    return copy
+
+
+@NEEDS_SH
+def test_down_keeps_what_the_next_run_needs_when_docker_is_away(made: Path) -> None:
+    """The containers come back with Docker, and without .env compose
+    could not remove them any more."""
+    code, said, calls = run_script(made, "down.sh", fails="ps")
+
+    assert code != 0 and "Docker does not answer" in said
+    assert (made / ".env").exists() and (made / "secrets").exists()
+    assert calls == "ps -q\n"
+
+
+@NEEDS_SH
+def test_down_removes_by_label_when_compose_could_not(made: Path) -> None:
+    code, _, calls = run_script(made, "down.sh", fails="down --volumes")
+
+    assert code == 0
+    assert "\nrm -f an-id\n" in calls
+    assert not (made / ".env").exists() and not (made / "secrets").exists()
+
+    (made / ".env").write_text("", encoding="utf-8")
+    _, _, calls = run_script(made, "down.sh")
+    assert "rm -f" not in calls
+
+
+@NEEDS_SH
+def test_setup_removes_an_earlier_demo_without_its_settings(made: Path) -> None:
+    """Its volumes would meet a new master key. The images stay, one
+    setup builds them before."""
+    (made / ".env").unlink()
+    given = {"MAILBOX_DEMO_PUBLIC_URL": "https://demo.example", "MAILBOX_VERSION": "1"}
+
+    _, _, calls = run_script(made, "setup.sh", settings=given)
+
+    before, removed, after = calls.partition("\nrm -f an-id\n")
+    assert removed and "compose run" in after and "compose run" not in before
+    assert "image rm" not in calls
