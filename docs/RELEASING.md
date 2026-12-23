@@ -23,9 +23,11 @@ client and the common package.
    `containers/test-authorization-server/compose.yaml` and
    `containers/production/mailbox-service-with-mcp-connector/compose.yaml`,
    with Hydra at the version the tests ran against, a newer
-   tag or a new digest under the same tag, the actions of the
-   workflows, and htmx, Bootstrap Icons and Swagger UI (`swagger-ui-dist`)
-   in `assets/mailbox-service/vendor`, with
+   tag or a new digest under the same tag, the build backend
+   `hatchling==` in the five packages' and `live/pyproject.toml`, uv
+   in the Dockerfiles and as the `version` of `setup-uv` in the
+   workflows, the actions of the workflows, and htmx, Bootstrap Icons
+   and Swagger UI (`swagger-ui-dist`) in `assets/mailbox-service/vendor`, with
    their highest stable version on npm and not the tag `latest`. A newer
    Swagger UI replaces the copy in
    `packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/vendor/swagger-ui/`

@@ -44,21 +44,22 @@ def imap_settings(
     env: dict[str, str], account: dict[str, str], discovered: dict[str, Any]
 ) -> dict[str, Any]:
     """The IMAP settings of a test account: ``LIVE_IMAP_*`` where set, else
-    what discovery found."""
+    what discovery found. For sending ``LIVE_SMTP_*``, each on its own."""
+    smtp = {k: v for k, v in discovered.items() if k.startswith("smtp_")}
     if "LIVE_IMAP_HOST" not in env:
         settings = dict(discovered)
     else:
-        settings = {"host": env["LIVE_IMAP_HOST"]}
+        settings = {"host": env["LIVE_IMAP_HOST"], **smtp}
         if "LIVE_IMAP_PORT" in env:
             settings["port"] = int(env["LIVE_IMAP_PORT"])
         if "LIVE_IMAP_SECURITY" in env:
             settings["security"] = env["LIVE_IMAP_SECURITY"]
-        # Sending: from LIVE_SMTP_* where set, else what discovery found.
-        for key in ("smtp_host", "smtp_port", "smtp_security", "smtp_username"):
-            if f"LIVE_{key.upper()}" in env:
-                settings[key] = env[f"LIVE_{key.upper()}"]
-            elif key in discovered:
-                settings[key] = discovered[key]
+    if "LIVE_SMTP_HOST" in env:
+        settings["smtp_host"] = env["LIVE_SMTP_HOST"]
+    if "LIVE_SMTP_PORT" in env:
+        settings["smtp_port"] = int(env["LIVE_SMTP_PORT"])
+    if "LIVE_SMTP_SECURITY" in env:
+        settings["smtp_security"] = env["LIVE_SMTP_SECURITY"]
     settings["username"] = account["username"]
     return settings
 

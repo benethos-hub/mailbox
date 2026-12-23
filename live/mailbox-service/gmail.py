@@ -54,6 +54,7 @@ from common.accounts import accounts, read_env, register
 from common.mail import (
     feed_types,
     messages_with_subject,
+    remove_folders,
     sweep,
     thread_holds,
 )
@@ -133,6 +134,7 @@ def check(
         run.check("its source", raw.status_code == 200 and b":" in raw.content[:200])
     searched = client.get(f"{base}/messages", params={"q": "zz-no-such-mail-zz"})
     run.check("a search", searched.status_code == 200 and not searched.json()["items"])
+    remove_folders(mailbox, gmail_id, (LABEL, f"{LABEL} 2"))
     _folders(run, client, base)
     _drafts(run, client, base)
 
@@ -142,7 +144,8 @@ def check(
     try:
         _send_and_check(run, client, mailbox, gmail_id, bot, bot_id, since, subject)
     finally:
-        sweep(mailbox, [(bot_id, "inbox"), (gmail_id, None)], SUBJECT)
+        # All Mail holds the inbox, Sent, the drafts and what was archived.
+        sweep(mailbox, [(bot_id, "inbox"), (gmail_id, "all")], SUBJECT)
 
     print("\n== receiving, from the first test account only")
     since = client.get(f"{base}/changes").json()["state"]
@@ -150,7 +153,9 @@ def check(
     try:
         _receive_and_check(run, client, mailbox, gmail, bot_id, since, subject)
     finally:
-        sweep(mailbox, [(bot_id, "sent"), (bot_id, "inbox"), (gmail_id, None)], SUBJECT)
+        sweep(
+            mailbox, [(bot_id, "sent"), (bot_id, "inbox"), (gmail_id, "all")], SUBJECT
+        )
 
 
 def _folders(run: Run, client: httpx.Client, base: str) -> None:

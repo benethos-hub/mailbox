@@ -70,7 +70,7 @@ services:
       - database:/var/lib/postgresql
       - ./secrets/database_admin_password:/run/secrets/database_admin_password:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "mailbox"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mailbox"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -92,7 +92,7 @@ services:
       - hydra-database:/var/lib/postgresql
       - ./secrets/hydra_database_password:/run/secrets/hydra_database_password:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "hydra", "-d", "hydra"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hydra", "-d", "hydra"]
       interval: 2s
       timeout: 5s
       retries: 30

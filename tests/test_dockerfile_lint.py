@@ -63,6 +63,15 @@ def test_every_registry_a_from_line_pulls_from_is_trusted() -> None:
             assert registry in trusted, f"{path.name}: {image} comes from {registry}"
 
 
+def test_no_dockerfile_loads_a_frontend_by_its_tag() -> None:
+    """The frontend turns the file into build steps, so it decides what
+    ends up in the image, and Dependabot does not raise its line."""
+    for path in _dockerfiles():
+        for line in path.read_text("utf-8").splitlines():
+            if re.match(r"#\s*syntax\s*=", line, re.I):
+                assert re.search(r"@sha256:[0-9a-f]{64}\s*$", line), path
+
+
 def test_the_upload_permission_and_nothing_more() -> None:
     assert "security-events: write" in JOB
     assert "contents: read" in JOB

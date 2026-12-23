@@ -259,7 +259,12 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
+        # One version, the one of the images. Not as required-version in
+        # pyproject.toml: Dependabot brings a uv of its own and stops at
+        # one that differs (2026-12-24).
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
 
       - name: Stage the bundle
         run: uv run --no-project .github/publish/mcpb/build.py "$RUNNER_TEMP/bundle"
@@ -282,6 +287,13 @@ jobs:
             sleep 30
           done
           exit 1
+
+      # The server as the bundle locks it, once, before anyone gets it. Its
+      # environment stays out of the folder that is packed.
+      - name: Start it once
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/bundle-environment
+        run: uv run --directory "$RUNNER_TEMP/bundle" --frozen server.py --version
 
       # Attached twice, under its version and without, which gives the
       # README a link that always reaches the newest full release.

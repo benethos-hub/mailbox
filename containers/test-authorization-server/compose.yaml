@@ -21,7 +21,7 @@ services:
     networks:
       - inside
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "hydra", "-d", "hydra"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hydra", "-d", "hydra"]
       interval: 2s
       timeout: 5s
       retries: 30

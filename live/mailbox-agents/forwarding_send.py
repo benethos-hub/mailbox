@@ -37,6 +37,7 @@ import asyncio
 import email
 import imaplib
 import json
+import secrets
 import sys
 import tempfile
 import time
@@ -44,6 +45,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import partial
 from pathlib import Path
 
 from agents_common import (  # beside this script
@@ -128,7 +130,9 @@ class Live:
         """A user of its own: reading, drafts and the keyword, and ``send``."""
         assert self.admin is not None
         reading = Grant((self.account(),), READING)
-        made = self.admin.create_user(f"live send {name}", grants=[reading, send])
+        made = self.admin.create_user(
+            f"live send {name} {secrets.token_hex(3)}", grants=[reading, send]
+        )
         token = self.admin.create_token(made.id, "live").secret.get_secret_value()
         self.users[name] = (made.id, token)
 
@@ -353,33 +357,81 @@ async def job_right(live: Live) -> str:
 
 
 async def clean(live: Live) -> str:
-    if live.books_password:
-        with books_inbox(live.books_password) as imap:
+    """Remove what the run made, each on its own, whatever another met,
+    and revoke the token last."""
+    left: list[str] = []
+
+    def step(what: str, work: Callable[[], int]) -> int:
+        try:
+            return work()
+        except (ApiError, imaplib.IMAP4.error, OSError) as exc:
+            left.append(f"{what} ({type(exc).__name__})")
+            return 0
+
+    try:
+        step("the mail of books", lambda: _empty_books(live))
+        if live.admin is None:
+            return "nothing made"
+        copies = step("the copies", lambda: _delete_copies(live))
+        drafts = step("the drafts", lambda: _delete_drafts(live))
+        step("the keywords", lambda: _keywords_off(live))
+        for name, (user_id, _) in list(live.users.items()):
+            step(f"user {name}", partial(_delete_user, live, user_id))
+        live.users.clear()
+    finally:
+        if live.admin_token is not None:
+            live.admin_token.revoke()
+            live.admin_token = None
+    if left:
+        raise AssertionError(f"left behind: {', '.join(left)}")
+    return (
+        f"books emptied, {copies} copy and {drafts} drafts deleted, "
+        "keywords off, users and token gone"
+    )
+
+
+def _empty_books(live: Live) -> int:
+    if not live.books_password:
+        return 0
+    with books_inbox(live.books_password) as imap:
+        _, data = imap.search(None, "ALL")
+        numbers = data[0].split()
+        if numbers:
             imap.store("1:*", "+FLAGS", "\\Deleted")
             imap.expunge()
-    if live.admin is None:
-        return "nothing made"
-    admin, account = live.admin, live.account()
-    copies = admin.list_messages(account, folder="sent", subject=SUBJECT).items
+    return len(numbers)
+
+
+def _delete_copies(live: Live) -> int:
+    assert live.admin is not None
+    account = live.account()
+    copies = live.admin.list_messages(account, folder="sent", subject=SUBJECT).items
     for copy in copies:
-        admin.delete_message(account, copy.id, permanent=True)
+        live.admin.delete_message(account, copy.id, permanent=True)
+    return len(copies)
+
+
+def _delete_drafts(live: Live) -> int:
+    assert live.admin is not None
     drafts = [d for ref in live.refs.values() for d in live.drafts_of(ref)]
     for draft in drafts:
-        admin.delete_draft(account, draft)
+        live.admin.delete_draft(live.account(), draft)
+    return len(drafts)
+
+
+def _keywords_off(live: Live) -> int:
+    assert live.admin is not None
     marks = [KEYWORD, "agent-forwarded", "$forwarded"]
     refs = [ref.message_id for ref in live.refs.values()]
     if refs:
-        admin.update_messages(account, refs, remove_keywords=marks)
-    for user_id, _ in live.users.values():
-        admin.delete_user(user_id)
-    live.users.clear()
-    if live.admin_token is not None:
-        live.admin_token.revoke()
-        live.admin_token = None
-    return (
-        f"books emptied, {len(copies)} copy and {len(drafts)} drafts deleted, "
-        "keywords off, users and token gone"
-    )
+        live.admin.update_messages(live.account(), refs, remove_keywords=marks)
+    return len(refs)
+
+
+def _delete_user(live: Live, user_id: str) -> int:
+    assert live.admin is not None
+    live.admin.delete_user(user_id)
+    return 1
 
 
 CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [

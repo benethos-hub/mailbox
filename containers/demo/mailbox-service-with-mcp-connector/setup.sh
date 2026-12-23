@@ -98,11 +98,7 @@ if ! docker run --rm --entrypoint python "$mcp_image" -I -c \
 fi
 
 say "removing an earlier run"
-if [ -e .env ]; then
-    # shellcheck disable=SC2086
-    $compose $all down --volumes --remove-orphans >/dev/null 2>&1 || true
-fi
-rm -rf secrets
+sh down.sh --keep-images
 mkdir -p secrets/tls
 
 # What compose reads beside the compose file, also when it is run by hand.
@@ -157,18 +153,18 @@ $compose run --rm --no-deps -T --entrypoint benethos-mailbox-service tools \
 # The container's user reads it. A key of the demo, so readable.
 chmod 444 secrets/master_key
 # The demo keeps no recovery key: it is made anew each time.
-$compose run --rm -T mailbox-service keys init >/dev/null 2>&1
+quiet $compose run --rm -T mailbox-service keys init
 one_time=$($compose run --rm -T mailbox-service users create-admin 2>/dev/null)
 
 say "Stalwart with the mailboxes anna and ben"
 stalwart_admin=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
-STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" $compose up -d stalwart >/dev/null 2>&1
+STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" quiet $compose up -d stalwart
 STALWART_BOOTSTRAP_PASSWORD="$stalwart_admin" \
     $compose run --rm --no-deps -T -e STALWART_BOOTSTRAP_PASSWORD tools /env/prepare.py bootstrap
-STALWART_RECOVERY_ADMIN="" $compose up -d --force-recreate stalwart >/dev/null 2>&1
+STALWART_RECOVERY_ADMIN="" quiet $compose up -d --force-recreate stalwart
 $compose run --rm --no-deps -T tools /env/prepare.py accounts
 # Stalwart takes the certificate and the rule at its next start.
-$compose restart stalwart >/dev/null 2>&1
+quiet $compose restart stalwart
 
 say "the mailbox service"
 quiet $compose up -d --wait mailbox-service

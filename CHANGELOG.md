@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `containers/production/`: Caddy sends `Strict-Transport-Security` for a
+  year, so a browser that was at the address once does not ask it in
+  plain HTTP again. It names this host alone, not the names beneath it.
 - The compose files of `containers/production/`, of the two demos and
   of development put a limit on memory: 2 GiB for the container of the
   service, 1 GiB for every container of the MCP server. It keeps a
@@ -16,11 +19,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
   The limit reaches an installation when it takes the compose files of
   this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
-- `benethos-mailbox-service`: two more alerts in the file `alert-rules`
-  prints, seven in all. `MailboxMemoryHigh` fires when the process
+- `benethos-mailbox-service`: three more alerts in the file `alert-rules`
+  prints, eight in all. `MailboxMemoryHigh` fires when the process
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
-  holds more than 200 MiB above its value of 24 hours before and has
-  run longer than 26 hours. Print the file again and load it.
+  holds more than 200 MiB above its value of 24 hours before, for 15
+  minutes as well, and has run longer than 26 hours, `MailboxRestarts`
+  when it started three times within an hour. Print the file again and
+  load it.
 - `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
   server took in a measured run, with the date, the commit and the
   conditions, what an account more costs, and how the limits and the
@@ -917,6 +922,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `containers/`: a step of a `setup.sh` that fails shows what Docker said,
+  such as a port that is taken. Some ended without a line.
+- `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
+  did not answer, while the demo stayed. It ends with an error now and
+  keeps the file. `setup.sh` removes an earlier demo whose `.env` is gone.
+- `containers/`: the health check of every PostgreSQL asks over TCP. On a
+  new volume it could answer for the server the image starts while it
+  initializes, and the first `setup.sh` then failed.
+- The Claude Desktop extension of `benethos-mailbox-mcp` installs the
+  versions of its dependencies the release was tested with. It took the
+  newest ones of the hour the release was made.
 - REST API: an id of a message in a body that holds half of a character
   (`reference`, `attachments_from`, `ids` of the summaries) is the id of
   no message, answered `404` or left out. It answered `500` on SQLite.

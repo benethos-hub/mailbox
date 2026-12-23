@@ -372,17 +372,13 @@ def arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def prepared(
-    run: Run, host: folder.DockerHost, args: argparse.Namespace
-) -> tuple[bool, str]:
-    """The images, the folder and its setup. Whether images were built,
-    and the one-time password of admin."""
-    built = False
+def prepared(run: Run, host: folder.DockerHost, args: argparse.Namespace) -> str:
+    """The images, the folder and its setup: the one-time password of
+    admin."""
     if args.published:
         tag = version()
     else:
         failed = folder.build(host)
-        built = True
         run.check(
             "the two images build from the checkout", not failed, ", ".join(failed)
         )
@@ -402,7 +398,7 @@ def prepared(
     )
     run.check("setup.sh prints a one-time password for admin", bool(one_time))
     check_ports(run, host)
-    return built, one_time
+    return one_time
 
 
 def main() -> int:
@@ -413,13 +409,15 @@ def main() -> int:
         removed = folder.remove(host, built=True)
         print("removed" if removed else "something of the project is left")
         return 0 if removed else 1
-    if folder.exists(host):
-        sys.exit("mcp_production: a project of this check is there: --down removes it")
+    if folder.exists(host) or folder.left(host):
+        sys.exit(
+            "mcp_production: a project of this check is there, or Docker does not "
+            "answer: --down removes it"
+        )
     run = Run()
-    built = False
     keep = args.keep or bool(args.public)
     try:
-        built, one_time = prepared(run, host, args)
+        one_time = prepared(run, host, args)
         if args.public:
             print(f"\nSet up for https://{args.public}/mcp/connector.")
             print(f"Caddy listens on 127.0.0.1:{folder.CADDY_PORT} alone, with a")
@@ -433,7 +431,7 @@ def main() -> int:
             anyio.run(check_way, run, host, tls, one_time, env)
     finally:
         if not keep:
-            run.check("the project is removed", folder.remove(host, built))
+            run.check("the project is removed", folder.remove(host, not args.published))
     print(TITLE)
     return run.finish()
 

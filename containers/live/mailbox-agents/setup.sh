@@ -44,6 +44,10 @@ esac
 compose="docker compose"
 
 say() { printf 'setup: %s\n' "$1" >&2; }
+# Runs quietly, and shows the end of what it said when it fails.
+quiet() {
+    out=$("$@" 2>&1) || { printf '%s\n' "$out" | tail -n 20 >&2; return 1; }
+}
 
 anthropic_key="${ANTHROPIC_API_KEY:-}"
 if [ -z "$anthropic_key" ] && [ -f "$secrets/anthropic_api_key" ]; then
@@ -122,12 +126,12 @@ $compose run --rm --no-deps -T mailbox-service keys init > /dev/null
 one_time=$($compose run --rm --no-deps -T mailbox-service users create-admin 2>/dev/null)
 
 say "Stalwart in bootstrap mode"
-STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" $compose up -d stalwart >/dev/null 2>&1
+STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" quiet $compose up -d stalwart
 
 say "the mailbox service, the gateway, Jaeger, Prometheus and Grafana"
 # Prometheus reads the folder and the file as a user of its own.
 (umask 022 && sh "$here/metrics-targets.sh")
-$compose up -d mailbox-service gateway jaeger prometheus grafana >/dev/null 2>&1
+quiet $compose up -d mailbox-service gateway jaeger prometheus grafana
 
 model=mail-classifier
 if [ -n "$backend" ]; then
@@ -138,7 +142,7 @@ if [ -n "$backend" ]; then
     ' "$here/litellm.yaml")
     say "the local model $name on the $backend, fetched once into containers/live/mailbox-agents/models"
     (umask 022 && sh "$here/fetch-models.sh" "$name")
-    $compose --profile "$backend" up -d "llama-$backend" >/dev/null 2>&1
+    quiet $compose --profile "$backend" up -d "llama-$backend"
     model="mail-classifier-$backend"
 fi
 if [ -z "$anthropic_key" ]; then

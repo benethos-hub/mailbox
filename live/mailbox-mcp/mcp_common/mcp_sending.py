@@ -32,7 +32,7 @@ async def check_sending(
 ) -> None:
     """From the first test account to the second only: a mail sent twice
     with the same call arrives once, a draft is sent. Both are deleted for
-    good afterwards, in the inbox and in the sent folder."""
+    good afterwards, in the inbox, the sent folder and the drafts."""
     sender, receiver = ids
     subject = f"mailbox-service MCP send check {secrets.token_hex(4)}"
     subjects = [subject, f"{subject} draft", f"{subject} html"]
@@ -98,9 +98,10 @@ def delete_test_mails(
     admin: SyncMailboxClient, ids: list[str], subjects: list[str]
 ) -> None:
     """The mails with these subjects, for good: in the second test account's
-    inbox and the first one's sent folder."""
+    inbox, the first one's sent folder, and its drafts, where one stays
+    that was not sent."""
     sender, receiver = ids
-    places = [(receiver, "inbox"), (sender, "sent")]
+    places = [(receiver, "inbox"), (sender, "sent"), (sender, "drafts")]
     removed = sum(delete_for_good(admin, places, title) for title in subjects)
     print(f"      cleanup: {removed} test mail(s) deleted for good")
 

@@ -140,8 +140,8 @@ class DockerHost:
         return self.run(f"cd {HERE} && {script}")
 
     def compose(self, arguments: str) -> subprocess.CompletedProcess[bytes]:
-        """A command of compose on the project of this check, by its name
-        and not by the folder it is called in."""
+        """A command of compose on the project of this check, in its
+        folder, whose files compose reads."""
         return self.in_folder(f"docker compose -p {PROJECT} {arguments}")
 
 
@@ -350,16 +350,26 @@ def hydra_restored(host: DockerHost) -> tuple[bool, str]:
     return True, ""
 
 
+def left(host: DockerHost) -> bool:
+    """Whether a container or a volume of the project is there, by its
+    label. Without an answer of Docker it counts as there."""
+    label = f"label=com.docker.compose.project={PROJECT}"
+    listed = host.run(
+        f"docker ps -aq --filter {label} && docker volume ls -q --filter {label}"
+    )
+    return listed.returncode != 0 or bool(listed.stdout.strip())
+
+
 def remove(host: DockerHost, built: bool) -> bool:
     """The project with its volumes and networks, its folder with the
-    secrets, and the images built from the checkout. Nothing else."""
-    host.compose("--profile janitor down -v --remove-orphans")
-    host.run(f"rm -rf {HERE}")
+    secrets, and the images built from the checkout. Nothing else.
+    Compose finds the project by its name, from a folder without a
+    compose file, so it needs no folder of this check. That folder stays
+    while anything of the project does: its secrets fit its volumes."""
+    host.run(f"cd / && docker compose -p {PROJECT} down -v --remove-orphans")
+    if not left(host):
+        host.run(f"rm -rf {HERE}")
     if built:
         names = " ".join(f"{name}:{TAG}" for name in IMAGES.values())
         host.run(f"docker rmi {names}")
-    left = host.run(
-        f"docker ps -aq --filter label=com.docker.compose.project={PROJECT}; "
-        f"docker volume ls -q --filter label=com.docker.compose.project={PROJECT}"
-    )
-    return not left.stdout.strip() and not exists(host)
+    return not left(host) and not exists(host)

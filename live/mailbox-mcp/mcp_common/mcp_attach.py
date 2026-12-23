@@ -38,7 +38,7 @@ async def check_attach(
         }
         async with mcp_session(url, token, settings=settings) as session:
             await _by_path(run, session, admin, account_id)
-            await _outside(run, session, account_id, (first, second))
+            await _outside(run, session, admin, account_id, (first, second))
             await _by_link(run, session, url, admin, account_id)
 
 
@@ -92,7 +92,11 @@ async def _by_path(
 
 
 async def _outside(
-    run: Run, session: ClientSession, account_id: str, folders: tuple[str, str]
+    run: Run,
+    session: ClientSession,
+    admin: SyncMailboxClient,
+    account_id: str,
+    folders: tuple[str, str],
 ) -> None:
     before = await session.call_tool("list_drafts", {"account_id": account_id})
     draft_id, error = await drafted(
@@ -110,6 +114,8 @@ async def _outside(
         and "MAILBOX_MCP_ATTACH_DIRS" in error
         and drafts[0] == drafts[1],
     )
+    if draft_id is not None:
+        admin.delete_draft(account_id, draft_id)
 
 
 async def _by_link(

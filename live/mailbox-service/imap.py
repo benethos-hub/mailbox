@@ -40,7 +40,7 @@ from typing import Any
 
 import httpx
 from common.accounts import read_env
-from common.mail import delete_for_good, messages_with_subject, thread_holds
+from common.mail import messages_with_subject, thread_holds
 from common.run import Run, polled
 from common.service import throwaway_service
 from service_common import capabilities
@@ -48,6 +48,7 @@ from service_common.test_server import (
     HOST,
     IMAP_TLS,
     SMTP_TLS,
+    clean_up,
     connect,
     feed_names,
     flagged_then_new_folder,
@@ -112,7 +113,7 @@ def checks(
     capabilities.named(run, client.get(base).json(), capabilities.IMAP)
 
     for account_id in ids:
-        clean_up(mailbox, account_id)
+        clean_up(mailbox, account_id, TITLE)
 
     if not run.check(
         "the worker took it up at once: synced, waiting in IDLE",
@@ -285,22 +286,6 @@ def check_summaries(run: Run, client: httpx.Client, base: str, ids: list[str]) -
         and all(item == rows.get(item["id"]) for item in items),
         f"{answer.status_code} {len(items)}",
     )
-
-
-def clean_up(mailbox: SyncMailboxClient, account_id: str) -> None:
-    """Mails and drafts of an earlier run deleted for good, in every
-    folder but junk, also in a folder of its own, and then those folders."""
-    folders = [f for f in mailbox.list_folders(account_id) if f.name.startswith(TITLE)]
-    places: list[tuple[str, str | None]] = [(account_id, "all"), (account_id, "trash")]
-    places += [(account_id, f.id) for f in folders]
-    old = delete_for_good(mailbox, places, TITLE, matches=lambda found: TITLE in found)
-    for folder in folders:
-        mailbox.delete_folder(account_id, folder.id)
-    if old or folders:
-        print(
-            f"      deleted {old} mail(s) and {len(folders)} folder(s) "
-            "of an earlier run"
-        )
 
 
 if __name__ == "__main__":

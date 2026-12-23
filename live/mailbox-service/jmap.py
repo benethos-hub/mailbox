@@ -36,13 +36,14 @@ from typing import Any
 
 import httpx
 from common.accounts import read_env
-from common.mail import delete_for_good, messages_with_subject, thread_holds
+from common.mail import messages_with_subject, thread_holds
 from common.run import Run, polled
 from common.service import throwaway_service
 from service_common import capabilities
 from service_common.test_server import (
     HOST,
     JMAP_PORT,
+    clean_up,
     connect,
     feed_names,
     flagged_then_new_folder,
@@ -110,7 +111,7 @@ def checks(
     _described(run, client, base)
 
     for account_id in ids:
-        clean_up(mailbox, account_id)
+        clean_up(mailbox, account_id, TITLE)
 
     if not run.check(
         "the worker took it up at once: synced, waiting for a push",
@@ -238,26 +239,6 @@ def check_draft(run: Run, client: httpx.Client, base: str, message_id: str) -> N
         and deleted.status_code == 204,
         f"{draft.status_code} {replaced.status_code} {deleted.status_code}",
     )
-
-
-def clean_up(mailbox: SyncMailboxClient, account_id: str) -> None:
-    """Mails of an earlier run in the inbox, deleted for good, and its
-    folders where they are empty."""
-    old = delete_for_good(
-        mailbox, [(account_id, None)], TITLE, matches=lambda found: TITLE in found
-    )
-    folders = [
-        f
-        for f in mailbox.list_folders(account_id)
-        if f.name.startswith(TITLE) and not f.total
-    ]
-    for folder in folders:
-        mailbox.delete_folder(account_id, folder.id)
-    if old or folders:
-        print(
-            f"      deleted {old} mail(s) and {len(folders)} folder(s) "
-            "of an earlier run"
-        )
 
 
 if __name__ == "__main__":

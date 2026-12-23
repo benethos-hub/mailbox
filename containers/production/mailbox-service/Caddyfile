@@ -24,6 +24,10 @@
 {$MAILBOX_DOMAIN} {
 	import tls-{$MAILBOX_TLS}
 
+	# A browser that was here once asks this host over HTTPS alone for a
+	# year, so its next request cannot be caught in plain HTTP.
+	header Strict-Transport-Security "max-age=31536000"
+
 	# The routes of MCP server instances, one file each.
 	import /etc/caddy/caddy.d/*.caddy
 

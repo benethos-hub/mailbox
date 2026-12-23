@@ -14,6 +14,10 @@ from common.admin import csrf_of
 from common.page import field
 from common.run import Run, polled
 
+# What every mail and draft of the check starts with, but a reply draft.
+TITLE = "mailbox-service UI live check"
+# The folder the check makes, renames and deletes.
+FOLDER = "ui-live-check"
 # The form of a message id the service gives an account of the test accounts.
 MESSAGE_ID = r"msg_[0-9a-f]+"
 # The form of a conversation's id.
@@ -118,7 +122,7 @@ def check_writing(
     deleted for good on both sides afterwards."""
     csrf = csrf_of(browser.get("/ui").text)
     base = f"/ui/accounts/{sender_id}"
-    token = f"mailbox-service UI live check {secrets.token_hex(4)}"
+    token = f"{TITLE} {secrets.token_hex(4)}"
     check_folders(run, browser, csrf, base)
     check_draft(run, browser, csrf, base, receiver_email, token)
     check_reply_draft(run, browser, csrf, base)
@@ -127,18 +131,16 @@ def check_writing(
 
 def check_folders(run: Run, browser: httpx.Client, csrf: str, base: str) -> None:
     """A folder made, renamed and deleted."""
-    created = browser.post(
-        f"{base}/folders", data={"csrf_token": csrf, "name": "ui-live-check"}
-    )
+    created = browser.post(f"{base}/folders", data={"csrf_token": csrf, "name": FOLDER})
     folder = parse_qs(urlsplit(str(created.url)).query).get("folder", [""])[0]
-    run.check("create a folder", "ui-live-check created." in created.text)
+    run.check("create a folder", f"{FOLDER} created." in created.text)
     renamed = browser.post(
         f"{base}/folders/change",
         data={
             "csrf_token": csrf,
             "folder": folder,
-            "was_name": "ui-live-check",
-            "name": "ui-live-check-2",
+            "was_name": FOLDER,
+            "name": f"{FOLDER}-2",
         },
     )
     run.check("rename it", "Renamed." in renamed.text)
@@ -261,43 +263,7 @@ def check_sent_mail(
     received = _find(browser, receiver_id, "inbox", token, tries=12)
     if run.check("it arrives", received is not None):
         assert received is not None
-        message_id = received.rpartition("/")[2]
-        marked = browser.post(
-            f"/ui/accounts/{receiver_id}/mail/batch",
-            data={
-                "csrf_token": csrf,
-                "ids": message_id,
-                "action": "star",
-                "back": f"/ui/accounts/{receiver_id}/mail",
-            },
-        )
-        run.check("star it through the list", "1 done." in marked.text)
-        read = browser.post(
-            f"{received}/flags", data={"csrf_token": csrf, "unread": "0"}
-        )
-        run.check("mark it read", "Mark unread" in read.text)
-        tagged = browser.post(
-            f"{received}/keywords", data={"csrf_token": csrf, "add": "live-check"}
-        )
-        run.check(
-            "give it a keyword",
-            'aria-label="Remove the keyword live-check"' in tagged.text
-            and 'role="alert"' not in tagged.text,
-        )
-        untagged = browser.post(
-            f"{received}/keywords", data={"csrf_token": csrf, "remove": "live-check"}
-        )
-        run.check(
-            "take the keyword away",
-            "Remove the keyword live-check" not in untagged.text
-            and 'role="alert"' not in untagged.text,
-        )
-        trashed = browser.post(f"{received}/delete", data={"csrf_token": csrf})
-        run.check("move it to the trash", "Moved to the trash." in trashed.text)
-        purged = browser.post(
-            f"{received}/delete", data={"csrf_token": csrf, "permanent": "1"}
-        )
-        run.check("delete it for good", "Deleted for good." in purged.text)
+        check_received_mail(run, browser, csrf, received)
     copy = _find(browser, sender_id, "sent", token, tries=3)
     if run.check("the sent copy", copy is not None):
         assert copy is not None
@@ -305,3 +271,45 @@ def check_sent_mail(
             f"{copy}/delete", data={"csrf_token": csrf, "permanent": "1"}
         )
         run.check("delete the sent copy for good", "Deleted for good." in purged.text)
+
+
+def check_received_mail(
+    run: Run, browser: httpx.Client, csrf: str, received: str
+) -> None:
+    """The mail at the path ``received``: starred through the list, read,
+    with a keyword and without, into the trash and deleted for good."""
+    listed, _, message_id = received.rpartition("/")
+    marked = browser.post(
+        f"{listed}/batch",
+        data={
+            "csrf_token": csrf,
+            "ids": message_id,
+            "action": "star",
+            "back": listed,
+        },
+    )
+    run.check("star it through the list", "1 message starred." in marked.text)
+    read = browser.post(f"{received}/flags", data={"csrf_token": csrf, "unread": "0"})
+    run.check("mark it read", "Mark unread" in read.text)
+    tagged = browser.post(
+        f"{received}/keywords", data={"csrf_token": csrf, "add": "live-check"}
+    )
+    run.check(
+        "give it a keyword",
+        'aria-label="Remove the keyword live-check"' in tagged.text
+        and 'role="alert"' not in tagged.text,
+    )
+    untagged = browser.post(
+        f"{received}/keywords", data={"csrf_token": csrf, "remove": "live-check"}
+    )
+    run.check(
+        "take the keyword away",
+        "Remove the keyword live-check" not in untagged.text
+        and 'role="alert"' not in untagged.text,
+    )
+    trashed = browser.post(f"{received}/delete", data={"csrf_token": csrf})
+    run.check("move it to the trash", "Moved to the trash." in trashed.text)
+    purged = browser.post(
+        f"{received}/delete", data={"csrf_token": csrf, "permanent": "1"}
+    )
+    run.check("delete it for good", "Deleted for good." in purged.text)

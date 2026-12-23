@@ -68,9 +68,7 @@ from typing import Any
 
 import httpx
 from common.accounts import accounts, read_env, register
-from common.mail import (
-    sweep,
-)
+from common.mail import remove_folders, sweep
 from common.processes import start_service, stop
 from common.run import Run
 from common.service import Service
@@ -89,6 +87,7 @@ from benethos_mailbox_client import SyncMailboxClient
 
 # Every mail the check sends starts with it, so a later run finds leftovers.
 SUBJECT = "mailbox-service microsoft live check"
+FOLDER = "mailbox-service live check"
 STEPS = """Then: Accounts, Connect an account, Sign in with Microsoft, as the
 test account."""
 
@@ -179,11 +178,12 @@ def check(
         return
 
     print("\n== folders")
-    made = client.post(f"{base}/folders", json={"name": "mailbox-service live check"})
+    remove_folders(mailbox, ms_id, (FOLDER, f"{FOLDER} 2"))
+    made = client.post(f"{base}/folders", json={"name": FOLDER})
     if run.check("create a folder", made.status_code == 201):
         folder_id = made.json()["id"]
         renamed = client.patch(
-            f"{base}/folders/{folder_id}", json={"name": "mailbox-service live check 2"}
+            f"{base}/folders/{folder_id}", json={"name": f"{FOLDER} 2"}
         )
         run.check("rename it, same id", renamed.json().get("id") == folder_id)
         gone = client.delete(f"{base}/folders/{folder_id}")
@@ -199,31 +199,37 @@ def check(
             },
         )
         if run.check("a reply draft", draft.status_code == 201, str(draft.status_code)):
-            draft_id = draft.json()["id"]
-            stored = client.get(f"{base}/messages/{draft_id}").json()
-            run.check(
-                "it knows what it answers",
-                stored.get("reference") is not None and bool(stored.get("in_reply_to")),
-            )
-            replaced = client.put(
-                f"{base}/drafts/{draft_id}",
-                json={
-                    "reference": {**stored["reference"], "quote": False},
-                    "to": [{"email": a["email"]} for a in stored.get("to", [])],
-                    "subject": stored.get("subject") or "",
-                    "text": (stored.get("text_body") or "") + "\nChanged.",
-                },
-            )
-            run.check("replace it as a whole", replaced.status_code == 200)
-            listed = client.get(f"{base}/drafts").json().get("items", [])
-            current = next(
-                (d for d in listed if d.get("subject") == stored.get("subject")), None
-            )
-            if current is not None:
-                deleted = client.delete(f"{base}/drafts/{current['id']}")
-                run.check("delete it", deleted.status_code == 204)
+            _reply_draft(run, client, base, draft.json()["id"])
 
     _sending(run, client, mailbox, ms_id, bot, bot_id)
+
+
+def _reply_draft(run: Run, client: httpx.Client, base: str, draft_id: str) -> None:
+    """The reply draft read, replaced and deleted for good, by its id
+    alone: a draft of the account's owner may have the same subject."""
+    current = draft_id
+    try:
+        stored = client.get(f"{base}/messages/{draft_id}").json()
+        run.check(
+            "it knows what it answers",
+            stored.get("reference") is not None and bool(stored.get("in_reply_to")),
+        )
+        replaced = client.put(
+            f"{base}/drafts/{draft_id}",
+            json={
+                "reference": {**stored["reference"], "quote": False},
+                "to": [{"email": a["email"]} for a in stored.get("to", [])],
+                "subject": stored.get("subject") or "",
+                "text": (stored.get("text_body") or "") + "\nChanged.",
+            },
+        )
+        run.check("replace it as a whole", replaced.status_code == 200)
+        if replaced.status_code == 200:
+            # Outlook stores a new message: from now on the draft has its id.
+            current = replaced.json()["id"]
+    finally:
+        deleted = client.delete(f"{base}/drafts/{current}")
+        run.check("delete it", deleted.status_code == 204)
 
 
 def _reading(run: Run, client: httpx.Client, base: str) -> list[dict[str, Any]]:

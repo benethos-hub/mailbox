@@ -189,6 +189,16 @@ def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> Non
     assert "/admin" not in caddy
 
 
+@pytest.mark.parametrize("folder", [FOLDER, OTHER], ids=lambda f: f.name)
+def test_caddy_tells_a_browser_to_stay_on_https(folder: Path) -> None:
+    """For this host alone: the folder owns one name, not the names
+    beneath it."""
+    caddy = (folder / "Caddyfile").read_text("utf-8")
+    site = caddy.split("{$MAILBOX_DOMAIN} {", 1)[1]
+    sent = re.findall(r"^\theader Strict-Transport-Security (.+)$", site, re.M)
+    assert sent == ['"max-age=31536000"']
+
+
 def test_a_request_to_hydra_is_64_kb_at_most() -> None:
     """The registration takes no credential and goes to Hydra past the
     service and its limits."""

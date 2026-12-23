@@ -1,11 +1,12 @@
 """Finding a test mail through the API, the change feed of a message,
-the thread of a message, and deleting test mail for good. Through the
-Python client, or the HTTP client a check holds."""
+the thread of a message, deleting test mail for good, and the folders a
+cut off run left. Through the Python client, or the HTTP client a check
+holds."""
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import Any
 from urllib.parse import quote
 
@@ -109,3 +110,17 @@ def sweep(
     )
     if removed:
         print(f"      cleanup: {removed} mail(s) of the check deleted for good")
+
+
+def remove_folders(
+    mailbox: SyncMailboxClient, account_id: str, names: Collection[str]
+) -> None:
+    """The empty folders of these names, and the ones inside them, that a
+    run cut off half way left. With the name taken, no later run could
+    make its folder."""
+    listed = mailbox.list_folders(account_id)
+    old = {f.id for f in listed if f.name in names}
+    inside = [f for f in listed if f.parent_id in old and f.id not in old]
+    for folder in (*inside, *(f for f in listed if f.id in old)):
+        if not folder.total:
+            mailbox.delete_folder(account_id, folder.id)

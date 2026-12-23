@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # The service, benethos-mailbox-service. Build context: the repository root, where
 # the workspace lockfile lives:
 #

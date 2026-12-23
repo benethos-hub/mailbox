@@ -168,7 +168,7 @@ def test_the_alert_on_memory_fires_at_three_quarters_of_the_limit() -> None:
     limit = int(SERVICE.removesuffix("g")) * GIB
 
     threshold = re.search(
-        r"expr: process_resident_memory_bytes > ([\d.]+) \* 1024 \* 1024 \* 1024$",
+        r"expr: process_resident_memory_bytes > ([\d.]+) \* 1024 \* 1024 \* 1024 and ",
         rules,
         re.M,
     )

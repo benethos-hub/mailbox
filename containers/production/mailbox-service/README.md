@@ -531,7 +531,7 @@ switches it off, then it answers `404`. Without a token with the right
    `caddy.d/metrics.caddy.example` to `caddy.d/metrics.caddy`, then
    `docker compose up -d`. The token protects the figures either way.
 
-Seven alerts to start from come with the service, for `rule_files` of
+Eight alerts to start from come with the service, for `rule_files` of
 Prometheus. The service prints them, so they match the figures of its
 version:
 
@@ -565,13 +565,20 @@ Print it again after an update of the service.
   1.5 GiB for 15 minutes, three quarters of the 2 GiB its container
   gets in `compose.yaml`. With another limit, change the 1.5 in the
   file.
-- `MailboxMemoryRises`: the process holds more than 200 MiB above its
-  value of 24 hours before. It counts only once the process runs longer
+- `MailboxMemoryRises`: for 15 minutes the process holds more than
+  200 MiB above its value of 24 hours before. It counts only once the process runs longer
   than 26 hours, so that value is its own and lies past the rise a
   start brings. A restart sets it back.
+- `MailboxRestarts`: the process started three times within an hour. It
+  reached the memory limit of its container again and again, or a
+  background loop ended and the service with it. `docker inspect` and
+  the log of the service say which.
 
 The two alerts on memory read `process_resident_memory_bytes`, the
-process and not its container. What a run measured and how the numbers
+process and not its container, `MailboxRestarts` reads
+`process_start_time_seconds`. Every program with a Prometheus client
+writes figures of these names, so the rules take those with a
+`mailbox_info` beside them, from the same `job` and `instance`. What a run measured and how the numbers
 follow: [SIZING.md](../../../docs/mailbox-service/SIZING.md). The MCP
 server writes no figures: its net is its limit and the restart.
 

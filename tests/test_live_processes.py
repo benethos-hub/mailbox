@@ -1,7 +1,7 @@
 """The processes the live checks start, without an account or a
 container: what a developer has set stays out of them, a setting changed
 between two runs reaches the service, and a script reaches the shell of
-the Docker host whole."""
+the Docker host whole. And what they remove."""
 
 from __future__ import annotations
 
@@ -12,10 +12,12 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
+
+from benethos_mailbox_client import Folder
 
 from .repository_helpers import ROOT
 
@@ -196,20 +198,92 @@ def test_a_shell_that_waits_is_given_up(
         folder.DockerHost(shell)
 
 
+class _Shell:
+    """The shell of a Docker host with the project on it, whose folder
+    is gone. ``down`` is what compose answers to a down."""
+
+    def __init__(self, down: int) -> None:
+        self.down, self.there, self.scripts = down, True, list[str]()
+
+    def __call__(self, script: str, stdin: bytes | None = None) -> Any:
+        self.scripts.append(script)
+        code, said = 0, b""
+        if script.startswith('cd "$HOME') or script.startswith("test -e"):
+            code = 1
+        elif " down " in script:
+            code, self.there = self.down, self.down != 0
+        elif "docker ps" in script and self.there:
+            said = b"an-id"
+        return subprocess.CompletedProcess([], code, said, b"")
+
+
 def test_the_check_removes_its_own_project_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """By the project's name, whatever folder the shell is in."""
+    """By the project's name, also when the folder is gone."""
     folder = _folder()
-    host = folder.DockerHost("")
-    scripts: list[str] = []
-
-    def run(script: str, stdin: bytes | None = None) -> Any:
-        scripts.append(script)
-        return subprocess.CompletedProcess([], 1, b"", b"")
-
-    monkeypatch.setattr(host, "run", run)
+    host, shell = folder.DockerHost(""), _Shell(down=0)
+    monkeypatch.setattr(host, "run", shell)
 
     assert folder.remove(host, built=False)
-    [down] = [s for s in scripts if " down " in s]
-    assert f"docker compose -p {folder.PROJECT} --profile janitor down -v" in down
+    [down] = [s for s in shell.scripts if " down " in s]
+    assert f"docker compose -p {folder.PROJECT} down -v" in down
+    assert f"rm -rf {folder.HERE}" in shell.scripts
+
+
+def test_the_folder_stays_while_the_project_does(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its secrets fit the volumes, and a new run would make others."""
+    folder = _folder()
+    host, shell = folder.DockerHost(""), _Shell(down=1)
+    monkeypatch.setattr(host, "run", shell)
+
+    assert folder.left(host)
+    assert not folder.remove(host, built=False)
+    assert not [s for s in shell.scripts if "rm -rf" in s]
+
+
+def test_the_folders_of_a_cut_off_run_are_removed_and_no_other(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The ones inside first, as only a folder without one goes, and none
+    that holds a mail."""
+    monkeypatch.syspath_prepend(str(LIVE))
+    from common.mail import remove_folders
+
+    folders = [
+        *(Folder("outer", "check 2", None, 0, 0), Folder("a", "Inbox", "inbox", 0, 0)),
+        *(Folder("inner", "x", None, 0, 0, "outer"), Folder("b", "x", None, 0, 0)),
+        Folder("full", "check", None, 0, 3),
+    ]
+    gone: list[str] = []
+    mailbox: Any = SimpleNamespace(
+        list_folders=lambda account_id: folders,
+        delete_folder=lambda account_id, folder_id: gone.append(folder_id),
+    )
+
+    remove_folders(mailbox, "acc_1", ("check", "check 2"))
+
+    assert gone == ["inner", "outer"]
+
+
+def test_the_smtp_server_of_the_test_accounts_counts_without_an_imap_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A setting of its own in live/.env, over what discovery found."""
+    monkeypatch.syspath_prepend(str(LIVE))
+    from common.accounts import imap_settings
+
+    env = {"LIVE_SMTP_HOST": "smtp.example.org", "LIVE_SMTP_PORT": "465"}
+    found = {"host": "imap.example.org", "smtp_host": "x", "smtp_security": "tls"}
+
+    assert imap_settings(env, {"username": "a"}, found) == {
+        "host": "imap.example.org",
+        "smtp_host": "smtp.example.org",
+        "smtp_port": 465,
+        "smtp_security": "tls",
+        "username": "a",
+    }
+    named = imap_settings({"LIVE_IMAP_HOST": "own"}, {"username": "a"}, found)
+    assert (named["host"], named["smtp_host"]) == ("own", "x")

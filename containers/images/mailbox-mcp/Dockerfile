@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # The MCP server, benethos-mailbox-mcp, over streamable HTTP. Build context:
 # the repository root, where the workspace lockfile lives:
 #
