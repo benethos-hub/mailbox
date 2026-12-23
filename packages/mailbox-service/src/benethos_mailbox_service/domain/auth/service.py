@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
+from ...common.bounded import ToldOnce
 from ...common.clock import utc_now
 from ...common.names import name_folded
 from ...data.models import ApiToken, Role, SecondFactor, User
@@ -108,7 +109,7 @@ class AuthService:
             clock=clock,
         )
         # The unknown rights already logged, per user and names.
-        self._told_unknown: set[tuple[str, frozenset[str]]] = set()
+        self._told_unknown: ToldOnce[tuple[str, frozenset[str]]] = ToldOnce()
 
     async def sign_in(self, name: str, password: str, *, source: str) -> SignedIn:
         """The user behind a name and a password. A wrong name, a wrong
@@ -472,9 +473,8 @@ class AuthService:
             resources=connection.resources if connection is not None else (),
         )
         told = (user.id, access.unknown)
-        if access.unknown and told not in self._told_unknown:
+        if access.unknown and self._told_unknown.first(told):
             # Once per user and names, not on every request.
-            self._told_unknown.add(told)
             self.activity.record(
                 users_said.UnknownRights(
                     by=SERVICE, user=user, names=tuple(sorted(access.unknown))

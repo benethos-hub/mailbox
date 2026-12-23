@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from ...common.bounded import ToldOnce
 from ..models import (
     MOST_ACCOUNTS,
     MOST_FOLDERS,
@@ -42,7 +43,7 @@ class GrantReader:
     entry of whose grants is left out."""
 
     def __init__(self) -> None:
-        self._told: set[tuple[Holder, str]] = set()
+        self._told: ToldOnce[tuple[Holder, str]] = ToldOnce()
         self._report: Callable[[Holder, str], None] | None = None
 
     def watch(self, report: Callable[[Holder, str], None]) -> None:
@@ -57,9 +58,7 @@ class GrantReader:
         except ValidationError:
             pass
         kept = [grant for each in stored if (grant := _in_part(each)) is not None]
-        told = (holder, holder_id)
-        if self._report is not None and told not in self._told:
-            self._told.add(told)
+        if self._report is not None and self._told.first((holder, holder_id)):
             self._report(holder, holder_id)
         return kept
 
