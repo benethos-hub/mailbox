@@ -68,7 +68,7 @@ cred=$(sed -n 's/^STALWART_RECOVERY_ADMIN=//p' "$admin_env")
 # The password by its name alone, so it stands in no list of processes.
 cli() {
     STALWART_PASSWORD="${cred#*:}" \
-        docker run --rm --network "$network" -v "$tls:/tls:ro" \
+        docker run --rm --network "$network" \
         -e STALWART_URL=http://stalwart:8080 \
         -e STALWART_USER="${cred%%:*}" -e STALWART_PASSWORD \
         "$cli_image" "$@"
