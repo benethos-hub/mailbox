@@ -210,6 +210,27 @@ def test_idle_goes_on_after_half_a_line() -> None:
     assert found is True and len(asked) == 6
 
 
+def test_a_change_between_two_waits_is_told_by_the_next() -> None:
+    """The server tells it with the next command. Told before the answer to
+    IDLE, the library would take it for a failure."""
+    box = FakeMailBox()
+    box.idle_script = [[(4, b"EXISTS")]]
+    waiting = session(box)
+    assert waiting.idle(60, stopped=lambda: False) is True
+    # A fresh connection needs no question, one that waited is asked.
+    assert ("noop",) not in box.calls
+    box.noop = lambda: (b"done", [(5, b"EXISTS")])  # type: ignore[method-assign]
+    before = box.calls.count(("idle", "INBOX"))
+    assert waiting.idle(60, stopped=lambda: False) is True
+    assert box.calls.count(("idle", "INBOX")) == before
+
+
+def test_a_change_told_as_the_wait_ends_counts() -> None:
+    box = FakeMailBox()
+    box.idle_done = lambda: (b"done", [(5, b"EXISTS")])  # type: ignore[method-assign]
+    assert session(box).idle(60, stopped=lambda: True) is True
+
+
 async def test_wait_for_change_uses_a_connection_of_its_own(
     server: FakeMailBox,
 ) -> None:

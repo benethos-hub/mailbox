@@ -165,6 +165,8 @@ class ImapSession:
         self._factory = client_factory
         self._client_id = client_id
         self._client: Any = None
+        # The connection that was in IDLE before, None while none was.
+        self._idled: Any = None
         self.folders = Folders(self)
         self.messages = Messages(self, max_bytes)
 
@@ -231,6 +233,7 @@ class ImapSession:
 
     def logout(self) -> None:
         client, self._client = self._client, None
+        self._idled = None
         if client is not None:
             quietly_logout(client)
 
@@ -288,19 +291,34 @@ class ImapSession:
     ) -> bool:
         """IDLE in the selected folder until the server reports a change,
         ``timeout`` passes or ``stopped`` says so. Looks at ``stopped`` every
-        ``step`` seconds, which costs no traffic. True on a change."""
+        ``step`` seconds, which costs no traffic. True on a change, also on
+        one since the IDLE before this one, or told as this one ends."""
         with translated():
             client = self.client()
+            if self._idled is client and _told(client.noop()[1]):
+                # What waited for the next command: the library takes a
+                # line before the answer to IDLE for a failure.
+                return True
             client.idle()
+            self._idled = client
+            late: list[Any] = []
             try:
-                return _idle_until(client, clock() + timeout, stopped, step, clock)
+                changed = _idle_until(client, clock() + timeout, stopped, step, clock)
             finally:
-                if self._client is not None:
-                    try:
-                        client.idle_done()
-                    except (imaplib.IMAP4.error, OSError):
-                        # The connection is spoiled. Start afresh next time.
-                        self.logout()
+                late = self._idle_done(client)
+            return changed or _changed(late)
+
+    def _idle_done(self, client: Any) -> list[Any]:
+        """End the IDLE. What the server told since it was asked last."""
+        if self._client is None:
+            return []
+        try:
+            found: list[Any] = client.idle_done()[1]
+        except (imaplib.IMAP4.error, OSError):
+            # The connection is spoiled. Start afresh next time.
+            self.logout()
+            return []
+        return found
 
 
 def _idle_until(
@@ -323,11 +341,20 @@ def _idle_until(
         early = early + 1 if not responses and clock() - began < AT_ONCE else 0
         if early == GONE_AFTER:
             raise ProviderUnavailableError("the mail server ended the connection")
-        if any(r and r[0] == b"BYE" for r in responses):
-            raise ProviderUnavailableError("the mail server ended the connection")
-        if any(_CHANGES.intersection(r[:2]) for r in responses):
+        if _told(responses):
             return True
     return False
+
+
+def _told(responses: list[Any]) -> bool:
+    """Whether the server reports a change. A BYE ends the connection."""
+    if any(r and r[0] == b"BYE" for r in responses):
+        raise ProviderUnavailableError("the mail server ended the connection")
+    return _changed(responses)
+
+
+def _changed(responses: list[Any]) -> bool:
+    return any(_CHANGES.intersection(r[:2]) for r in responses)
 
 
 def _send_id(client: Any, name: str, version: str) -> None:

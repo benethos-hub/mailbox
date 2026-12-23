@@ -1007,6 +1007,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail that arrives on an IMAP account while
+  the service still handles the one before it is noticed at once. On a
+  server that tells it before it answers the next wait, the wait failed
+  and the mail was seen by the interval.
 - `benethos-mailbox-service`: a folder of a Gmail account whose rename
   failed half way keeps its name until all folders inside have moved, and
   the same change again finishes it. The rest stayed under the old name
