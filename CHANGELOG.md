@@ -1799,6 +1799,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   subject can hold breaks, and what followed one stood in the request to
   the model like a line of its own. No version of a prompt changes: a
   mail without such a break is asked about as before.
+- `benethos-mailbox-service`: a subject, a name or a file name that the
+  sender folded over two lines reads as one line. On IMAP and POP3
+  accounts, and in a single message of a Gmail account, the subject held
+  the line break. A name folded with a tab and text after an encoded word
+  lost the space between two words. A line break the sender encoded stays
+  in the value.
 
 ## [0.19.0] - 2026-12-20
 

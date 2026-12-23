@@ -236,13 +236,14 @@ def test_no_sole_sender(sender: bytes) -> None:
     assert ParsedMessage(raw).sole_sender is None
 
 
-def test_a_from_read_two_ways_has_no_sole_sender() -> None:
+@pytest.mark.parametrize("fold", [b"\r\n ", b"\r\n\t"])
+def test_a_from_read_two_ways_has_no_sole_sender(fold: bytes) -> None:
     """A folded From after an open quote: the shown sender is one address,
     the raw header another. The check judges neither."""
     raw = (
         b"Authentication-Results: mx.example.org; dmarc=pass"
         b" header.from=evil.example\r\n"
-        b'From: "a@bank.example""\r\n <b@evil.example>\r\n'
+        b'From: "a@bank.example""' + fold + b"<b@evil.example>\r\n"
         b"Subject: x\r\n\r\nbody\r\n"
     )
     parsed = ParsedMessage(raw)

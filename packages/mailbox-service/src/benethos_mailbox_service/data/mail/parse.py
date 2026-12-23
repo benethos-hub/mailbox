@@ -34,7 +34,7 @@ from ...common.media import media_type
 from ...errors import BadRequestError
 from ..models import Address
 from . import fields, parts
-from .decode import decoded, header_text, writable
+from .decode import decoded, header_text, unfolded, writable
 from .fields import (
     ThreadHeaders,
     thread_headers,
@@ -316,7 +316,7 @@ def _file_name(part: MimePart) -> str | None:
     try:
         if part.get_filename() is None:
             return None
-        return writable(MailAttachment(part).filename)
+        return writable(unfolded(MailAttachment(part).filename))
     except parts.UNREADABLE:
         # A charset that names no text, or a word that cannot be decoded:
         # the name as it is written.
@@ -412,7 +412,7 @@ def _raw_values(message: MimePart, name: str) -> list[str]:
 def _named(values: Iterable[str | Header]) -> list[tuple[str, str]]:
     """Address and name of each the values of an address header name. A
     word without an ``@`` is the name of one without an address."""
-    lines = [v if isinstance(v, str) else header_text(v) for v in values]
+    lines = [unfolded(v) if isinstance(v, str) else header_text(v) for v in values]
     found = []
     for line in lines:
         printable = "".join(c for c in line if c.isprintable())

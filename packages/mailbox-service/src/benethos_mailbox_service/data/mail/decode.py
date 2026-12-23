@@ -15,6 +15,8 @@ from email.header import Header, decode_header
 # A run of encoded words (RFC 2047), in ASCII, between text that is none.
 _WORD = r"=\?[!->@-~]+\?[bBqQ]\?[ ->@-~]*\?="
 _WORDS = re.compile(rf"{_WORD}(?:\s+{_WORD})*")
+# Where a sender broke a long header over two lines (RFC 5322, 2.2.3).
+_FOLD = re.compile(r"(?:\r\n|\r|\n)[ \t]")
 # Half of a surrogate pair on its own.
 _HALF = re.compile(r"[\ud800-\udfff]")
 # Those among them that stand for a raw byte of a header (PEP 383).
@@ -47,14 +49,22 @@ def decoded(value: bytes | str, charset: str | None) -> str:
         return value.decode("utf-8", "replace")
 
 
+def unfolded(raw: str) -> str:
+    """A header as one line: each fold, a break and the space or tab after
+    it, is a space. Before its words are decoded: a break inside an encoded
+    word is the sender's own and stays."""
+    return _FOLD.sub(" ", raw)
+
+
 def header_text(raw: str | Header) -> str:
-    """The text of a header, its encoded words decoded. As it is written
-    where one of them cannot be read: a person then sees what came. Beside
-    text beyond ASCII that is written raw, the encoded words are decoded
-    on their own: the library hands that text back in another form."""
+    """The text of a header, unfolded, its encoded words decoded. As it is
+    written where one of them cannot be read: a person then sees what came.
+    Beside text beyond ASCII that is written raw, the encoded words are
+    decoded on their own: the library hands that text back in another form."""
     if isinstance(raw, Header):
         # Text beyond ASCII written raw, whole and with nothing decoded.
         raw = "".join(decoded(word, charset) for word, charset in decode_header(raw))
+    raw = unfolded(raw).lstrip(" ")
     if not raw.isascii():
         return _WORDS.sub(lambda words: header_text(words[0]), writable(raw))
     try:

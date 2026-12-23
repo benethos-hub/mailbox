@@ -152,6 +152,41 @@ def test_raw_text_beside_an_encoded_word_is_read(raw: str, read: str) -> None:
     assert found.sender is not None and found.sender.name == read
 
 
+@pytest.mark.parametrize("break_", ["\r\n ", "\r\n\t", "\n "])
+@pytest.mark.parametrize(
+    ("raw", "read"),
+    [
+        ("A long line{}goes on", "A long line goes on"),
+        ("Grüße{}an alle", "Grüße an alle"),
+        ("=?utf-8?q?Gr=C3=BC=C3=9Fe?={}an alle", "Grüße an alle"),
+        ("an{}=?utf-8?q?=C3=BC?={}=?utf-8?q?b?=", "an üb"),
+        ("{}after the name", "after the name"),
+    ],
+)
+def test_a_folded_header_reads_as_one_line(raw: str, read: str, break_: str) -> None:
+    """RFC 5322, 2.2.3: the subject, a name and the name of a file."""
+    folded = raw.replace("{}", break_)
+    assert header_text(folded) == read
+    head = f"Subject: {folded}\r\nFrom: {folded} <a@example.org>\r\n"
+    found = _read(f"{head}To: {folded} <b@example.org>\r\n\r\n".encode())
+    assert found.subject == read
+    assert found.sender is not None and found.sender.name == read
+    assert [a.name for a in found.to] == [read]
+
+
+def test_a_folded_file_name_reads_as_one_line() -> None:
+    raw = (
+        b"Subject: x\r\nMIME-Version: 1.0\r\nContent-Type: application/pdf\r\n"
+        b'Content-Disposition: attachment; filename="a long\r\n name.pdf"\r\n\r\nx\r\n'
+    )
+    assert [a.filename for a in _read(raw).attachments] == ["a long name.pdf"]
+
+
+def test_a_break_a_sender_encoded_stays_in_the_subject() -> None:
+    assert header_text("=?utf-8?q?One=0A_two?=") == "One\n two"
+    assert _read(b"Subject: =?utf-8?q?One=0A_two?=\r\n\r\n").subject == "One\n two"
+
+
 def test_what_reads_well_stays_as_it_is() -> None:
     assert writable("Grüße \U0001f600") == "Grüße \U0001f600"
     assert writable("a\udcc3\udca4b\ud83d") == "aäb\ufffd"
