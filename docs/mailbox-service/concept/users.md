@@ -107,10 +107,10 @@ with the role
   | `accounts.connect` | `discover_account`, `start_device_oauth`, `poll_device_oauth`, `create_account`. Of the service |
   | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook`. Of the service |
   | `metrics` | `get_metrics`, the figures of the service for a monitor (6.1), of every account. Of the service |
-  | `settings.manage` | `get_settings`, the settings the service runs with and where each comes from (7.10), never a secret. `change_settings`, a setting of connected apps changed on the page, with no route of the API. Of the service |
+  | `settings.manage` | `get_settings`, the settings the service runs with and where each comes from (7.10), never a secret. `change_settings`, the settings changed on the page, the apps of the providers and the import among them, with no route of the API. Of the service |
   | `attach.own` | `set_own_attach_urls`, the caller's own addresses the MCP server may fetch a file to attach from, changed on a page of the UI after the password once more, and a code or a passkey with a second factor, with no route of the API. Of the service |
-  | `users.read` | `list_users`, `get_user`, `list_tokens`, `get_second_factor`, `list_roles`, `get_role`. Of the service |
-  | `users.manage` | those of `users.read`, and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role`. Of the service |
+  | `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role`. Of the service |
+  | `users.manage` | those of `users.read`, and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `end_connection`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role`. Of the service |
   | `admin` | everything, and `show_recovery_key` (the recovery key in the UI) and `read_service_log` (the log page), [UI.md](../UI.md) 6.5, which nothing else gives. Of the service |
 
   Permanent deletion and sending are their own groups on purpose: they are
@@ -123,6 +123,12 @@ with the role
   gets `accounts.manage` on it.
 - **Effective rights** of a user are the union of its direct grants and the
   grants of its roles. Default deny.
+- **A role as a template** (2026-12-21). A grant of a role may name no
+  account and gives nothing then. A role with grants, none of which
+  names an account, and without a right of the service is a template:
+  nobody holds it, giving it answers `409`, and a role in use does not
+  become one. The UI loads a role into the rights of a user as a copy,
+  its accounts left empty ([PERMISSIONS.md](../PERMISSIONS.md) 8.7).
 - **Check per request.** Credential → user → the route's `operationId` and
   the `account_id` from the path against the effective rights. Operations
   that carry an action in the body (`batch_messages`) are checked per action:
@@ -322,6 +328,8 @@ included for a grant on every account. `user`, `outcome`, `recipient`
 | GET / PATCH / DELETE | `/v1/users/{user_id}` | GET `users.read`, the others `users.manage`. Name, description, roles, service, grants, disabled, `ui_sign_in`. Each answer also says how the user signs in to the UI: `has_password`, `must_change`, `last_sign_in_at`, `second_factor` |
 | GET / POST | `/v1/users/{user_id}/tokens` | GET `users.read`, POST `users.manage`, both only for a user the caller covers. POST returns the token once |
 | DELETE | `/v1/users/{user_id}/tokens/{token_id}` | `users.manage`. Revoke |
+| GET | `/v1/users/{user_id}/connections` | `users.read`, or the user itself. The apps connected to the user ([7.9](connect.md)). The right is asked first, then `404` without an authorization server |
+| DELETE | `/v1/users/{user_id}/connections/{app_id}` | `users.manage`, or the user itself. End one |
 | POST | `/v1/users/{user_id}/password` | `users.manage`. A password to change at the next sign-in, or a one-time password answered once |
 | GET / DELETE | `/v1/users/{user_id}/second-factor` | GET `users.read`: the devices of the user's second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)), never a secret. DELETE `users.manage`: every device, never the caller's own |
 | DELETE | `/v1/users/{user_id}/second-factor/totp/{device_id}` | `users.manage`. One TOTP device, never the caller's own |

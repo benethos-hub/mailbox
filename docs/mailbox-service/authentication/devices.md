@@ -5,7 +5,7 @@ Part of [AUTHENTICATION.md](../AUTHENTICATION.md): sections 5 and 6.
 ## 5. Devices: adding, renaming, removing
 
 Everything is on the person's own page **Second factor**, reached from
-the sidebar beside **Password** and from the person's user page. Its
+the account menu and from the person's user page. Its
 card **Authenticator app (TOTP)** lists the devices with their name,
 when each was added and when it last signed in.
 

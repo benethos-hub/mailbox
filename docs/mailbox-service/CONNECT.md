@@ -39,7 +39,7 @@ The folder
 [containers/production/mailbox-service-with-mcp-connector/](../../containers/production/mailbox-service-with-mcp-connector/README.md)
 runs all of it with the published images: the service on PostgreSQL,
 Caddy for HTTPS, Hydra with a database of its own, and one MCP server
-instance in the way `oauth` at `/mcp/connector`. Hydra's admin API,
+instance, the program `oauth`, at `/mcp/connector`. Hydra's admin API,
 which asks for no credential, runs in a container of its own that the
 service alone reaches. An instance is one
 running MCP server under a path of its own. Its README has every
@@ -78,7 +78,8 @@ connects it.
 
 The assistant then gets the tools the rights of that user give, as an
 API token of the same user would. It cannot make an API token, set a
-password or remove a second factor, also where the user may.
+password or remove a second factor, make or change a webhook, or read
+or change the settings of the service, also where the user may.
 
 ## See and end a connection
 
@@ -316,6 +317,6 @@ the page Settings and `settings set` change them
 section 7.10). An installation made before keeps reading them from the
 configuration until `settings import`. The address of the folder's
 MCP server always applies, as `compose.yaml` names it, and follows the
-domain. A further MCP server in the way `oauth` is added on the page. An
+domain. A further MCP server, the program `oauth` again, is added on the page. An
 authorization server of your own keeps the previous refresh token
 valid for a grace time, as Hydra here does for 30 seconds.

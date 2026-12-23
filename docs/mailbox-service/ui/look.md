@@ -98,7 +98,7 @@ Part of [UI.md](../UI.md): section 7.
   package of a pinned version, checked by its SHA-256. A new icon is a
   line there. The macro `icon(name)` draws one in the colour of the
   text around it. The primary action of a page (Create, Save, Send,
-  Connect, Write, Mail) and the red button of the Danger card keep
+  Connect, New message, Mail) and the red button of the Danger card keep
   their word, with an icon beside it. Everything repeated per row is
   an icon alone, its word the tooltip (`title`) and, with the record's
   name, what a screen reader hears (`aria-label`). A touch screen

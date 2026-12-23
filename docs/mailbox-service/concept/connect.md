@@ -142,10 +142,11 @@ could make the connection now: the user exists, is not disabled, may
 sign in to the UI, has a password and, unless
 `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off, a second factor. Then
 the app acts with every right of its user, as an API token does, but
-for two things. It makes no way to sign in and removes none: an API
+for three things. It makes no way to sign in and removes none: an API
 token, a password, the second factor and its devices, and switching the
 UI sign-in off, answer `403` through a connection, for every user, its
-own included. And it makes no webhook and changes none
+own included. It makes no webhook and changes none. And it neither
+reads nor changes the settings of the service
 ([PERMISSIONS.md](../PERMISSIONS.md)).
 
 - A token not taken answers as a wrong API token does, `401`, and
@@ -252,6 +253,13 @@ setting:
 - with a resource that is no HTTPS address or a redirect host that is
   no host,
 - on SQLite or in memory: connected apps run on a database server only.
+
+Four of the seven change while the service runs, once the database
+is the source of the settings (7.10): the resources, the redirect
+hosts, the loopback and the second factor. The resources the
+configuration names always apply, and those stored are added. The
+server, its admin address and the plain HTTP to it are read at the
+start alone.
 
 The default redirect hosts are those the two assistants publish for a
 sign-in going back, as read on 2026-12-18: the hosted Claude apps use

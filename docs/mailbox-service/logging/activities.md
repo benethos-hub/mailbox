@@ -237,6 +237,11 @@ Its own process, its own log on stderr, its own rules, the same spirit:
     nothing at start and names no tools. Over HTTP it starts on an
     open address such as `0.0.0.0` with a list of hosts alone, and no
     warning comes.
+  - `INFO` at start that files to attach are fetched below the
+    addresses the service allows each caller, with how many at once
+    and for one caller, and that no path is read. A `WARNING` for a
+    caller with how many of its addresses were left out because they
+    break a rule the server compares a URL by, never which.
   - A line about one caller names its user, and with `oauth` its
     app, as "for user U" or "for user U through app A", never its
     token or a digest of it.

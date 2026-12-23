@@ -181,8 +181,7 @@ their lines. `tests/test_assembly.py` checks that nothing below reaches
 modules of both keep their lines: in
 `assembly/` `web`, `lifecycle`, `domain`, then `auth`, `storage`,
 `secrets` and `providers`, then `base` and `services`. In `cli/` each
-command reaches `common`,
-never another command. The client and the MCP server have an
+command reaches `common`, never another command. The client and the MCP server have an
 architecture test of their own (section 3).
 An import or a line that breaks a rule fails the suite.
 
@@ -203,11 +202,11 @@ An import or a line that breaks a rule fails the suite.
 | a wire protocol | a module in `data/protocols/`, one library, in our types. The adapters compose it |
 | an autodiscovery source | a module in `data/discovery/`, behind `DiscoverySource`, put in order in `sources.py` |
 | a command of the CLI | a module in `cli/` with `add` and `run`, its line in `COMMANDS`. It builds the service through `assembly/` |
-| a tool of the MCP server | `tools/<kind>.py` of the MCP package with its line in `TOOLS` there, its request in the client package, its answer a `TypedDict` in `answers.py`, filled by `render.py` (section 3), then `docs/mailbox-mcp/mcp-tools-token.json` is regenerated and the bundle's manifest names it |
+| a tool of the MCP server | `tools/<kind>.py` of the MCP package with its line in `TOOLS` there, its request in the client package, its answer a `TypedDict` in `rendering/answers.py`, filled by the modules of `rendering/` (section 3), then the three records `docs/mailbox-mcp/mcp-tools-<program>.json` are regenerated and the bundle's manifest names it |
 | a request of the Python client | the module of its resource in `endpoints/` of the client package, and one line on each client (section 3) |
 | a library | one wrapper module, in the layer that needs it, and nowhere else. The wrapper maps into our types and our errors |
 | an error | `errors.py`, a subclass of `MailboxServiceError`. `web/errors.py` gives it a status |
-| a setting | `config.py`, as `MAILBOX_SERVICE_<NAME>`, with its default and its line in `.env.example` |
+| a setting | `config.py`, as `MAILBOX_SERVICE_<NAME>`, with its default, its line in `.env.example`, its row in the README's table, and its entry in a group of `domain/settings/register.py`, or its name in `AT_START` there when it is read at the start alone |
 | a helper that knows no layer | `common/`, if it is on the standard library, anyio, idna and `mailbox-common`, does no I/O and holds no state beyond what a caller holds. Else it is not a helper: it belongs to one layer |
 | a helper the MCP server or the agents need as well | `mailbox-common`, in the group of its concern (section 3) |
 | a helper one layer needs | that layer, beside its caller |

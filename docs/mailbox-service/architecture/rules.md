@@ -237,7 +237,7 @@ fix that first, and say so.
   Example: `benethos_mailbox_common.paths.folders`: `system_folders(app)`
   returns `SystemFolders(config, data)`, not a tuple.
   The answers of the MCP server's tools are named too, as `TypedDict`s
-  in `answers.py`: the MCP library makes each tool's output schema from
+  in `rendering/answers.py`: the MCP library makes each tool's output schema from
   them, and a key without a value stays out of the answer rather than
   going as null.
   `tests/test_boundaries.py` at the root of the repository checks it for
