@@ -84,7 +84,12 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
+        # One version, the one of the images. Not as required-version in
+        # pyproject.toml: Dependabot brings a uv of its own and stops at
+        # one that differs (2026-12-24).
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
 
       - name: Build the five wheels
         run: uv build --all-packages --wheel
@@ -135,6 +140,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
 
       - name: Install the three browsers and what they need of the system
         run: uv run --frozen --group browser playwright install --with-deps chromium firefox webkit
@@ -163,6 +170,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
 
       - name: The test database
         run: sh containers/test-database/setup.sh

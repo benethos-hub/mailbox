@@ -1,7 +1,8 @@
 """The patch windows of the three programs: every runtime dependency of
 the service, the MCP server and the agents is ``~=x.y.z`` at the version
 tested last, a patch arrives by itself and a minor with a release. The
-libraries keep their floors, and the build backend is one version."""
+libraries keep their floors, and the build backend and uv are one version
+each."""
 
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from .publish_helpers import (
     needs_of,
     project_of,
 )
+from .repository_helpers import workflow_files
 
 PROGRAMS = [SERVICE, MCP, AGENTS]
 WINDOW = r"[A-Za-z0-9_.-]+(\[[^\]]*\])?~=\d+\.\d+\.\d+"
@@ -201,6 +203,30 @@ def test_every_package_builds_with_one_exact_backend() -> None:
     (backend,) = needs["live"]
     assert re.fullmatch(r"hatchling==\d+\.\d+\.\d+", backend)
     assert all(need == [backend] for need in needs.values()), needs
+
+
+def test_the_workflows_and_the_images_take_one_uv() -> None:
+    """Without a version setup-uv takes the newest of the day, which then
+    makes the lock of the Claude Desktop bundle in a release. Dependabot
+    raises the image of the Dockerfiles, not the input of the action, so
+    this fails until the workflows follow."""
+    images = {
+        path.parent.name: re.findall(
+            r"^FROM ghcr\.io/astral-sh/uv:([\d.]+)@", path.read_text("utf-8"), re.M
+        )
+        for path in (ROOT / "containers" / "images").glob("*/Dockerfile")
+    }
+    [version] = {found for versions in images.values() for found in versions}
+    assert all(images.values()), images
+    steps = [
+        step
+        for path in workflow_files()
+        for step in path.read_text("utf-8").split("uses: astral-sh/setup-uv@")[1:]
+    ]
+    assert len(steps) >= 4
+    for step in steps:
+        given = re.match(r'.*\n\s+with:\n\s+version: "([\d.]+)"\n', step)
+        assert given and given[1] == version, step[:120]
 
 
 # The READMEs that say the windows hold, and the programs whose
