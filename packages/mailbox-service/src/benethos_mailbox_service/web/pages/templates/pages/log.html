@@ -2,7 +2,7 @@
 {% from "components/ui.html" import empty, filter_bar, pager %}
 {% block title %}Log · {{ APP_NAME }}{% endblock %}
 {% block heading %}Log{% endblock %}
-{% block subheading %}<div class="sub">The newest lines of this service since its start, secrets masked</div>{% endblock %}
+{% block subheading %}<div class="sub">The newest lines of requests and the newest others since the start of this service, secrets masked</div>{% endblock %}
 {% block content %}
 <section class="card">
   <div class="body">{{ filter_bar(bar) }}</div>

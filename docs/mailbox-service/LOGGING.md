@@ -35,7 +35,8 @@ section numbers.
 
 The log tells an operator what the service did and what went wrong, in
 the order it happened, for this process. It is read at a terminal, in a
-container log or the journal, and on the log page. It is not the audit:
+container log or the journal, and on the log page, which has the last
+1,000 lines of requests and the last 1,000 others. It is not the audit:
 the audit answers "who changed what, when", per record, in the database,
 for as long as the deployment keeps it. The log may be dropped by the
 host, the audit may not.
