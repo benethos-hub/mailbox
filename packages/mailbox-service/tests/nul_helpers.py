@@ -39,7 +39,7 @@ from benethos_mailbox_service.errors import NotFoundError, StorageError
 from benethos_mailbox_service.web.pages.session import COOKIE, CSRF_FIELD
 from benethos_mailbox_service.web.state import app_sessions
 
-from .body_helpers import Schemas, names, put, texts
+from .body_helpers import Schemas, names, put, texts, texts_said
 from .conftest import (
     ADMIN,
     CHEAP,
@@ -266,6 +266,11 @@ def _walk_operation(
     for place in texts(whole):
         where = ".".join(str(step) for step in place)
         ask(f"body {where}", url_of(path, ids), json=put(NUL, body, whole, place))
+    # Past the checks of a shape too, such as that of a URL.
+    for place, said in texts_said(body):
+        where = ".".join(str(step) for step in place)
+        shaped = put(f"{said}{NUL}", body, whole, place)
+        ask(f"body {where}, in its shape", url_of(path, ids), json=shaped)
     for *place, _ in names(whole):
         where = ".".join(str(step) for step in place)
         sent = put({NUL: "x"}, body, whole, tuple(place))
@@ -450,6 +455,9 @@ def _walk_route(
         for name in sorted(left):
             data = {**_fields_of(path, forms, ids), name: [NUL]}
             ask(f"field {name}", url_of(path, ids), data=data)
+            if any(said := fields.get(name, [])):
+                data = {**data, name: [f"{said[0]}{NUL}"]}
+                ask(f"field {name}, in its shape", url_of(path, ids), data=data)
         done |= left
 
 

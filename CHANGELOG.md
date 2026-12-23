@@ -875,6 +875,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: the URL of a webhook with a NUL, a line
+  break or a character nobody sees is refused with `400`. SQLite stored
+  it, and the move to PostgreSQL stopped at it.
 - `benethos-mailbox-service`: the name of a download with a slash is
   escaped in `Content-Disposition`, as RFC 5987 asks.
 - `benethos-mailbox-service`: the log page keeps the last 1,000 lines

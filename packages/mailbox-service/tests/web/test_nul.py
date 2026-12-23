@@ -162,6 +162,27 @@ def test_a_refused_connect_with_a_nul_is_in_the_audit(
     refused_connect_is_audited(world, caplog)
 
 
+@pytest.mark.parametrize("character", ["\x00", "\n", "\u200b"])
+def test_a_character_nobody_sees_is_refused_in_the_url_of_a_webhook(
+    world: World, character: str
+) -> None:
+    """In the shape of a URL as well: a store would hold it, and a move to
+    PostgreSQL stop at it."""
+    client = TestClient(world.app, headers=world.bearer, raise_server_exceptions=False)
+    held = "https://hooks.example.org/mail"
+    hook = client.post("/v1/webhooks", json={"url": held}).json()
+    path = f"/v1/webhooks/{hook['id']}"
+    for url in (
+        f"https://hooks.example.org/a{character}b",
+        f"https://hooks.exa{character}mple.org/x",
+    ):
+        made = client.post("/v1/webhooks", json={"url": url})
+        changed = client.patch(path, json={"url": url})
+        assert (made.status_code, changed.status_code) == (400, 400), repr(url)
+        assert "the webhook url must not hold" in made.json()["error"]["message"]
+    assert client.get(path).json()["url"] == held
+
+
 async def test_a_webhook_for_an_account_with_a_nul_ends_no_round(world: World) -> None:
     await the_round_of_the_webhooks_goes_on(world)
 

@@ -71,6 +71,17 @@ def texts(body: Any, place: Place = ()) -> Iterator[Place]:
         yield place
 
 
+def texts_said(body: Any) -> list[tuple[Place, str]]:
+    """The places of ``texts`` in ``body``, each with its text."""
+    found = []
+    for place in texts(body):
+        said = body
+        for step in place:
+            said = said[step]
+        found.append((place, said))
+    return found
+
+
 def names(body: Any, place: Place = ()) -> Iterator[Place]:
     """The places of the names a caller chooses itself."""
     if isinstance(body, dict):

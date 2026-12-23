@@ -299,8 +299,12 @@ def _check_account_id(account_id: str) -> None:
 
 
 def _check_url(url: str) -> None:
-    """http or https with a host, and no credentials in it. A host in the
-    local network is allowed: webhooks are registered on purpose."""
+    """http or https with a host, no character nobody sees, and no
+    credentials in it. A host in the local network is allowed: webhooks
+    are registered on purpose."""
+    broken = breaks_line("the webhook url", url)
+    if broken is not None:
+        raise BadRequestError(broken, "url")
     try:
         parts = urlsplit(url)
         port = parts.port
