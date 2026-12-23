@@ -16,7 +16,7 @@ from benethos_mailbox_common.values import secret
 
 from ...common.chunks import batched
 from ...common.settable import Settable, value_now
-from ...data.providers import ThreadHeaders
+from ...data.mail import ThreadHeaders
 from ...data.storage import IndexEntry, MessageIndexRepository, ThreadChain
 from ...errors import MailboxServiceError
 from ..accounts import Adapters

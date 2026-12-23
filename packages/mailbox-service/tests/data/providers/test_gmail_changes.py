@@ -15,6 +15,7 @@ from pydantic import SecretStr, ValidationError
 
 from benethos_mailbox_service.assembly.providers import build_oauth
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import MessageUpdate, ProviderType
 from benethos_mailbox_service.data.protocols.http import ApiClient
 from benethos_mailbox_service.data.protocols.oauth import (
@@ -24,7 +25,6 @@ from benethos_mailbox_service.data.protocols.oauth import (
     new_pkce,
 )
 from benethos_mailbox_service.data.providers import (
-    ThreadHeaders,
     build_provider,
     sign_in,
 )

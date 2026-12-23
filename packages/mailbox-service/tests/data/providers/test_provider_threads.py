@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
+from benethos_mailbox_service.data.models import Capability
 from benethos_mailbox_service.data.providers import (
-    Capability,
     Threads,
 )
 from benethos_mailbox_service.data.providers.imap import mappers

@@ -13,7 +13,6 @@ from .changes import (
     AppTaken,
     Changing,
     Offered,
-    Proof,
     asks_proof,
 )
 from .live import LiveSettings
@@ -62,7 +61,6 @@ __all__ = [
     "Imported",
     "LiveSettings",
     "Offered",
-    "Proof",
     "Review",
     "SecretProbe",
     "SettingsView",

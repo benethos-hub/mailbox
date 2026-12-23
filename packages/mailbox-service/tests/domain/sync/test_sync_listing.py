@@ -10,8 +10,8 @@ from collections.abc import Awaitable, Callable
 import pytest
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import Abilities, MessageUpdate
-from benethos_mailbox_service.data.providers import ThreadHeaders
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.errors import NotFoundError, ProviderUnavailableError
 

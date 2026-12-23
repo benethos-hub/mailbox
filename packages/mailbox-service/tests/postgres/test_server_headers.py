@@ -9,8 +9,8 @@ import secrets
 import pytest
 from psycopg import sql
 
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import Account, ProviderType
-from benethos_mailbox_service.data.providers import ThreadHeaders
 from benethos_mailbox_service.data.storage import (
     IndexEntry,
     ThreadChain,

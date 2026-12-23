@@ -362,41 +362,68 @@ def test_the_check_reaches_every_package() -> None:
     assert "agents logbook/catalogue/worker.py PassDone" in names
 
 
-# What the rule below found when it came, left for a change of its own
-# (2026-10-29).
-PASSED_ON = {("service", "data/protocols/imap/__init__.py", "Server")}
+# What the rule below found when it came and when it came to look into the
+# modules, left for a change of its own (2026-10-29, 2026-12-23).
+PASSED_ON = {
+    ("service", "data/protocols/imap/__init__.py", "Server"),
+    ("agents", "contract/__init__.py", "KEYWORD_FORM"),
+}
+
+
+def _taken_there(init: Path, taken: ast.ImportFrom, name: str) -> bool:
+    """Whether the module of its own that ``init`` takes ``name`` from has
+    it from another package beside or above the one of ``init``. A name of
+    another distribution is a library's behind the module that wraps it."""
+    parts = (taken.module or "").split(".")
+    module = init.parent.joinpath(*parts).with_suffix(".py")
+    # How many levels up from there leave the package.
+    beyond = len(parts) + 1
+    if not module.is_file():
+        module, beyond = init.parent.joinpath(*parts, "__init__.py"), beyond + 1
+    if taken.level != 1 or not module.is_file():
+        return False
+    return any(
+        name in {alias.asname or alias.name for alias in node.names}
+        and node.level >= beyond
+        for node in _tree(module).body
+        if isinstance(node, ast.ImportFrom)
+    )
+
+
+def _passed_on(init: Path) -> Iterator[str]:
+    """The names of another package that ``init`` has in ``__all__``."""
+    body = _tree(init).body
+    names: set[str] = set()
+    for node in body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(target, "id", "") == "__all__" for target in node.targets
+        ):
+            names = set(ast.literal_eval(node.value))
+    for node in body:
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                name = alias.asname or alias.name
+                if name in names and (
+                    node.level > 1 or _taken_there(init, node, alias.name)
+                ):
+                    yield name
 
 
 def test_a_package_offers_no_name_of_another() -> None:
     """A name comes from where it is defined, or from its own package's
     ``__init__.py``, never through a third (ARCHITECTURE 6). An
     ``__init__.py`` that names in ``__all__`` what it imports from a
-    package above it passes that package's name on."""
-    violations = []
-    excused = set()
-    for package, root in SRC.items():
-        for init in sorted(root.rglob("__init__.py")):
-            tree = _tree(init)
-            names: set[str] = set()
-            for node in tree.body:
-                if isinstance(node, ast.Assign) and any(
-                    getattr(target, "id", "") == "__all__" for target in node.targets
-                ):
-                    names = set(ast.literal_eval(node.value))
-            where = init.relative_to(root).as_posix()
-            for node in tree.body:
-                if not (isinstance(node, ast.ImportFrom) and node.level > 1):
-                    continue
-                for alias in node.names:
-                    name = alias.asname or alias.name
-                    if name not in names:
-                        continue
-                    if (package, where, name) in PASSED_ON:
-                        excused.add((package, where, name))
-                    else:
-                        violations.append(f"{package}: {where} {name}")
+    package above it passes that package's name on, and so does one that
+    takes the name from a module of its own that imported it there."""
+    found = {
+        (package, init.relative_to(root).as_posix(), name)
+        for package, root in SRC.items()
+        for init in root.rglob("__init__.py")
+        for name in _passed_on(init)
+    }
+    violations = [f"{p}: {where} {name}" for p, where, name in found - PASSED_ON]
     assert not violations, "passes on a name of another package:\n  " + "\n  ".join(
-        violations
+        sorted(violations)
     )
-    stale = sorted(PASSED_ON - excused)
+    stale = sorted(PASSED_ON - found)
     assert not stale, f"remove from PASSED_ON: {stale}"
