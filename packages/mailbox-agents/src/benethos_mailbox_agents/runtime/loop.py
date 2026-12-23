@@ -205,7 +205,7 @@ class Worker:
         await sends.follow(self.agent, self.store, self._mailbox, self.metrics)
         now = self._now()
         if (reached := self.feed.settle()) is not None:
-            self.store.set_cursor(reached, now)
+            self.store.set_cursor(reached, now, self.feed.stands_for)
         self.store.set_progress(now)
         self._purge(now)
         self._forget_ended()

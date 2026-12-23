@@ -293,9 +293,12 @@ class FakeService:
         limit = int(request.url.params.get("limit", "200"))
         chunk = self.feed[start : start + limit]
         end = start + len(chunk)
+        # Without a word the service leaves out the changes of an account
+        # the user is not granted, and the state moves past them.
+        granted = [c for c in chunk if c.get("account_id") in self.folders]
         return escaped(
             200,
-            {"changes": chunk, "state": str(end), "more": end < len(self.feed)},
+            {"changes": granted, "state": str(end), "more": end < len(self.feed)},
         )
 
     def _list(self, request: httpx.Request, parts: list[str]) -> httpx.Response:

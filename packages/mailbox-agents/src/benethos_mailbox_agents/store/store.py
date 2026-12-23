@@ -11,8 +11,9 @@ mail. See docs/mailbox-agents/concept/state.md.
 
 from __future__ import annotations
 
+import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime
@@ -260,11 +261,25 @@ class Store(
             ).scalar()
         return found
 
-    def set_cursor(self, state: str, now: datetime) -> None:
+    def cursor_accounts(self) -> frozenset[str]:
+        """The accounts the cursor stands for, none where it names none."""
+        with self._conn() as conn:
+            found = conn.execute(
+                sa.select(cursor.c.accounts).where(cursor.c.id == 1)
+            ).scalar()
+        return frozenset(json.loads(found) if found else ())
+
+    def set_cursor(
+        self, state: str, now: datetime, accounts: Iterable[str] = ()
+    ) -> None:
+        """Store the place in the feed and the accounts it was read for."""
         with self._conn() as conn:
             conn.execute(
                 dialect.insert_or_update(cursor, ["id"], None, conn.dialect).values(
-                    id=1, state=state, updated=_text(now)
+                    id=1,
+                    state=state,
+                    updated=_text(now),
+                    accounts=json.dumps(sorted(accounts)),
                 )
             )
 

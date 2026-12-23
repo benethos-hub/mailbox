@@ -109,6 +109,9 @@ async def test_an_account_not_granted_now_loses_no_mail(two: Wired) -> None:
     run = worker(two)
     await run.run_pass()
     arrives(two, "b1", "b2")
+    two.service.instead = fails("/accounts/acc2/")
+    await run.run_pass()
+    two.clock.advance(hours=1)
     folders = two.service.folders.pop(OTHER)
 
     def hidden(request: httpx.Request) -> httpx.Response | None:

@@ -19,7 +19,15 @@ version: one of another version than the agents' ends the worker
    place until the last account caught up, so a restart in between runs
    the backfill of all once more and loses nothing. An account that cannot
    list a folder, such as POP3 the sent folder, has none to give and is
-   left out.
+   left out. An account not granted for the moment needs the same without
+   an expired feed (2026-12-23): the service leaves its changes out of the
+   feed without a word, and the state moves past them. So after each read
+   the accounts granted are asked, and one that is missing, of `ACCOUNTS`
+   or of those the cursor was read for, is owed its mail of
+   `BACKFILL_DAYS`, logged as `feed.account_left_out`. An account that is
+   gone for good holds the cursor in the state file until it is taken out
+   of `ACCOUNTS`, or, where that is not set, until a start finds the
+   cursor expired, as after a `410`.
 2. For each event the agent routes to `decide`, record the message as
    `pending`. Hand each one routed to `observe` to the agent at once, and
    record it as `pending` when `decide_again` says so: an agent that

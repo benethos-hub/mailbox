@@ -256,7 +256,7 @@ def test_a_file_of_schema_10_keeps_its_rows_and_counts_on(tmp_path: Path) -> Non
             )
 
     with Store.open(path) as store:
-        assert store.version == SCHEMA_VERSION == 11
+        assert store.version == SCHEMA_VERSION
         assert len(store.steps(REF)) == 3
         store.add_step(REF, StepResult(step="decision", result={"n": 4}, at=NOW), "a")
         assert [s.result for s in store.steps(REF)][-1] == {"n": 4}
@@ -307,3 +307,24 @@ def test_a_counting_key_that_may_count_again_is_one_of_today() -> None:
         "and its table says **dialect.COUNTED "
         f"({sorted(found ^ PLAIN_COUNTERS)})"
     )
+
+
+def test_a_file_of_schema_11_keeps_its_cursor(tmp_path: Path) -> None:
+    """Schema 12 adds the accounts the cursor stands for: the one written
+    before keeps its place and names none."""
+    path = tmp_path / "counting.db"
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with engine.connect() as conn:
+        REVISIONS.upgrade(conn, 11)
+    engine.dispose()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute(
+            "INSERT INTO cursor (id, state, updated) VALUES (1, 'token-7', ?)",
+            (NOW.isoformat(),),
+        )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION == 12
+        assert (store.cursor(), store.cursor_accounts()) == ("token-7", frozenset())
+        store.set_cursor("token-8", NOW, {"acc2", "acc1"})
+        assert store.cursor_accounts() == {"acc1", "acc2"}

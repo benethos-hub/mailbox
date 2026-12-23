@@ -38,6 +38,22 @@ class Expired(Activity):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AccountLeftOut(Activity):
+    """The service leaves an account the user is not granted now out of
+    the feed. Its mail of the last days is taken up once it is back."""
+
+    name: ClassVar[str] = "account_left_out"
+    level: ClassVar[int] = logging.WARNING
+
+    account_id: str
+
+    def says(self) -> str:
+        return (
+            f"found account {self.account_id} left out of the feed and owes it its mail"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Backfilled(Activity):
     name: ClassVar[str] = "backfilled"
 

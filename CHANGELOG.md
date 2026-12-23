@@ -1582,6 +1582,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   called `label` behind its first is refused at the start. The evidence of
   the one backed the other, so a keyword was set on a mail whose quote was
   not in it. Rename the dimension, a first one may keep the name.
+- `benethos-mailbox-agents`: mail that arrives in an account while it is
+  not granted to the agent's user is taken up once the grant is back, that
+  of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
+  read on past it without a word. The state file goes to schema 12.
 
 ## [0.19.0] - 2026-12-20
 
