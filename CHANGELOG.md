@@ -851,7 +851,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   mail, and in the UI the account of a sign-in, the role to load, the
   tokens to revoke and the messages ticked.
 - REST API: `POST /v1/accounts` and `PATCH /v1/accounts/{account_id}`
-  answer `400` to a credential whose name holds a NUL character.
+  answer `400` to a credential whose name holds a NUL character or has
+  more than 64 characters. PostgreSQL answered `500 storage_error` to a
+  name of some thousand.
 - On PostgreSQL a webhook that names an account with a NUL character no
   longer ends each round of the deliveries, which left the webhooks
   after it without a post.

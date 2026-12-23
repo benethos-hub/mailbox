@@ -38,7 +38,7 @@ from .checks import (
     AccountChecks,
     merge_settings,
     moved_to,
-    names_without_nul,
+    named_to_store,
     no_secrets_in,
     one_line_name,
     pending,
@@ -207,7 +207,7 @@ class AccountService:
         access.require("create_account")
         self.require_offered(provider)
         no_secrets_in(settings)
-        names_without_nul(credentials)
+        named_to_store(credentials)
         settings = {**settings_defaults(provider, email), **(settings or {})}
         secrets = dict(credentials or {})
         failed = self._activity.on_failure(
@@ -282,7 +282,7 @@ class AccountService:
         sent as they are stored change nothing and log in nowhere."""
         access.require("update_account", account_id)
         no_secrets_in(settings)
-        names_without_nul(credentials)
+        named_to_store(credentials)
         if rename is not None:
             one_line_name(rename.display_name)
         # Read, checked with a login and written: one change at a time, or the

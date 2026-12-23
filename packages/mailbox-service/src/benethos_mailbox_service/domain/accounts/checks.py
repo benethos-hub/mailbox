@@ -33,6 +33,8 @@ LONGEST_NAME = 200
 # Settings are returned to callers. A secret belongs in the credentials,
 # which never are.
 _SECRET_WORDS = ("password", "secret", "token", "credential", "apikey", "api_key")
+# The longest name of a credential.
+LONGEST_CREDENTIAL_NAME = 64
 
 
 class AccountChecks:
@@ -160,11 +162,18 @@ def no_secrets_in(settings: Mapping[str, object] | None) -> None:
             )
 
 
-def names_without_nul(credentials: Mapping[str, SecretStr] | None) -> None:
-    """The caller names a credential itself, and it is stored by that
-    name: PostgreSQL takes no NUL in a text."""
-    if any("\x00" in name for name in credentials or {}):
-        raise BadRequestError("the name of a credential holds a NUL character")
+def named_to_store(credentials: Mapping[str, SecretStr] | None) -> None:
+    """The caller names a credential itself, and the name is part of the
+    key it is stored by: PostgreSQL takes no NUL in a text, and no value
+    of thousands of bytes in a key."""
+    for name in credentials or {}:
+        if "\x00" in name:
+            raise BadRequestError("the name of a credential holds a NUL character")
+        if len(name) > LONGEST_CREDENTIAL_NAME:
+            raise BadRequestError(
+                "the name of a credential is longer than "
+                f"{LONGEST_CREDENTIAL_NAME} characters"
+            )
 
 
 def pending(secrets: Mapping[str, SecretStr], field: str) -> SecretStr:
