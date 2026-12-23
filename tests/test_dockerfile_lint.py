@@ -46,21 +46,60 @@ def test_the_patterns_match_every_dockerfile_of_the_repository() -> None:
         assert any(fnmatch(relative, pattern) for pattern in patterns), relative
 
 
+def _images(text: str) -> list[str]:
+    """The image of every FROM line that names none of the stages before
+    it. An option such as --platform stands before the image."""
+    images: list[str] = []
+    stages: set[str] = set()
+    for line in text.splitlines():
+        words = [word for word in line.split() if not word.startswith("--")]
+        if not words or words[0].upper() != "FROM":
+            continue
+        if words[1].lower() not in stages:
+            images.append(words[1])
+        if len(words) == 4 and words[2].upper() == "AS":
+            stages.add(words[3].lower())
+    return images
+
+
 def test_every_registry_a_from_line_pulls_from_is_trusted() -> None:
     """An image from elsewhere is a finding, so the list names what is used."""
     trusted = set(_input("trusted-registries").split())
     for path in _dockerfiles():
-        for line in path.read_text("utf-8").splitlines():
-            if not line.startswith("FROM "):
-                continue
-            # An option such as --platform stands before the image.
-            image = next(w for w in line.split()[1:] if not w.startswith("--"))
+        for image in _images(path.read_text("utf-8")):
             # A registry is the first path component, and only when there is
             # one and it looks like a host: python:3.15-slim is Docker Hub.
             first, slash, _ = image.partition("/")
             is_host = slash and ("." in first or ":" in first or first == "localhost")
             registry = first if is_host else "docker.io"
             assert registry in trusted, f"{path.name}: {image} comes from {registry}"
+
+
+def _unpinned(text: str) -> list[str]:
+    """The images of a Dockerfile without a tag or without a digest."""
+    pinned = re.compile(r"\S+:[^\s:@]+@sha256:[0-9a-f]{64}")
+    return [image for image in _images(text) if not pinned.fullmatch(image)]
+
+
+def test_every_base_image_is_a_tag_and_a_digest() -> None:
+    """With a tag alone, a release built again takes whatever the tag
+    points at by then. hadolint asks for the tag alone."""
+    for path in _dockerfiles():
+        text = path.read_text("utf-8")
+        assert _images(text), path
+        assert _unpinned(text) == [], path
+
+
+def test_the_check_of_the_digest_finds_a_bare_tag() -> None:
+    digest = "@sha256:" + "0" * 64
+    text = (
+        f"FROM --platform=linux/amd64 python:3.15-slim{digest} AS build\n"
+        "FROM build AS test\n"
+        "FROM python:3.15-slim\n"
+        f"FROM python{digest}\n"
+        "from python AS build2\n"
+    )
+    assert _unpinned(text) == ["python:3.15-slim", f"python{digest}", "python"]
 
 
 def test_no_dockerfile_loads_a_frontend_by_its_tag() -> None:
