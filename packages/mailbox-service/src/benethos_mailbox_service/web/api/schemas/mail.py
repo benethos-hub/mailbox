@@ -32,6 +32,10 @@ class DraftReplacement(DraftMessage):
         ),
     )
 
+    def draft(self) -> DraftMessage:
+        """The draft alone, without what is kept of the stored one."""
+        return narrowed(DraftMessage, self)
+
 
 class LinkRequest(BaseModel):
     """How long a link to an attachment is to hold."""

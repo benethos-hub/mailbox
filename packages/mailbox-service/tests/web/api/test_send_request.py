@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from benethos_mailbox_service.data.models import OutgoingMessage
-from benethos_mailbox_service.web.api.schemas import SendRequest
+from benethos_mailbox_service.data.models import DraftMessage, OutgoingMessage
+from benethos_mailbox_service.web.api.schemas import DraftReplacement, SendRequest
 
 FULL: dict[str, Any] = {
     "to": [{"email": "bob@example.com", "name": "Bob"}],
@@ -37,3 +37,11 @@ def test_the_message_of_a_request_is_the_message_alone(fields: dict[str, Any]) -
     assert message.model_dump_json() == plain.model_dump_json()
     for ours, sent in zip(message.attachments, request.attachments, strict=True):
         assert ours.data is sent.data
+
+
+def test_the_draft_of_a_replacement_is_the_draft_alone() -> None:
+    request = DraftReplacement.model_validate({**FULL, "keep_attachments": ["att_0"]})
+    draft = request.draft()
+    assert type(draft) is DraftMessage
+    assert draft.model_dump() == DraftMessage.model_validate(FULL).model_dump()
+    assert draft.attachments[0].data is request.attachments[0].data

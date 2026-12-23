@@ -58,7 +58,7 @@ async def update_draft(
         caller,
         account_id,
         draft_id,
-        DraftMessage.model_validate(draft, from_attributes=True),
+        draft.draft(),
         keep_attachments=draft.keep_attachments,
     )
 
