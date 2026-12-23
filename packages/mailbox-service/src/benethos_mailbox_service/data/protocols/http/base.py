@@ -95,6 +95,8 @@ AFTER_SENDING = (
     httpx.ReadTimeout,
     httpx.ReadError,
     httpx.RemoteProtocolError,
+    # An answer came, in an encoding that does not decode.
+    httpx.DecodingError,
     httpx.InvalidURL,
 )
 # What a request raises when it fails. httpx reads the address of a
