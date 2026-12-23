@@ -98,8 +98,9 @@ service keeps them apart.
                                  AAD = "credential:{account_id}:{field}"
 ```
 
-The data key also encrypts the signing secrets of webhooks and the TOTP
-secrets, each bound to a label of its own.
+The data key also encrypts the signing secrets of webhooks, the TOTP
+secrets and the client secrets of the providers' apps the database
+holds (7.10), each bound to a label of its own.
 
 - **Cipher:** AES-256-GCM (`cryptography`, `AESGCM`) with a random 96-bit
   nonce per encryption. GCM rather than Fernet because GCM takes associated
@@ -172,7 +173,7 @@ secrets, each bound to a label of its own.
   as `***`, in the message and in a traceback alike. The same happens to
   an error text before it goes into an API answer, a page or an
   account's last sync error. Values shorter than 6 characters are not
-  masked, and the newest 256 are kept (`log/redact.py` of `mailbox-common`).
+  masked, and the newest 2048 are kept (`log/redact.py` of `mailbox-common`).
   Which events are logged, at which level and with which fields, and
   what never goes into a line: [LOGGING.md](../LOGGING.md).
 - **Deletion:** removing an account deletes its credential rows.
@@ -327,7 +328,12 @@ What applies in both modes:
    The `drafts` and `send` rights, and the grants that say to whom an
    account may send. A refusal names the folders and the addresses to
    the model, not to the log: they tell it where it may take a file
-   from, and nothing it could not attach anyway.
+   from, and nothing it could not attach anyway. Since 2026-12-21 the
+   two settings are those of the program `token` alone. The programs
+   `passthrough` and `oauth` read no folder, and take the addresses the
+   service names for the caller in `GET /v1/me`: its setting
+   `attach_urls` first, then the user's own list, which the right
+   `attach.own` guards (7.10).
 
 Recipient constraints and send limits therefore came with the MCP send
 tools.
@@ -337,7 +343,9 @@ tools.
 **Decided 2026-09-24: required.** The service holds no mail, the providers
 do. What it holds is everything needed to reach that mail: accounts, users,
 rights, token hashes, encrypted credentials, the wrapped data key, id
-mappings, sync state, the jobs of the outbox and the audit log. Losing it means reconnecting every
+mappings, sync state, the jobs of the outbox, the audit log, and the
+settings the database rules with their source and the encrypted
+secrets of the apps. Losing it means reconnecting every
 account and re-issuing every token.
 
 - **`benethos-mailbox-service backup <file>`** takes a consistent snapshot while
@@ -407,7 +415,9 @@ account and re-issuing every token.
   administrator of the server, as the README of the production setup
   describes. A backup of format 1 or 2 goes to PostgreSQL in two steps:
   `restore` with `MAILBOX_SERVICE_STORAGE=sqlite`, then
-  `storage move --to postgres`.
+  `storage move --to postgres`. So does an export written before schema
+  34 that holds a `Message-ID` PostgreSQL does not take: the step to
+  schema 34 mends such a header on SQLite alone.
 - **The logical export.** The records can also be written as lines of
   JSON in UTF-8, table by table in the order of their references: a
   head with the schema, per table its columns, its rows and their

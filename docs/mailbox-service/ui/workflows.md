@@ -166,8 +166,8 @@ drawn by the service, in this order: **Settings**, **Rights**,
 opens on Settings and another user's on Rights, and a form of Rights
 comes back to Rights (2026-12-22). **Rights** holds the facts, the effective rights
 and the card **Change rights and sign-in**, which no longer holds the name, titled **Change rights** on the person's own page, where it holds no sign-in (2026-12-22), **Access** with the sign-in (to the UI, the second
-factor, the last sign-in, and for the person's own page the links to
-Password and Second factor). In the effective rights, accounts with the
+factor, the last sign-in, and for the person's own page a link to the
+tab Settings, where the password changes, and one to Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
 account" when all accounts share it and it holds just what the grants
 on every account give, as an account added later would get
@@ -409,10 +409,11 @@ password once more, and for the second factor when the user has one,
 once for every change. The changes are saved together, with one
 message, and each is in the audit, which the link **Changes in the
 audit** opens. A wrong password keeps what was typed. An entry the
-settings file names is tagged and has no field.
+configuration names is tagged `from the configuration` and has no
+field.
 
 Two steps stay their own, each with its dialog. **Take from the
-settings file** takes the value the settings file names for one
+configuration** takes the value the configuration names for one
 setting. The card **Connecting accounts** changes the app of each
 provider: **Change the Microsoft app** and **Change the Google client**
 take the client id, the secret in a field that is never filled, empty

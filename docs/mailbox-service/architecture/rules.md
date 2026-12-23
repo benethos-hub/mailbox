@@ -237,7 +237,7 @@ fix that first, and say so.
   Example: `benethos_mailbox_common.paths.folders`: `system_folders(app)`
   returns `SystemFolders(config, data)`, not a tuple.
   The answers of the MCP server's tools are named too, as `TypedDict`s
-  in `answers.py`: the MCP library makes each tool's output schema from
+  in `rendering/answers.py`: the MCP library makes each tool's output schema from
   them, and a key without a value stays out of the answer rather than
   going as null.
   `tests/test_boundaries.py` at the root of the repository checks it for
@@ -266,13 +266,15 @@ fix that first, and say so.
 ## 11. State and time
 
 - A service holds its state in the instance. Module-level state is
-  avoided, with three exceptions: `redact`, process-wide by design, the
+  avoided, with four exceptions: `redact`, process-wide by design, the
   zone of the page being rendered, a context variable in
   `web/pages/templates.py` that `render` sets and resets around one
   render, since a macro a template imports sees no context of the
-  page, and the state of the settings a run holds, a context variable
+  page, the state of the settings a run holds, a context variable
   in `domain/settings/live.py` and the one in `domain/rounds.py` that
-  opens it for each round (section 8).
+  opens it for each round (section 8), and whether `Settings.held`
+  checks values that come from no source, a context variable in
+  `config.py`.
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in
@@ -410,7 +412,8 @@ fix that first, and say so.
 - A module holds one subject, at most 500 lines, a class at most 30
   methods. The same holds for the tests, the live checks in `live/` and
   the scripts in `scripts/`, `containers/` and `assets/`, but for
-  `assets/build.py`, which makes every image of the repository.
+  `assets/build.py`, which makes the brand's images and every diagram
+  but the agents' own.
   `test_architecture.py` of the client, the MCP server and
   `mailbox-common` checks both for its package and its tests,
   `test_code_rules.py` of the service for the

@@ -112,6 +112,10 @@ it is.
 - **An IMAP folder's id follows its name.** It changes when the folder
   is renamed, and so do the ids of its subfolders. The subfolders keep
   their subscription under their new names.
+- **A name with the separator of the hierarchy answers `400` on Gmail
+  and IMAP**: `/` on Gmail, the server's delimiter on IMAP. Microsoft
+  and JMAP take it. A folder below another is made with `parent_id`
+  everywhere.
 - **Folder counts are null on IMAP and POP3**, and on Gmail's All Mail.
   Microsoft, JMAP and other Gmail labels fill them. Left so: IMAP would
   need a `STATUS` per folder, POP3 has one folder.

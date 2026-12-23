@@ -85,7 +85,10 @@ Rules of the implementation (phase 2):
   answers `422` on every provider, before the provider is asked. On
   IMAP a name that differs from a folder's only by case answers `409`
   when the server refuses it, and a name the server refuses without a
-  code or with `[CANNOT]` answers `400`.
+  code or with `[CANNOT]` answers `400`. A name that holds the
+  provider's separator of the hierarchy, `/` on Gmail and the server's
+  delimiter on IMAP, answers `400` as well: a folder below another is
+  made with `parent_id`.
 
 ### 6.3 Messages
 
@@ -102,7 +105,7 @@ Rules of the implementation (phase 2):
 | POST | `{acc}/messages/{message_id}/attachments/{attachment_id}/links` | a link to the attachment for another service (`share_attachment`): its URL, when it ends, the type, size and file name |
 | GET | `/v1/links/{secret}` | the attachment a link hands out, once, without a token (`get_linked_attachment`) |
 | POST | `{acc}/messages/batch` | bulk `update` / `delete` for up to 100 ids, per-id result. A move is an `update` of `folder_ids` |
-| GET | `{acc}/threads` | the threads of a folder (`folder`, required), each where its newest message in the folder is |
+| GET | `{acc}/threads` | the threads of a folder (`folder`, required), each where its newest message in the folder is. `limit` 1 to 50, default 20. A page is a page of the folder's messages, so it may hold fewer threads, and a later page leaves out a thread an earlier one listed |
 | GET | `{acc}/threads/{thread_id}` | a thread with its message summaries in every folder, oldest first |
 
 **Decided 2026-12-06, the answer of an attachment:** `get_attachment`
@@ -163,8 +166,8 @@ over the inbox, the sent folder and the archive. The service builds IMAP
 threads itself, across all folders, from `Message-ID`, `In-Reply-To` and
 `References` in the id mapping (4.1).
 
-**Decided 2026-10-12, threads:** A thread lives in one account. Threads
-across accounts come later. For IMAP only the headers tie messages
+**Decided 2026-10-12, threads:** A thread lives in one account. For
+IMAP only the headers tie messages
 together, never the subject. When a late message ties two threads
 together, the younger one goes into the older one. Its id answers `404`
 from then on, and its messages show as updated in the change feed. POP3
@@ -203,7 +206,7 @@ service directly.
   the app of the connection instead, and holds while the connection
   does ([connect.md](connect.md)).
 - It holds `MAILBOX_SERVICE_LINK_SECONDS`, 120 by default, any value
-  from 1 second on, without a ceiling. `share_attachment` may ask for
+  from 1 second up to 31,536,000, one year. `share_attachment` may ask for
   fewer with `expires_in`, never for more: more answers `400`.
 - Every refusal of `GET /v1/links/{secret}` is the same `404`, for an
   address locked out after failed sign-ins too, so the slowing down

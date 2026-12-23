@@ -74,6 +74,8 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 - [First start](#first-start)
 - [Where things live](#where-things-live)
 - [Settings](#settings)
+  - [Where a setting changes](#where-a-setting-changes)
+  - [An installation made before the settings moved](#an-installation-made-before-the-settings-moved)
 - [Logs](#logs)
 - [Commands](#commands)
 - [Users, rights and tokens](#users-rights-and-tokens)
@@ -113,13 +115,14 @@ What the project is for: [the repository's README](https://github.com/benethos-h
   may write to and how many mails it may send a day.
 - **Traceable.** An audit records every send: by whom, with which
   token, to whom and when. A second one records every sign-in and
-  every change to users, tokens, roles, accounts and webhooks.
+  every change to users, tokens, roles, accounts, webhooks and
+  settings.
 - **Credentials encrypted.** AES-256-GCM under a master key kept
   outside the database. Mail goes straight from the provider to your
   server, never through a third party's cloud.
 - **A configuration UI.** In the browser under `/ui`: accounts, users,
   rights and tokens, reading and writing mail, the audits, webhooks,
-  the status of accounts and sync, and the service log. Its sign-in
+  the settings, the status of accounts and sync, and the service log. Its sign-in
   takes a second factor, an authenticator app or a passkey.
 - **Limits.** Rate limits per token, per session and per client
   address, towards each mail server, and a lockout after failed
@@ -252,7 +255,7 @@ benethos-mailbox-service paths
 
 | What | Where |
 |---|---|
-| settings | the environment, or `.env` in the settings folder (the environment wins) |
+| settings | the environment, or `.env` in the settings folder (the environment wins). Those that change while the service runs: the database, see [Where a setting changes](#where-a-setting-changes) |
 | the database | `mailbox.db` in the data folder, readable by its owner only, or a schema on a PostgreSQL server (`MAILBOX_SERVICE_STORAGE=postgres`) |
 | the master key | the OS credential store (keyring), or a file or variable (see `MAILBOX_SERVICE_KEY_PROVIDER`) |
 
@@ -353,6 +356,58 @@ Connected apps need `MAILBOX_SERVICE_STORAGE=postgres` and
 `MAILBOX_SERVICE_PUBLIC_URL`, and `serve` names what is missing. How to
 run them: [CONNECT.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md).
 
+### Where a setting changes
+
+A new installation reads the environment and the settings file at its
+first start and takes most settings into its database then. From there
+on such a setting changes while the service runs: on the page
+**Settings** of the UI, or on the host with `settings set NAME VALUE`,
+`settings unset NAME` and `settings app microsoft|google`. A running
+service takes a change within seconds. A line of the settings file
+changed later is not read for such a setting. The start then writes one
+warning to the log for each setting the file names with another value.
+
+These settings stay with the environment and the settings file, and
+change with a restart: `MAILBOX_SERVICE_HOST` and `_PORT`,
+`_PUBLIC_URL`, `_FORWARDED_ALLOW_IPS`, `_LOG_FORMAT`, `_DATA_DIR`,
+`_STORAGE`, those of the database server, `_KEY_PROVIDER`, `_KEY_FILE`,
+`_MASTER_KEY`, `_DISCOVERY_INTERNAL_HOSTS`, `_SYNC_WATCHERS`,
+`_METRICS`, `_PASSWORD_HASHES_AT_ONCE`, `_CONNECT_SERVER`,
+`_CONNECT_ADMIN_URL` and `_CONNECT_ALLOW_HTTP`. The entries of
+`MAILBOX_SERVICE_CONNECT_RESOURCES` in the settings file always apply,
+and the page adds to them.
+
+`settings list` and the page name for each setting its value, where it
+comes from and whether it changes while the service runs.
+
+### An installation made before the settings moved
+
+An installation that ran 0.19.0 or an earlier version keeps the
+environment and the settings file as the source of every setting, and
+the page Settings changes nothing, until its settings are imported
+once:
+
+1. `benethos-mailbox-service settings list` names the source in its
+   first line.
+2. `benethos-mailbox-service settings import` makes the database the
+   source, with the values the environment and the settings file name.
+   The button **Take into the database** of the page Settings does the
+   same. The service may run. Where the database already holds another
+   value for a setting, the command names the setting and changes
+   nothing. With `--overwrite` the value of the settings file wins.
+3. `settings list` shows each value and where it comes from.
+4. The lines of these settings may stay in the settings file. They are
+   no longer read. The command names each secret of a provider's app
+   that the settings file or the environment still holds: remove it
+   there, the database holds it encrypted. The settings that change
+   with a restart stay in the file.
+
+The way back is `settings use-file`. It makes the environment and the
+settings file the source again and prints the lines a settings file
+needs to keep the values. A running service goes back to the settings
+it read at its start, within seconds. The printed lines apply once they
+are in the settings file and the service is started again.
+
 ## Logs
 
 `serve` writes one log to stderr: the terminal, `docker compose logs`, or
@@ -445,7 +500,10 @@ in a file. `restore` takes it, and reads a backup of format 3 only into
 a schema that holds no table yet. It keeps no previous database: an
 administrator of the server sets the old schema aside first, as
 [the production setup](https://github.com/benethos-hub/mailbox/blob/main/containers/production/mailbox-service/README.md#set-a-schema-aside)
-describes.
+describes. A backup of format 3 written by 0.19.0 or an earlier version
+may hold a `Message-ID` PostgreSQL does not take, and `restore` then
+stops. It goes in two steps: `restore` with
+`MAILBOX_SERVICE_STORAGE=sqlite`, then `storage move --to postgres`.
 
 `storage move --to postgres` copies the records from the file
 `mailbox.db` in the data folder into the schema that
@@ -500,8 +558,11 @@ is allowed. The format of a post is in
 
 The image `ghcr.io/benethos-hub/benethos-mailbox-service` runs as an
 unprivileged user, and the commands below run it on a read-only root
-file system. It takes its settings
-from the environment only and sets `MAILBOX_SERVICE_HOST=0.0.0.0`,
+file system. It reads no settings file: its settings come from the
+environment, and those that change while the service runs from its
+database after the first start
+([Where a setting changes](#where-a-setting-changes)). It sets
+`MAILBOX_SERVICE_HOST=0.0.0.0`,
 `MAILBOX_SERVICE_DATA_DIR=/data`, `MAILBOX_SERVICE_KEY_PROVIDER=file` and
 `MAILBOX_SERVICE_KEY_FILE=/run/secrets/master_key`. The database lives in the
 volume at `/data`. The master key is a file mounted at

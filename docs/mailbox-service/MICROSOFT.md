@@ -69,7 +69,7 @@ account it connected has to sign in again.
 | 2. Register the app | Entra, App registrations | the client id |
 | 3. Permissions | the app, API permissions | Graph mail rights |
 | 4. A client secret | the app, Certificates & secrets | the secret value |
-| 5. Configure the service | `config/benethos-mailbox-service/.env` | the service signs in with your app |
+| 5. Configure the service | the page Settings, `settings app microsoft`, or the settings file | the service signs in with your app |
 | 6. Connect an account | the UI | a connected Microsoft account |
 
 Everything in steps 1 to 4 is free.

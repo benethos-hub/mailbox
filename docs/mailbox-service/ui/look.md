@@ -86,8 +86,9 @@ Part of [UI.md](../UI.md): section 7.
   connection fields in `components/connection.html`, the rows of the
   audit in `components/audit.html`, the fields of a webhook in
   `components/webhook.html`, the step of the second factor in
-  `components/factor.html`, a list edited in the page and saved once in
-  `components/lists.html`. The filter bar, the pager, the related
+  `components/factor.html`, the form a person changes their own
+  password with in `components/password.html`, a list edited in the
+  page and saved once in `components/lists.html`. The filter bar, the pager, the related
   list, the Danger card, the secret card and every icon are macros. A
   tag, a field and a plain button may be written in the page with the
   classes of `app.css`. `filter_bar` with its chips, `facts`, `related`
@@ -98,7 +99,7 @@ Part of [UI.md](../UI.md): section 7.
   package of a pinned version, checked by its SHA-256. A new icon is a
   line there. The macro `icon(name)` draws one in the colour of the
   text around it. The primary action of a page (Create, Save, Send,
-  Connect, Write, Mail) and the red button of the Danger card keep
+  Connect, New message, Mail) and the red button of the Danger card keep
   their word, with an icon beside it. Everything repeated per row is
   an icon alone, its word the tooltip (`title`) and, with the record's
   name, what a screen reader hears (`aria-label`). A touch screen
@@ -238,8 +239,9 @@ Part of [UI.md](../UI.md): section 7.
 - **Keys**: `/` puts the cursor in the page's search field, Escape
   closes the dialog.
 - **No inline style or script**: the content security policy stays.
-  htmx only where a page asks the service again by itself, the
-  sign-in with a code. Every other form is a plain post, and a
+  htmx only where a page asks the service again by itself: the
+  sign-in with a code, and the table of Accounts and the card Service
+  of the overview, which reload every 30 seconds. Every other form is a plain post, and a
   destructive one asks first through `data-confirm`. A redirect
   answered to htmx is `204` with `HX-Redirect`, which htmx follows as
   a whole page. `web/pages/templates.py` alone reads and writes the

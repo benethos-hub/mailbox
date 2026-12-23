@@ -23,7 +23,8 @@ domain/
     catalogue/       one module per area, the areas of section 7.2
       system.py        start, schema, the database, stop, loops,
                          recovery key, log read, keys, backups, the
-                         audit purged
+                         audit purged, the settings, grants read in
+                         part
       auth.py          signed in, failed sign-in, token refused, lockouts
       users.py         user created, token issued, role replaced, ...
       accounts.py      account connected, needs a new sign-in, OAuth
@@ -82,12 +83,15 @@ are part of the API. The code's names around them are `ChangeKind` and
   section 4): `auth`, `users`, `accounts`, `connect`, `discovery`,
   `mailbox`, `sync`, `changes`, `webhooks`, `system`. An activity belongs to the
   package whose code records it, so a reader finds the code of
-  `activity.mailbox.sent` in `domain/mailbox/`. One activity is recorded
-  elsewhere: `users.unknown_rights`, which `auth` records when it builds
-  a user's access. Two areas are more than
+  `activity.mailbox.sent` in `domain/mailbox/`. Three activities are
+  recorded elsewhere: `users.unknown_rights`, which `auth` records when
+  it builds a user's access, and `connect.ended` and
+  `connect.gone_with_user`, which `users` records when a connection or
+  its user goes. Two areas are more than
   a package of the domain: `system`
   also holds what the assembly and the commands record, the start, the
-  schema, the database, the stop, the keys and the backups, as well as
+  schema, the database, grants read in part, the stop, the keys and the
+  backups, what `domain/settings/` records of the settings, as well as
   `system.round_failed` of every background loop and what the recorder
   writes of the audit itself, `system.audit_purged` and
   `system.not_audited`. And `http` holds what the web layer refuses before the domain

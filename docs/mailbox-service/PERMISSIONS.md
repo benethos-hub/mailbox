@@ -79,7 +79,7 @@ The groups as `domain/rights/permissions.py` holds them:
 | `accounts.connect` | `discover_account`, `start_device_oauth`, `poll_device_oauth`, `create_account` | the service |
 | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook` | the service |
 | `metrics` | `get_metrics`: the figures of the service for a monitor ([CONCEPT 6.1](concept/api-mail.md#61-accounts)) | the service |
-| `settings.manage` | `get_settings`: the settings the service runs with and where each comes from, never a secret. `change_settings`: a setting of connected apps changed on the page Settings, with no route of the API ([CONCEPT 7.10](concept/settings.md#710-the-settings-that-apply)) | the service |
+| `settings.manage` | `get_settings`: the settings the service runs with and where each comes from, never a secret. `change_settings`: the settings changed on the page Settings, the apps of the providers and the import among them, with no route of the API ([CONCEPT 7.10](concept/settings.md#710-the-settings-that-apply)) | the service |
 | `attach.own` | `set_own_attach_urls`: the caller's own addresses the MCP server may fetch a file to attach from, read and changed on its page of the UI alone, after the password once more and a code or a passkey with a second factor, with no route of the API. Its holder decides where the machine that fetches reaches | the service |
 | `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` | the service |
 | `users.manage` | `users.read` and changes to users, their names and descriptions among them, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
@@ -216,7 +216,9 @@ from becoming a way up:
   (`create_webhook`, `update_webhook`, `renew_webhook_secret` answer
   `403`), since a webhook belongs to its user and would go on posting. So
   no way to sign in and no webhook it had a hand in outlives its
-  connection. What it changed otherwise stays, a user it deleted as well.
+  connection. And it neither reads nor changes the settings of the
+  service (`get_settings` and `change_settings` answer `403`). What it
+  changed otherwise stays, a user it deleted as well.
 - **Disabled** ends every credential at once. Rights changes count from
   the next request.
 - A second factor for UI users, TOTP since 2026-10-09 and passkeys
@@ -452,4 +454,4 @@ them before it sends.
   a branch of its own.
 - **Decided 2026-10-05:** the audit of 8.6 keeps its records 90 days
   by default, its page is under Service, and `audit` in `service` reads
-  it. The rest of its answers are in [AUDIT.md](AUDIT.md) section 7.
+  it. The rest of its answers are in [AUDIT.md](AUDIT.md) section 6.

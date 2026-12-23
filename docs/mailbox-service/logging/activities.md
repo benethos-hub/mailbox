@@ -54,7 +54,7 @@ the sign-in throttle are in 5.9 with the other limits.
 | Level | Line | Fields | Note |
 |---|---|---|---|
 | INFO | X created user Y: roles, rights, where it signs in | actor, user, roles, counts, ui_sign_in | |
-| INFO | X changed user Y: name, roles, service, grants, disabled, ui_sign_in | actor, user, the fields that changed | |
+| INFO | X changed user Y: name, description, roles, service, grants, disabled, ui_sign_in, attach_urls | actor, user, the fields that changed | |
 | WARNING | X could not disable / enable / give role R to / take role R from user Y in a batch: reason | actor, user, action, role, reason | one per user a batch of the users list refused. Then it changes none |
 | INFO | X made Y an API user: its password is deleted | actor, user | when its UI sign-in is taken |
 | INFO | the host let Y sign in to the UI again | user | `users set-password` for an API user |
@@ -237,6 +237,11 @@ Its own process, its own log on stderr, its own rules, the same spirit:
     nothing at start and names no tools. Over HTTP it starts on an
     open address such as `0.0.0.0` with a list of hosts alone, and no
     warning comes.
+  - `INFO` at start that files to attach are fetched below the
+    addresses the service allows each caller, with how many at once
+    and for one caller, and that no path is read. A `WARNING` for a
+    caller with how many of its addresses were left out because they
+    break a rule the server compares a URL by, never which.
   - A line about one caller names its user, and with `oauth` its
     app, as "for user U" or "for user U through app A", never its
     token or a digest of it.

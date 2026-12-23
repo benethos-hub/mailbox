@@ -42,7 +42,7 @@ REST client can do too.
    pages/        configuration UI    ◄── a person in the browser
       │  who is calling (token or session) → the domain
  domain/       BUSINESS LOGIC ─ no HTTP, one package per area
-   rights · auth · users · accounts · discovery · mailbox
+   rights · auth · users · accounts · connect · discovery · mailbox
    sync · changes · webhooks · settings · system · activity
       │
  data/         DATA ─ decides nothing, one package per kind
@@ -56,6 +56,7 @@ REST client can do too.
    storage/    own records: accounts, users, credentials
    secrets/    envelope encryption, key providers, password hashes
    discovery/  autodiscovery sources
+   connect/    the authorization server of connected apps
    backup/     encrypted backups of the database
    logbook.py  the newest log lines
  common/       CROSS-CUTTING ─ helpers every layer reads: cursors,
@@ -104,9 +105,11 @@ The data layer the same way (REFACTORING.md section 8):
   domain, for both front ends.
 - **The configuration UI** covers what a person has to do by hand:
   connecting accounts and entering app passwords, the OAuth round trip for
-  Microsoft and Gmail, mail, folders, drafts and sending, users, roles
-  and tokens, the second factor, webhooks, the audits, the recovery key,
-  the service log, and a status view of accounts and sync.
+  Microsoft and Gmail, mail, folders, drafts and sending, the outbox,
+  users, roles and tokens, the addresses a user may attach files from,
+  the second factor, connected apps with their consent, webhooks, the
+  audits, the settings and their change, the recovery key, the service
+  log, the API documentation, and a status view of accounts and sync.
   Server-rendered pages, not in the OpenAPI document, under `/ui`. Forms
   carry CSRF protection, since a session cookie authenticates them.
 
@@ -202,6 +205,11 @@ The decisions that shape every endpoint.
 | **Change** | an entry in the change feed: `{type, id, account_id, at}`. |
 | **Webhook** | callback URL + event list + signing secret. |
 | **Token** | an API token of a user. It carries the user's rights, no more (7.5). |
+
+The table holds the resources of a mailbox and of a caller. The others
+stand in their sections: users and roles (7.5), the jobs of the outbox
+and the records of sends (6.4), the links to attachments (6.3) and the
+connections of a user to apps (7.9).
 
 ### 4.1 Message ids
 

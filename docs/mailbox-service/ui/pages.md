@@ -140,10 +140,10 @@ The click budget, counted from the overview after signing in:
 | Change settings | 4 | Settings, the group, Save, Save in the dialog (every change of the page at once, besides the typing) |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
-| Show the times in another zone | 4 | the account menu, Your page, Settings, Save |
-| Change one's own password | 5 | the account menu, Your page, Settings, Change password, Change password in the dialog |
-| Change one's own addresses to fetch files from | 5 | the account menu, Your page, Settings, Add or Remove beside each, Save |
-| Change a user's addresses to fetch files from | 4 | Users, the user, Settings, Add or Remove beside each, Save |
+| Show the times in another zone | 3 | the account menu, Your page, Save |
+| Change one's own password | 4 | the account menu, Your page, Change password, Change password in the dialog |
+| Change one's own addresses to fetch files from | 4 | the account menu, Your page, Save, Save in the dialog (besides Add or Remove for each address) |
+| Change a user's addresses to fetch files from | 5 | Users, the user, Settings, Save, Save in the dialog (besides Add or Remove for each address) |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 
 A task that needs more than five clicks is a bug of the navigation, not
@@ -439,7 +439,7 @@ The options per list, with the same names where the field is the same:
 |---|---|---|
 | Mail | text | folder and accounts (the mail of every account), from, to, subject, from day, before day, unread, starred, with attachments |
 | Sends | recipient | account, who, outcome, from day, before day |
-| Users | name | role, disabled, API only |
+| Users | name or description | role, disabled, API only |
 | Accounts | address | provider, status |
 | Webhooks | url | account, failing |
 | Outbox | – | state |
