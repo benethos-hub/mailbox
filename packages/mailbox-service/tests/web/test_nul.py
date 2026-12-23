@@ -187,6 +187,21 @@ async def test_a_webhook_for_an_account_with_a_nul_ends_no_round(world: World) -
     await the_round_of_the_webhooks_goes_on(world)
 
 
+def test_a_nul_in_the_name_of_a_credential_is_refused(world: World) -> None:
+    """On SQLite as well, which would keep it: a move to PostgreSQL would
+    stop at it."""
+    client = TestClient(world.app, headers=world.bearer, raise_server_exceptions=False)
+    named = {"credentials": {"a\x00b": "x"}}
+    new = {"provider": "memory", "email": "new@example.org", **named}
+    for answer in (
+        client.post("/v1/accounts", json=new),
+        client.patch(f"/v1/accounts/{world.last['account_id']}", json=named),
+    ):
+        assert answer.status_code == 400
+        said = answer.json()["error"]["message"]
+        assert said.startswith("the name of a credential must not hold")
+
+
 @pytest.mark.parametrize(("length", "status"), [(64, 201), (65, 400), (20_000, 400)])
 def test_the_name_of_a_credential_has_a_longest_length(
     world: World, length: int, status: int
