@@ -25,7 +25,13 @@ from starlette.datastructures import FormData, ImmutableMultiDict, QueryParams
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
-from benethos_mailbox_service.data.models import Folder, Grant, Message, ProviderType
+from benethos_mailbox_service.data.models import (
+    Folder,
+    FolderRole,
+    Grant,
+    Message,
+    ProviderType,
+)
 from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.domain.discovery import DiscoveryService
 from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
@@ -33,7 +39,7 @@ from benethos_mailbox_service.errors import NotFoundError, StorageError
 from benethos_mailbox_service.web.pages.session import COOKIE, CSRF_FIELD
 from benethos_mailbox_service.web.state import app_sessions
 
-from .body_helpers import Schemas, put, texts
+from .body_helpers import Schemas, names, put, texts
 from .conftest import (
     ADMIN,
     CHEAP,
@@ -73,6 +79,13 @@ async def _no_refusal(*_: object) -> None:
     return None
 
 
+class Indexed(MemoryProvider):
+    """An account whose messages the service gives ids of its own, looked
+    up in its index, as over IMAP."""
+
+    stable_ids = False
+
+
 class World:
     """A service on the storage ``chosen`` names, with an administrator
     of the API and one of the UI."""
@@ -91,7 +104,7 @@ class World:
         self.server.register("Claude", ("https://claude.example/back",), "app1")
         self.services: Services = build_services(
             settings,
-            provider_factory=lambda *_, **__: MemoryProvider(messages=messages),
+            provider_factory=lambda *_, **__: Indexed(messages=messages),
             password_hasher=CHEAP,
             authorization=self.server,
             oauth_clients={ProviderType.MICROSOFT: oauth_client(_Provider())},
@@ -122,9 +135,16 @@ class World:
         account = create_account(
             self.services.accounts, ProviderType.MEMORY, f"me{self._made}@example.com"
         )
-        memory_of(self.services, account.id).folders.append(
-            Folder(id="archive", name="Archive")
+        memory_of(self.services, account.id).folders += [
+            Folder(id="archive", name="Archive"),
+            Folder(id="trash", name="Trash", role=FolderRole.TRASH),
+        ]
+        listed = asyncio.run(
+            self.services.mailbox.list_messages(
+                ADMIN, account.id, folder_id=None, limit=1, cursor=None
+            )
         )
+        message = listed.items[0].id
         grant = Grant(accounts=["*"], allow=["mail.read"])
         role = self.services.roles.create_role(ADMIN, f"r{self._made}", [grant])
         user = self.services.users.create_user(
@@ -137,8 +157,8 @@ class World:
         )
         self.last = {
             "account_id": account.id,
-            "message_id": "m1",
-            "thread_id": "m1",
+            "message_id": message,
+            "thread_id": message,
             "folder_id": "archive",
             "draft_id": "d1",
             "attachment_id": "a1",
@@ -246,6 +266,10 @@ def _walk_operation(
     for place in texts(whole):
         where = ".".join(str(step) for step in place)
         ask(f"body {where}", _url(path, ids), json=put(NUL, body, whole, place))
+    for *place, _ in names(whole):
+        where = ".".join(str(step) for step in place)
+        sent = put({NUL: "x"}, body, whole, tuple(place))
+        ask(f"body {where}, a name in it", _url(path, ids), json=sent)
 
 
 def _url(path: str, ids: dict[str, str]) -> str:
@@ -429,7 +453,17 @@ def _walk_route(
         done |= left
 
 
-# --- the audit ----------------------------------------------------------------
+# --- what happens beside a request --------------------------------------------
+
+
+async def the_round_of_the_webhooks_goes_on(world: World) -> None:
+    """A webhook may name any account the caller's grant covers, so one
+    with a NUL as well. Its events are asked for in the round that posts
+    those of every webhook."""
+    world.services.webhooks.create_webhook(
+        ADMIN, WebhookCreate(url="https://hooks.example.org/mail", accounts=[NUL])
+    )
+    await world.services.deliveries.deliver_due()
 
 
 def refused_connect_is_audited(world: World, caplog: pytest.LogCaptureFixture) -> None:

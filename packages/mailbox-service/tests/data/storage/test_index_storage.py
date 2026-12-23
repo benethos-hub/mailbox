@@ -107,6 +107,13 @@ def test_many_native_ids_at_once(index: MessageIndexRepository) -> None:
     assert len(index.in_folders(ACC, ["f_inbox"])) == 1200
 
 
+def test_an_id_with_a_nul_is_not_there(index: MessageIndexRepository) -> None:
+    """A caller names it in a body. PostgreSQL would refuse the question."""
+    index.add(ACC, [entry(1)])
+    assert index.get(ACC, "msg_1\x00") is None
+    assert list(index.by_native(ACC, ["n1", "n\x00"])) == ["n1"]
+
+
 def test_forget_account(index: MessageIndexRepository) -> None:
     index.add(ACC, [entry(1)])
     index.add("acc_2", [entry(1)])

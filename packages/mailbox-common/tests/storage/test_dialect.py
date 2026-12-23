@@ -144,6 +144,11 @@ def test_in_chunks_keeps_each_value_once_in_its_order() -> None:
     assert [v for c in chunks for v in c] == [f"v{n}" for n in range(1200)]
 
 
+def test_in_chunks_leaves_out_a_text_no_row_holds() -> None:
+    assert list(in_chunks(["a", "a\x00b", "b", "\x00"])) == [["a", "b"]]
+    assert list(in_chunks(["\x00"])) == []
+
+
 def test_a_transaction_begins_as_a_writer_on_sqlite(engine: sa.Engine) -> None:
     said: list[str] = []
     with engine.connect() as conn:

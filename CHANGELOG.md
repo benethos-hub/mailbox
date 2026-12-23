@@ -846,8 +846,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   changes no column and touches no other record.
 - REST API and UI on PostgreSQL: an id with a NUL character in a body or
   a form answers that there is no such record, as on SQLite: `account_id`
-  of `POST /v1/oauth/{provider}/device`, and in the UI the account of a
-  sign-in, the role to load and the tokens to revoke.
+  of `POST /v1/oauth/{provider}/device`, the messages of a batch, of
+  `messages/summaries`, of a reply and of attachments taken from another
+  mail, and in the UI the account of a sign-in, the role to load, the
+  tokens to revoke and the messages ticked.
+- REST API: `POST /v1/accounts` and `PATCH /v1/accounts/{account_id}`
+  answer `400` to a credential whose name holds a NUL character.
+- On PostgreSQL a webhook that names an account with a NUL character no
+  longer ends each round of the deliveries, which left the webhooks
+  after it without a post.
 - REST API: `GET /v1/users/{user_id}/connections` and `DELETE
   /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
   without the right also while the service names no authorization

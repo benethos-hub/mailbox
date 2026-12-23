@@ -15,6 +15,7 @@ from benethos_mailbox_service.data.models import Message
 from ..nul_helpers import (
     World,
     refused_connect_is_audited,
+    the_round_of_the_webhooks_goes_on,
     walk_the_api,
     walk_the_pages,
 )
@@ -61,3 +62,7 @@ def test_a_refused_connect_with_a_nul_is_in_the_audit(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     refused_connect_is_audited(world, caplog)
+
+
+async def test_a_webhook_for_an_account_with_a_nul_ends_no_round(world: World) -> None:
+    await the_round_of_the_webhooks_goes_on(world)

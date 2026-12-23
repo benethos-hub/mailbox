@@ -160,6 +160,13 @@ def no_secrets_in(settings: Mapping[str, object] | None) -> None:
             )
 
 
+def names_without_nul(credentials: Mapping[str, SecretStr] | None) -> None:
+    """The caller names a credential itself, and it is stored by that
+    name: PostgreSQL takes no NUL in a text."""
+    if any("\x00" in name for name in credentials or {}):
+        raise BadRequestError("the name of a credential holds a NUL character")
+
+
 def pending(secrets: Mapping[str, SecretStr], field: str) -> SecretStr:
     try:
         return secrets[field]

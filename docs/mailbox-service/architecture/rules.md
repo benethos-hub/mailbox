@@ -266,8 +266,9 @@ fix that first, and say so.
   takes none in a text, SQLite does. `signed_in` in `web/limits.py`,
   which every signed-in request passes, refuses one in the path or the
   query. An id in a body or a form that holds one names no record
-  (`SqlRows` of `mailbox-common`), and the audit writes it as its
-  escape. `tests/web/test_nul.py` sends one to every input there is on
+  (`SqlRows` and `in_chunks` of `mailbox-common`, the index of the
+  messages), a credential is not named so, and the audit writes it as
+  its escape. `tests/web/test_nul.py` sends one to every input there is on
   SQLite, `tests/postgres/test_server_nul.py` on PostgreSQL.
 
 ## 11. State and time

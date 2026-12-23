@@ -7,6 +7,10 @@ import copy
 from collections.abc import Iterator
 from typing import Any
 
+# The one name in an object that takes any, such as the credentials of an
+# account.
+ANY_NAME = "any name"
+
 
 class Schemas:
     """The smallest body the document takes, where no line of ``BODIES``
@@ -38,7 +42,9 @@ class Schemas:
             return schema["enum"][0]
         kind = schema.get("type")
         if kind == "object":
-            named = schema.get("properties", {}) if depth < 5 else {}
+            named = dict(schema.get("properties", {})) if depth < 5 else {}
+            if isinstance(others := schema.get("additionalProperties"), dict):
+                named[ANY_NAME] = others
             return {
                 name: self.smallest(each, depth + 1) for name, each in named.items()
             }
@@ -65,7 +71,19 @@ def texts(body: Any, place: Place = ()) -> Iterator[Place]:
         yield place
 
 
-def put(value: str, body: Any, whole: Any, place: Place) -> Any:
+def names(body: Any, place: Place = ()) -> Iterator[Place]:
+    """The places of the names a caller chooses itself."""
+    if isinstance(body, dict):
+        for name, value in body.items():
+            if name == ANY_NAME:
+                yield (*place, name)
+            yield from names(value, (*place, name))
+    elif isinstance(body, list):
+        for number, value in enumerate(body):
+            yield from names(value, (*place, number))
+
+
+def put(value: Any, body: Any, whole: Any, place: Place) -> Any:
     """``body`` with ``value`` at ``place``. Where it lacks what lies on the
     way there, that comes from ``whole``."""
     made = copy.deepcopy(body)

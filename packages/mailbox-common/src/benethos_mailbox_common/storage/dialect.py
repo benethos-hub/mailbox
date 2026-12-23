@@ -111,8 +111,13 @@ def greater(
 
 def in_chunks(values: Iterable[T]) -> Iterator[list[T]]:
     """The distinct ``values`` in their order, in chunks small enough for
-    one ``IN``."""
-    unique = list(dict.fromkeys(values))
+    one ``IN``. A text with a NUL is left out: no row holds one, and
+    PostgreSQL would refuse the whole question for it."""
+    unique = [
+        value
+        for value in dict.fromkeys(values)
+        if not (isinstance(value, str) and "\x00" in value)
+    ]
     for start in range(0, len(unique), IN_CHUNK):
         yield unique[start : start + IN_CHUNK]
 
