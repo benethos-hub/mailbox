@@ -95,9 +95,10 @@ names a caller by its user id, never by its token.
 
 With `oauth` one server serves several users as well, and each client
 signs its person in through the browser instead of bringing a token
-made by hand. Fixed token, pass-through and OAuth are the three ways of
-an instance, one way per instance, the fixed token the default
-(**decided 2026-12-18**). The client finds where to sign in from the
+made by hand. A fixed token, a token passed through and OAuth are the
+three choices of an instance, one per instance, the fixed token the
+default (**decided 2026-12-18**), since 2026-12-21 as the three
+programs above. The client finds where to sign in from the
 server itself. A `401` carries `WWW-Authenticate: Bearer
 resource_metadata="..."`, with `error="invalid_token"` where a token was
 presented (RFC 6750). The document at that address (RFC 9728) names
@@ -117,12 +118,12 @@ without the default port and a trailing slash. An API token, or the token of a c
 made for another MCP server in front of the same service, is refused
 as a token the service refused, and in pass-through the token of a
 connected app is refused alike. A service that takes a token and
-names no connection may be older than this way: nobody gets in, and the
+names no connection may be older than this program: nobody gets in, and the
 log says once which version it needs. Of an API token no service names
 one, so the server asks the service's version with it first. A session belongs to the user and the
 app that opened it, so the token the app gets on renewal goes on in it,
-and a line of the log names both. The way refuses a start as
-pass-through does, and without both addresses, each `https`, or `http`
+and a line of the log names both. The program refuses a start as
+`passthrough` does, and without both addresses, each `https`, or `http`
 to this machine, without a user, a query or a fragment. Both addresses
 are settings of `oauth` alone, and another program refuses a start
 with either.
@@ -235,8 +236,8 @@ and in the entry. The entry and the manifest of the extension live in
 `.github/publish/`, each held by a test, and `publish.yml` builds the
 extension after the PyPI upload and publishes the entry last.
 
-The server names its icon in its server info, the same in every way and
-over stdio: the 3D icon as a PNG of 64 by 64 pixels, inline as a
+The server names its icon in its server info, the same in every program
+and over stdio: the 3D icon as a PNG of 64 by 64 pixels, inline as a
 `data:` URI. `assets/build.py --icon` makes it from
 `assets/brand/icon.svg`, and it ships in the package. A client that
 shows icons can show it. On the protocol of 2026-07-28 the MCP library
@@ -356,12 +357,19 @@ tests. Since 0.11.0 `live/` holds the agents' mail server, service and
 model gateway of their own, also with its own `secrets/`.
 `test-database/` holds PostgreSQL for tests, and `pentest/` a security
 test of the service, closed off, each with its own `secrets/`.
+`test-authorization-server/` holds Ory Hydra for the live check of
+connected apps, and `demo/` the service to try with invented mail,
+alone and with the MCP server as a connector.
 
 **Decided 2026-10-06, operation:** `containers/production/mailbox-service/` runs the
 published images without a clone of the repository. `.env` names a fixed
 version, and an update changes it. Its `compose.yaml` holds no MCP server:
 it acts as one user with that user's token, so each client starts one
 of its own, an instance per client, against the service's address.
+The folder beside it,
+[`containers/production/mailbox-service-with-mcp-connector/`](../../containers/production/mailbox-service-with-mcp-connector/README.md),
+runs the MCP server's program `oauth` beside the service, for the
+persons who sign in through an app.
 With the profile `https`, Caddy stands in front, gets a
 certificate from Let's Encrypt and is the one container that listens on
 every address, on 80 and 443. The service believes the forwarded headers

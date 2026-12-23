@@ -171,7 +171,8 @@ packages/mailbox-common/
 - **Libraries.** The standard library alone, but for a group that names
   a library. That library is an extra named after the group, never
   after the library: `paths` brings platformdirs, `settings`
-  pydantic-settings, `times` tzdata. A group's module
+  pydantic-settings, `storage` SQLAlchemy and Alembic, `times` tzdata.
+  A group's module
   that misses its extra says which one. `all` names every extra. An
   extra is worth it when a user of the package does not need the group,
   or the library is heavy. Tests and CI install every extra, and CI

@@ -54,7 +54,7 @@ top-level module.
   `settings` stands on `errors`.
 - `contract` and `store` stand on these. `sources` and `llm`, the two
   upstreams, stand on `errors` and `records` alone. `telemetry`, the
-  spans, stands on `errors` and `settings`.
+  spans, stands on `errors`, `logbook` and `settings`.
 - `runtime` holds everything below it but `sources`, `telemetry` among
   it.
 - `agents` see `contract`, `records`, `settings` and `errors`, never
@@ -142,8 +142,11 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # Evidence, StepResult, OpenItem, Classified and
                   # NotClassified, and what an agent sees of
                   # a mailbox: Event, MailMessage, Address, Attachment,
-                  # FolderRef, Thread, and Headline, the subject and
-                  # sender of one message
+                  # FolderRef, Thread, SharedFile, the link to an
+                  # attachment, and Headline, the subject and
+                  # sender of one message. Profile, what a writer
+                  # leaves for a reader from outside, SendRights and
+                  # SendGrant, what the user may do to send
   sources/
     mailbox/      # the only package importing benethos_mailbox_client,
                   # imported as a whole: service.py the class Mailbox
@@ -302,6 +305,9 @@ reports/mailbox-agents/ # evaluation reports, numbers only, versioned
 assets/mailbox-agents/  # brand/icon.svg and architecture/architecture.html,
                         # the diagram of the README, and the PNGs
                         # build.py renders from them
+assets/live/mailbox-agents/
+                        # architecture/, the diagram of the live
+                        # setup's README, rendered by the same build.py
 ```
 
 ## Design decisions

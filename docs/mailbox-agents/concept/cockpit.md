@@ -201,7 +201,8 @@ is taken too, such as `x-a-2`. A page names an instance and
 never takes a path from its address: a name it does not find is a page
 of 404.
 
-The worker writes its profile into the state file when it starts
+The worker writes its profile into the state file when it starts, as
+`run`, `backfill` and `examples rebuild` do
 ([state](state.md)): the stage, the accounts, the keyword, the seconds
 between polls and of a model call, the model alias and the versions. The
 cockpit holds none of these settings and reads them there. A file older
@@ -282,8 +283,10 @@ state files hold, the quotes of mail among it.
   a browser in.
 - A session lives in the memory of the process, for 8 hours without a
   request and 24 hours at most. A restart signs everyone out. Its cookie
-  is `HttpOnly`, `SameSite=strict`, `Secure` when the cockpit itself
-  serves https, and ends with the browser.
+  is `HttpOnly`, `SameSite=strict` and ends with the browser. It is
+  never `Secure`: the cockpit serves plain http and believes no
+  forwarded header. It is meant for `127.0.0.1`, its default, or a
+  tunnel.
 - Ten failed sign-ins from one address in 15 minutes hold it for 15
   minutes. The page names only the wait. The address is that of the
   connection: no `X-Forwarded-For` is believed.
@@ -308,8 +311,10 @@ in one request per account and per 100 rows (`get_message_summaries`),
 a message page for its one message, neither for the folders of the
 account. The command `report` reads the same way. An account the
 service refuses shows its rows without subject and sender, the rows of
-the other accounts keep theirs. A refused token ends the asking for the
-page.
+the other accounts keep theirs. An account whose provider does not
+answer shows its rows with the ids alone as well, and the page says
+that an account did not answer. A refused token ends the asking for
+the page.
 
 The cockpit keeps one client of the service while it serves, opened
 with the first page that needs it. A token the service refuses drops

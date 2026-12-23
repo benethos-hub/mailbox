@@ -71,12 +71,16 @@ packages/mailbox-client/
                         #   environment (from_environment) or given,
                         #   checked before a client is made
     calls.py            # Call: the request an endpoint describes,
-                        #   its path below /v1, the timeouts. Awaiting
-                        #   and blocking make a client's method of it
+                        #   its path below /v1, the timeouts, whether
+                        #   it only reads, which a POST may say of
+                        #   itself. Awaiting and blocking make a
+                        #   client's method of it
     models/             # the records the clients answer with, one
                         #   module per resource as in endpoints/, every
                         #   one offered by its __init__.py
-      me.py             # the caller, its accounts, its sending limits
+      me.py             # the caller, its accounts, its sending limits,
+                        #   the connected app of its token, the
+                        #   addresses a file may be fetched from
       health.py         # the service's health and version
       accounts.py       # an account, its stored credentials and marks,
                         #   the names receiving servers wrote

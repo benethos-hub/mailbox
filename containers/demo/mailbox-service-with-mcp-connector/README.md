@@ -109,7 +109,8 @@ printed. The file holds `admin:` and the password after it.
 ## Connect an assistant
 
 1. **Sign in** at `https://connector.example/ui` as `admin`, with the
-   password from `secrets/service-admin`. The page Password changes it.
+   password from `secrets/service-admin`. It changes on your page, in
+   the menu at your name, on the tab Settings.
 2. **Add a second factor** on the page Second factor. A connection
    needs one: the UI is behind a public address here.
 3. **Enter the address** `https://connector.example/mcp` in the
@@ -135,8 +136,8 @@ Caddy routes by path, and everything else answers `404`:
 | `/oauth2/*`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/.well-known/jwks.json`, `/userinfo` | Hydra |
 | `/ui`, `/ui/*` | the service: the sign-in, the consent and the configuration UI |
 
-Never public: the REST API under `/v1`, `/health` and `/metrics` of
-the service, and Hydra's admin API. The MCP server reaches the service
+Never public: the REST API under `/v1`, its metrics among it, `/health`
+of the service, and Hydra's admin API. The MCP server reaches the service
 on a network of the containers alone. The service reaches Hydra's
 admin API on a network the two share alone. Both databases and the
 mail server sit on networks with no way out, and so do the service,
