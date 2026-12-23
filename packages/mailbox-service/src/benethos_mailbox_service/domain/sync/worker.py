@@ -1,7 +1,9 @@
-"""The background worker: keeps the id mapping current (CONCEPT 8.1).
+"""The background worker: keeps the index and the change feed current
+(CONCEPT 8.1).
 
-Every ``interval`` seconds it syncs each account whose ids are mapped. Where
-the provider can push, a watcher per account waits for the server to report
+Every ``interval`` seconds it syncs each account a pass does something
+for: one whose ids are mapped, or one that can say what changed. Where the
+provider can push, a watcher per account waits for the server to report
 a change (IMAP IDLE, JMAP's event source) and syncs at once, at most
 ``watchers`` of them: an IMAP watcher holds a thread for as long as it
 waits. Further accounts are polled only. Accounts whose login was rejected
