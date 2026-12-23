@@ -15,8 +15,6 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from pydantic import ValidationError
-
 from ..contract import (
     NO_ALIKE,
     ActionRequest,
@@ -38,7 +36,13 @@ from ..records import Decision, MailMessage, MessageRef, StepResult
 from ..store import State, Store
 from ..telemetry import NO_SPANS, Spans
 from .alike import Embedder, Examples
-from .calling import backoff, decide_checked, make_calls, make_context
+from .calling import (
+    backoff,
+    decide_checked,
+    make_calls,
+    make_context,
+    stored_decision,
+)
 from .items import StoredItems
 from .metrics import Metrics
 from .model import Asker, Calls, InFlight, Watched, start_of_day
@@ -365,18 +369,9 @@ class StepRunner:
 
     async def _decided(self, message: MailMessage, calls: Calls) -> Decision:
         ref = message.ref
-        stored = self._store.step(
-            ref, "decision", self.agent.prompt_version, self.model_alias
-        )
-        if stored is not None:
-            # A decision stored in a shape this version does not read
-            # counts as none stored: it is decided anew.
-            try:
-                kept = Decision.model_validate(stored.result)
-            except ValidationError:
-                pass
-            else:
-                return self.agent.refresh(kept, message)
+        kept = stored_decision(self.agent, self._store, message, self.model_alias)
+        if kept is not None:
+            return kept
         started = time.monotonic()
         likeness = self.examples.attempt(ref)
         context = self.context(calls, likeness)
