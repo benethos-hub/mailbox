@@ -101,7 +101,9 @@ the agents too, with four differences of their own design:
   but `cli/session.py`, which opens the spans with `telemetry.otlp`.
   `runtime`, `llm`, `sources`, `evaluation`, `cockpit` and `serving`
   offer none, and
-  their callers import the module. `test_layers.py` holds both.
+  their callers import the module. `test_layers.py` holds both, and
+  that a name taken from an entry stands in its `__all__`. `logbook` and
+  `store` offer modules there as well, such as `store.instances`.
 - **The architecture test (13).** It is `tests/test_layers.py`, the
   layers and the confined dependencies, and `tests/test_layer_rules.py`,
   what a live script, an agent and a module beside the upstreams may do,

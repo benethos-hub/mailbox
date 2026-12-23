@@ -23,8 +23,7 @@ from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
 from ..records import MessageRef
-from ..store import STATES, Narrowed
-from ..store import instances as sources
+from ..store import STATES, Narrowed, instances
 from . import days, listing, overview, security, views
 from .addresses import (
     BY,
@@ -72,7 +71,7 @@ class Cockpit:
     owner's time zone, in which a day starts at midnight, and the address
     of the mailbox service in the owner's browser, when it is set."""
 
-    places: tuple[sources.Source, ...]
+    places: tuple[instances.Source, ...]
     secret: str
     mailbox: views.MailboxFactory | None
     now: Callable[[], datetime]
@@ -117,8 +116,8 @@ def _source(request: Request) -> str:
     return request.client.host if request.client is not None else ""
 
 
-def _file(request: Request, name: str) -> sources.Instance:
-    found = sources.find(_cockpit(request).places, name)
+def _file(request: Request, name: str) -> instances.Instance:
+    found = instances.find(_cockpit(request).places, name)
     if found is None:
         raise HTTPException(404)
     return found
@@ -127,7 +126,7 @@ def _file(request: Request, name: str) -> sources.Instance:
 async def first(request: Request, session: Viewer) -> HTMLResponse:
     """The overview: what needs the owner over the last seven days."""
     cockpit = _cockpit(request)
-    files = sources.every(cockpit.places)
+    files = instances.every(cockpit.places)
     shown = await overview.page(files, cockpit.mailbox, cockpit.now(), cockpit.zone)
     return render(
         request,
@@ -143,7 +142,7 @@ async def agents(request: Request, session: Viewer) -> HTMLResponse:
     """The table of the instances."""
     cockpit = _cockpit(request)
     now = cockpit.now()
-    rows = [views.row(file, now) for file in sources.every(cockpit.places)]
+    rows = [views.row(file, now) for file in instances.every(cockpit.places)]
     return render(
         request, "pages/agents.html", rows=rows, nav="agents", session=session
     )
@@ -157,7 +156,7 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
     found = days.day_of(name)
     if found is None or found > zone_days.day_in(now, cockpit.zone):
         raise HTTPException(400)
-    files = sources.every(cockpit.places)
+    files = instances.every(cockpit.places)
     shown = await days.page(files, cockpit.mailbox, found, now, cockpit.zone)
     return render(
         request,

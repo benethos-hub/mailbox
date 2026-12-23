@@ -4,6 +4,7 @@ docs/mailbox-agents/concept/state.md."""
 
 from __future__ import annotations
 
+from . import instances
 from .actions import ActionRow, OpenSend
 from .catalogue import LOGIN, READER, Found, Server, states_on
 from .days import Day, DayAction, DayDecision, Done, Unchecked
@@ -60,6 +61,7 @@ __all__ = [
     "Unchecked",
     "Waiting",
     "earlier_file",
+    "instances",
     "path_for",
     "result_of",
     "states_on",
