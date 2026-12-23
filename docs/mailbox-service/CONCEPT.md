@@ -11,6 +11,10 @@ This file is the overview. Each topic has a file of its own in
 the code or in another document names section 7.5, and the list below
 leads to it.
 
+A section names a setting by its variable, `MAILBOX_SERVICE_…`. Most
+settings also change while the service runs, once the database is
+their source: 7.10 says which, where, and when a change applies.
+
 ## The topics
 
 | Topic | Sections | In short |
@@ -82,7 +86,9 @@ and the open questions.
   folders, broken charsets, IDN, SMTPUTF8) get fixtures of their own.
 - Contract tests: committed OpenAPI document, unique `operationId`s, bearer
   and error responses on every protected route. The tools of the MCP
-  server are committed as well, in `docs/mailbox-mcp/mcp-tools-token.json`.
+  server are committed as well, one record per program:
+  `docs/mailbox-mcp/mcp-tools-token.json`, `mcp-tools-passthrough.json`
+  and `mcp-tools-oauth.json`.
 - The configuration UI runs in Chrome, Firefox and WebKit through
   Playwright, a suite of its own in
   `packages/mailbox-service/tests/browser`. The default run leaves it

@@ -8,11 +8,14 @@ get locked out when a client asks too much (CONCEPT 5.9).
 
 The numbers below are the defaults. Most limits are settings of the
 service, `MAILBOX_SERVICE_*` in its `.env`, named in the column "Set
-by". The requests a minute, autodiscovery a minute and the sign-in
-lockout change on the page Settings while the service runs, once the
-database holds the settings. A change applies at the next request,
-and each caller starts afresh under the new number. A lockout keeps
-the end it was given ([concept 7.10](concept/settings.md)). What each
+by". Each of them changes on the page Settings and with `settings set`
+while the service runs, once the database holds the settings, but for
+`MAILBOX_SERVICE_SYNC_WATCHERS` and
+`MAILBOX_SERVICE_PASSWORD_HASHES_AT_ONCE`, which are read at the start.
+A change of the requests a minute applies at the next request, and
+each caller starts afresh under the new number. A lockout keeps the
+end it was given. When each of the others applies:
+[concept 7.10](concept/settings.md#when-a-change-applies). What each
 limit logs is in [LOGGING.md](LOGGING.md) 5.9. How to
 report a weakness is in [SECURITY.md](../../SECURITY.md).
 
@@ -76,6 +79,7 @@ The MCP server's own, towards the model:
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |
 | A side of an image or a PDF page | per `get_attachment` | 8,000 pixels | an image is named only, a page comes smaller | fixed |
 | A subject, a name and a file name of a mail | each | 1,000 characters | cut | fixed |
+| Files fetched to attach | for the whole MCP server, and with `passthrough` and `oauth` per caller as well | 8 at once, 2 of them for one caller | one more is refused at once | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE`, `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` |
 | Open MCP sessions with `passthrough` and `oauth` | per user of the service | 50 at once, one without a request for 30 minutes ends | `429` with `Retry-After` for one more, the open ones go on | fixed |
 | Mails in one change | per `update_messages` | 100 | refused | fixed |
 | Mails of a conversation | per `get_thread` | the newest 20, which share `max_chars` | the older ones are left out | fixed |

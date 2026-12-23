@@ -311,9 +311,19 @@ The compose variables go into `.env`, see `.env.example`. Every other
 setting of the service, `MAILBOX_SERVICE_*`, goes into `service.env`
 (template `service.env.example`). The list:
 [packages/mailbox-service/README.md](../../../packages/mailbox-service/README.md#settings).
-After a change: `docker compose up -d`.
 A setting in `service.env` can be a secret, so close the file to the
 other users of the host: `chmod 600 service.env`.
+
+The service reads `service.env` at its first start and takes most
+settings into its database then. Such a setting changes afterwards on
+the page **Settings** of the UI, or with
+`docker compose exec mailbox-service benethos-mailbox-service settings set NAME VALUE`,
+while the service runs. A line of `service.env` changed later is not
+read for it. A change of `service.env` followed by
+`docker compose up -d` applies to the settings read at the start alone.
+Which those are, and the one step an installation made with 0.19.0 or
+an earlier version needs before the page changes anything:
+[Where a setting changes](../../../packages/mailbox-service/README.md#where-a-setting-changes).
 
 `MAILBOX_SERVICE_HOST_PORT` in `.env` is the service's port on the host.
 `MAILBOX_SERVICE_PORT` is the port the service listens on in its
@@ -442,7 +452,9 @@ empty schema only, after the service is stopped. A restore that does
 not finish leaves the mark of a move as well: set the schema aside and
 restore again. A backup made on
 SQLite in format 1 or 2 goes there in two steps: `restore` with
-`MAILBOX_SERVICE_STORAGE=sqlite`, then the move above.
+`MAILBOX_SERVICE_STORAGE=sqlite`, then the move above. So does a backup
+of format 3 written by 0.19.0 or an earlier version, when `restore`
+stops at a `Message-ID` PostgreSQL does not take.
 
 ### Set a schema aside
 
