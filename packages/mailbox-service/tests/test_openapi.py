@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -117,3 +118,13 @@ def test_the_filter_bars_use_the_query_names_of_the_api(
 def test_cli_prints_the_document(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["openapi"]) == 0
     assert capsys.readouterr().out == openapi_json()
+
+
+def test_the_document_reads_no_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A value the start would refuse ends no command that needs none."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MAILBOX_SERVICE_PORT", "99999")
+    assert main(["openapi"]) == 0
+    assert capsys.readouterr().out == COMMITTED.read_text(encoding="utf-8")

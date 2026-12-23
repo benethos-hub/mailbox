@@ -875,6 +875,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: `openapi` prints the document whatever the
+  environment and the settings file hold. A value the start refuses
+  ended it with an error.
 - `benethos-mailbox-service`: a mail that ties two conversations of an
   IMAP or POP3 account joins them into the older one, whichever of its
   mails it names. The older one could go into the younger, and its
