@@ -48,7 +48,7 @@ FOLDER_LINES = {
         {"accounts"},
         {"reading", "writing", "drafts", "sending", "status"},
         {"compose", "handover"},
-        {"base", "answered"},
+        {"base", "answered", "turns"},
     ),
     "rendering": ({"mail", "outbox", "pdf"}, {"answers", "images", "marker"}),
     "attach": ({"sources"}, {"fetch", "folders"}, {"refusals"}),

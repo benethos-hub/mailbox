@@ -123,6 +123,8 @@ packages/mailbox-mcp/
                         #   Limit, Cursor)
       answered.py       # the end of the answer a call is part of
                         #   (Answer), for what is held until then
+      turns.py          # one turn at a time, shared out by caller
+                        #   (Turns), as handover gives them out
       compose.py        # what drafts and sending share: addresses, the
                         #   message a tool's arguments describe, and
                         #   those arguments (Addresses ... AttachFrom)

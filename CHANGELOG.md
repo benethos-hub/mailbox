@@ -31,7 +31,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   Without it the tool answers as before. The name and the type of the
   file are the server's, the sender's stay inside the marker for
   foreign content. One file is handed over at a time, the next once the
-  client took it.
+  client took it. In `passthrough` and `oauth` the turns go round by
+  user.
   `MAILBOX_MCP_AS_FILE_BYTES` names another bound, 50 MiB at most, for
   a client that takes less in one result or more, and the description
   of the tool names the bound in force. The Claude Desktop extension

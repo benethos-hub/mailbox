@@ -328,7 +328,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
             with (
                 calling(caller.client),
                 attach.allowing(held.allowed_for(caller)),
-                handing_over(held.as_file_bytes),
+                handing_over(held.as_file_bytes, caller.counted_as),
             ):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:

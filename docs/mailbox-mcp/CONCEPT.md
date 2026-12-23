@@ -175,8 +175,10 @@ and the ending of the sender's name where that is short and plain, an
 image type only for an image a model takes, and `application/pdf` only
 for bytes that start as a PDF. The sender's name and type stay inside
 the foreign-content marker. No type is left out. One file is handed over
-at a time, and the next waits until the client took it. What a model
-reads in such a file passes no marker and may
+at a time, and the next waits until the client took it. With several
+callers the turns go round by user, so one that asks for many files
+keeps no other from its first. What a model reads in such a file passes
+no marker and may
 hold what no reader of the mail sees, so the answer says whose content
 it is.
 
