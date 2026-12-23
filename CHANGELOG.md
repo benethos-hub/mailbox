@@ -1551,6 +1551,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   while its reply is still among the mail to read, as after a pause of the
   worker with more than 50 new mails. The keyword went on and came off a
   pass later.
+- `benethos-mailbox-agents`: a message whose actions were cut off half way
+  by the end of the process, or by a database of the state that went away,
+  gets the rest of them at the next start. Moved out of the inbox by the
+  first, it was skipped without its keyword.
 
 ## [0.19.0] - 2026-12-20
 

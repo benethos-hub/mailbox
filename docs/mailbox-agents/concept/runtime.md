@@ -118,7 +118,10 @@ its keyword failed. When the worker runs that message again, it goes on to
 its effect without asking `admit`, which would refuse it outside the
 inbox, and the executor finds what is done there already (2026-11-20). The
 worker keeps this mark in the state file, so it holds over a restart in
-between (2026-12-07).
+between (2026-12-07). It writes the mark before the first action and
+takes it off after the last (2026-12-23), so a process that ends between
+two actions, or a database of the state that goes away there, leaves it
+as well.
 
 The executor takes the actions of a message in order, records each with
 what was there before and only then takes it, and counts what became of

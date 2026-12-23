@@ -134,14 +134,15 @@ class _Messages(_Rows):
             conn.execute(sa.update(messages).where(*_of(ref)).values(values))
 
     def cut_off(self, ref: MessageRef) -> bool:
-        """Whether an upstream away cut off the effect of ``ref``, so it
-        goes on to its effect without ``admit``."""
+        """Whether the effect of ``ref`` was begun and not ended, as when
+        an upstream away or the end of the process cut it off, so it goes
+        on to its effect without ``admit``."""
         query = sa.select(_m.cut_off).where(*_of(ref))
         with self._conn() as conn:
             return bool(conn.execute(query).scalar())
 
     def set_cut_off(self, ref: MessageRef, cut: bool) -> None:
-        """Mark ``ref`` as cut off in its effect, or no longer."""
+        """Mark ``ref`` as in the middle of its effect, or no longer."""
         with self._conn() as conn:
             conn.execute(sa.update(messages).where(*_of(ref)).values(cut_off=int(cut)))
 
