@@ -191,7 +191,7 @@ client = MailboxClient(found.url, found.token, allow_http=found.allow_http)
 ## Errors
 
 Everything the client raises is a `MailboxError`, but for a wrong
-argument, such as an empty id or a limit below 0, which is a
+argument, such as an empty id or a `max_bytes` below 0, which is a
 `ValueError` before anything is sent:
 
 | Error | When |
