@@ -109,7 +109,9 @@ async def list_threads(
     newest message in the folder is, with what the caller may see of the
     whole thread. A page is a page of the folder's messages, so it may hold
     fewer threads than `limit`. A later page leaves out what an earlier
-    one listed. A message the service has no thread for yet (IMAP) is a
+    one listed. In a folder that is not filed by date, such as an IMAP
+    archive filled by moving mail, a thread can come again on a later
+    page: go by the thread id. A message the service has no thread for yet (IMAP) is a
     thread of its own under the message's id. POP3 answers `501`."""
     return await mailbox.list_threads(
         caller, account_id, folder_id=folder, limit=limit, cursor=cursor

@@ -4,6 +4,9 @@ out. Both forms, a new message and a stored draft."""
 
 from __future__ import annotations
 
+import re
+
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
@@ -39,3 +42,22 @@ def test_a_draft_sent_with_a_time_comes_back_as_well(
     assert refused.status_code == 400 and SAID in refused.text
     assert memory_of(services, account_id).outbox == []
     assert ui.get(draft).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("typed", "said"),
+    [
+        ("2020-01-02T09:30", "The time lies in the past."),
+        ("2999-01-02T09:30", "The time lies more than 30 days ahead."),
+    ],
+)
+def test_a_time_the_outbox_refuses_is_named_as_the_form_calls_it(
+    ui: TestClient, services: Services, account_id: str, typed: str, said: str
+) -> None:
+    url = f"/ui/accounts/{account_id}/compose"
+    refused = post(ui, url, {**TYPED, "send_at": typed, "do": "queue"})
+    assert refused.status_code == 400
+    assert said in refused.text and "send_at lies" not in refused.text
+    assert f'value="{typed}"' in refused.text
+    [field] = re.findall(r'<input[^>]*id="f-send_at"[^>]*>', refused.text)
+    assert "aria-invalid" in field

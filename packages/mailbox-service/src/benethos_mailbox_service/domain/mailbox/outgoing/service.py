@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
+import anyio
 from pydantic import BaseModel
 
 from ....common.clock import utc_now
@@ -256,20 +257,39 @@ class Outgoing:
         the same where the domain maps ids (IMAP), else the provider's new
         one (Microsoft, JMAP). ``keep_attachments``: ids of attachments of
         the stored draft that go into the new one, before those the draft
-        brings."""
+        brings. Refused while a send has the draft: it would delete the new
+        version as the one it sent."""
         checks.require(access, "update_draft", account_id, draft)
         await self._calls.require(account_id, NEEDS["update_draft"])
+        async with self._held(account_id, draft_id):
+            return await self._replaced(
+                access, account_id, draft_id, draft, keep_attachments
+            )
+
+    async def _replaced(
+        self,
+        access: Access,
+        account_id: str,
+        draft_id: str,
+        draft: DraftMessage,
+        keep_attachments: list[str] | None,
+    ) -> MessageSummary:
         # The draft, before anything of it is read: whoever may write
         # drafts may not read other mail this way.
         raw = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
-        if checks.unchanged(convert.stored_draft(raw), draft, keep_attachments):
+        before = convert.stored_draft(raw)
+        if checks.unchanged(before, draft, keep_attachments):
             # Stored as it is: the provider is left alone.
             stored = await self._reading.message(account_id, draft_id)
             return await self._calls.published_one(account_id, stored)
         draft = await self._composer.with_sources(access, account_id, draft)
         if keep_attachments:
+            sizes = before.attachment_sizes
+            checks.sized(
+                draft.attachments, sum(sizes.get(each, 0) for each in keep_attachments)
+            )
             kept = [
                 await self._composer.attachment(account_id, draft_id, attachment_id)
                 for attachment_id in keep_attachments
@@ -304,14 +324,18 @@ class Outgoing:
     async def _send_draft_once(
         self, access: Access, account_id: str, draft_id: str, keep: Keep | None
     ) -> SendResult:
-        """A draft another send holds now is refused, not waited for: when
-        that one's outcome is not known, it must not go out again."""
-        hold = self._in_hand.get((account_id, draft_id))
-        if hold.locked():
-            raise ConflictError("this draft is being sent already")
-        async with hold:
+        async with self._held(account_id, draft_id):
             job = self.outbox.waiting(account_id, draft_id)
             return await self._send_draft(access, account_id, draft_id, keep, job)
+
+    def _held(self, account_id: str, draft_id: str) -> anyio.Lock:
+        """The draft for one request alone. One that has it now is not
+        waited for: a send whose outcome is not known must not be followed
+        by another."""
+        hold = self._in_hand.get((account_id, draft_id))
+        if hold.locked():
+            raise ConflictError("this draft is being sent or changed now")
+        return hold
 
     async def _send_draft(
         self,
@@ -366,9 +390,11 @@ class Outgoing:
     async def delete_draft(
         self, access: Access, account_id: str, draft_id: str
     ) -> None:
-        """For good: a draft is not kept in the trash."""
+        """For good: a draft is not kept in the trash. Refused while a send
+        has the draft."""
         await permitted(self._calls, access, "delete_draft", account_id)
-        await self._calls.delete_draft(account_id, draft_id)
+        async with self._held(account_id, draft_id):
+            await self._calls.delete_draft(account_id, draft_id)
 
 
 class _DraftToSend(BaseModel):

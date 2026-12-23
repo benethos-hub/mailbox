@@ -31,6 +31,10 @@ _IN_PAGE_WORDS = (
         "Name at least one recipient in To, Cc or Bcc.",
     ),
     (
+        re.compile(r"send_at (lies in the past|lies more than \d+ days ahead)"),
+        r"The time \1.",
+    ),
+    (
         re.compile(r"the webhook url must be http or https, with a host"),
         "The URL starts with https:// or http:// and names a host.",
     ),

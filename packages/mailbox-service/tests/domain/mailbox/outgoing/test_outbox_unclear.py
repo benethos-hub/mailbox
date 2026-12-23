@@ -364,3 +364,24 @@ def test_a_job_sending_when_the_service_stopped_is_looked_into(
     box.clock.tick(minutes=15)
     box.round()
     assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+def test_a_direct_send_with_a_lost_answer_keeps_the_time_asked_for(
+    box: Outbox,
+) -> None:
+    """The job looks first, and not before the mail is due anyway."""
+    job = box.queue(days=2)
+    unclear_once(box, goes_out=False)
+    outgoing = box.services.mailbox.outgoing
+    with pytest.raises(OutcomeUnknownError):
+        asyncio.run(outgoing.send_draft(box.access, box.account_id, job.draft_id))
+    waiting = box.job(job.id)
+    assert (waiting.state, waiting.due_at) == ("queued", job.due_at)
+    assert waiting.last_error == OutcomeUnknownError("").code
+    assert waiting.unclear_since is not None
+    box.clock.tick(minutes=16)
+    box.round()
+    assert box.sent() == []
+    box.clock.tick(days=2)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1

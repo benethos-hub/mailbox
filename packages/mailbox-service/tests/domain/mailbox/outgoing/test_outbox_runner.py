@@ -14,6 +14,7 @@ from benethos_mailbox_service.data.models import (
     DraftMessage,
     Message,
     OutboxJob,
+    OutgoingMessage,
     ProviderType,
     Recipient,
     SentMessage,
@@ -232,6 +233,22 @@ def test_a_draft_changed_since_cancels_the_job_and_stays(box: Outbox) -> None:
     assert box.drafts() == [changed]
 
 
+def test_a_draft_changed_into_one_that_cannot_be_written_is_told_as_changed(
+    box: Outbox,
+) -> None:
+    """Whether it is the one queued is asked before anything is made of it."""
+    job = box.queue()
+    # Parts in parts, deeper than the library writes.
+    box.memory().raws[job.draft_id] = b"To: bob@example.com\r\n" + b"".join(
+        b'Content-Type: multipart/mixed; boundary="b%d"\r\n\r\n--b%d\r\n' % (n, n)
+        for n in range(1500)
+    )
+    box.round()
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == ("cancelled", "draft_changed")
+    assert box.sent() == []
+
+
 def events(box: Outbox) -> list[tuple[str, str]]:
     found = box.services.changes.after([box.account_id], 0, limit=50)
     return [
@@ -279,3 +296,16 @@ def test_a_job_whose_time_is_up_is_not_sent_late(box: Outbox) -> None:
     ended = box.job(job.id)
     assert (ended.state, ended.last_error) == ("failed", "expired")
     assert box.sent() == [] and box.drafts() == [job.draft_id]
+
+
+def test_a_name_beyond_ascii_goes_out_readable_through_the_outbox(box: Outbox) -> None:
+    """The local part makes it a mail for SMTPUTF8, which waits as a draft."""
+    message = OutgoingMessage(
+        to=[Recipient(email="jörg@example.org", name="Jörg")], subject="Grüße"
+    )
+    outgoing = box.services.mailbox.outgoing
+    asyncio.run(outgoing.queue_message(box.access, box.account_id, message))
+    box.round()
+    [(_, recipients, raw)] = box.memory().outbox
+    assert recipients == ["jörg@example.org"]
+    assert "Subject: Grüße\r\n".encode() in raw and b"unknown-8bit" not in raw

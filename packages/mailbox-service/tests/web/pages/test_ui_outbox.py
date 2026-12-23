@@ -41,7 +41,7 @@ def test_a_send_at_too_far_ahead_keeps_the_form(
         },
     )
     assert answer.status_code == 400
-    assert "send_at lies more than 30 days ahead" in answer.text
+    assert "The time lies more than 30 days ahead." in answer.text
     assert 'value="2099-01-01T08:00"' in answer.text
 
 

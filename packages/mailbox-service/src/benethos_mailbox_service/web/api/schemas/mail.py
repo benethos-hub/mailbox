@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import TypeVar
 
 from pydantic import BaseModel, Field
 
 from ....data.models import DraftMessage
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def narrowed(kind: type[M], request: M) -> M:
+    """``request`` as the ``kind`` it extends, without the fields it adds.
+    It was validated as part of the request, so nothing is validated
+    again and its attachments are shared, not copied."""
+    return kind.model_construct(**{n: getattr(request, n) for n in kind.model_fields})
 
 
 class DraftReplacement(DraftMessage):
@@ -21,6 +31,10 @@ class DraftReplacement(DraftMessage):
             "is gone afterwards."
         ),
     )
+
+    def draft(self) -> DraftMessage:
+        """The draft alone, without what is kept of the stored one."""
+        return narrowed(DraftMessage, self)
 
 
 class LinkRequest(BaseModel):

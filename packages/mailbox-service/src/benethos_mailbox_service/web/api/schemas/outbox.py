@@ -8,6 +8,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from ....data.models import OutboxJob, OutgoingMessage
+from .mail import narrowed
 
 
 class SendRequest(OutgoingMessage):
@@ -35,9 +36,7 @@ class SendRequest(OutgoingMessage):
 
     def message(self) -> OutgoingMessage:
         """The message alone, without how it is sent."""
-        return OutgoingMessage.model_validate(
-            self.model_dump(exclude={"outbox", "send_at"})
-        )
+        return narrowed(OutgoingMessage, self)
 
 
 class DraftSendOptions(BaseModel):

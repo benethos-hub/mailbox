@@ -22,6 +22,7 @@ from benethos_mailbox_service.data.models import (
     SendResult,
     SentMessage,
 )
+from benethos_mailbox_service.data.providers.imap import ImapProvider
 from benethos_mailbox_service.domain.rights import permissions
 from benethos_mailbox_service.errors import (
     ConflictError,
@@ -198,6 +199,56 @@ def test_a_draft_without_an_id_goes_out_under_the_one_its_job_looks_for(
     assert box.job(job.id).state == "sent"
     [raw] = box.sent()
     assert message_from_bytes(raw)["Message-ID"] == job.message_id_header
+
+
+@pytest.mark.parametrize("through_the_outbox", [False, True])
+def test_a_draft_being_sent_is_neither_replaced_nor_deleted(
+    box: Outbox, through_the_outbox: bool
+) -> None:
+    provider = box.memory()
+    outgoing = box.services.mailbox.outgoing
+    real = provider.send
+    other = DraftMessage(to=[Recipient(email="eve@example.com")], text="Other.")
+
+    async def meanwhile(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        with pytest.raises(ConflictError):
+            await outgoing.update_draft(ADMIN, box.account_id, draft_id, other)
+        with pytest.raises(ConflictError):
+            await outgoing.delete_draft(ADMIN, box.account_id, draft_id)
+        return await real(raw, sender, recipients)
+
+    provider.send = meanwhile  # type: ignore[method-assign]
+    if through_the_outbox:
+        draft_id = box.queue().draft_id
+        box.round()
+    else:
+        draft_id = asyncio.run(_draft(box))
+        asyncio.run(_sending(box, draft_id))
+    assert len(box.sent()) == 1 and box.drafts() == []
+
+
+def test_on_imap_a_new_version_does_not_go_with_the_one_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The id of a draft there follows its new version, so the send would
+    delete that one."""
+    found = conformance_helpers.box("imap")
+    services, account_id = conformance_helpers.services_of(found, monkeypatch)
+    outgoing = services.mailbox.outgoing
+    real = ImapProvider.send
+    other = DraftMessage(to=[Recipient(email="eve@example.com")], text="Other.")
+
+    async def send(
+        self: ImapProvider, raw: bytes, sender: str, recipients: list[str]
+    ) -> SentMessage:
+        with pytest.raises(ConflictError):
+            await outgoing.update_draft(ADMIN, account_id, draft_id, other)
+        return await real(self, raw, sender, recipients)
+
+    monkeypatch.setattr(ImapProvider, "send", send)
+    draft_id = asyncio.run(outgoing.create_draft(ADMIN, account_id, DRAFT)).id
+    asyncio.run(outgoing.send_draft(ADMIN, account_id, draft_id))
+    assert found.smtp is not None and len(found.smtp.sent) == 1
 
 
 # A draft the service made, and one of another mail client.

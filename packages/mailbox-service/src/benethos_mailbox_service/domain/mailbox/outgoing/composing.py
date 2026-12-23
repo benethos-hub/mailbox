@@ -54,7 +54,8 @@ class Composer:
     ) -> Composed[M]:
         """The message as bytes, from the account's address, with a fresh
         Date and Message-ID. A reference is filled in from the original,
-        which must be in a folder the caller may read."""
+        which must be in a folder the caller may read. A forward passes on
+        no more of it than the caller may read itself."""
         account = self._calls.record(account_id)
         extras = compose.NO_EXTRAS
         original: Message | None = None
@@ -65,14 +66,16 @@ class Composer:
         reference = message.reference
         if reference is not None:
             original = await self._reading.message(account_id, reference.message_id)
-            reach = await reach_of(self._calls, access, "get_message", account_id)
-            if reach is not None and not reach.sees(original.folder_ids):
-                raise missing_message(reference.message_id)
+            await self._reached(access, "get_message", account_id, original)
+            carried = checks.carried(reference, original)
+            if carried is not None:
+                access.require(carried, account_id)
+                await self._reached(access, carried, account_id, original)
             message, extras = await self._answer(
                 account_id, account.email, message, reference, original
             )
         message_id = compose.new_message_id(account.email)
-        raw = compose.message(
+        written = compose.message(
             message,
             # One stored before names were checked may break a line.
             Recipient.model_construct(
@@ -85,7 +88,16 @@ class Composer:
             draft=draft,
             reference=compose.write_reference(reference) if reference else None,
         )
-        return Composed(raw, message_id, message, original)
+        return Composed(checks.within_a_mail(written), message_id, message, original)
+
+    async def _reached(
+        self, access: Access, operation: str, account_id: str, message: Message
+    ) -> None:
+        """Refuse a message in a folder ``operation`` does not reach, as
+        one that is not there."""
+        reach = await reach_of(self._calls, access, operation, account_id)
+        if reach is not None and not reach.sees(message.folder_ids):
+            raise missing_message(message.id)
 
     def date(self) -> datetime:
         """Now, by the service's clock. ``compose`` writes it in UTC."""
@@ -120,11 +132,10 @@ class Composer:
     ) -> OutgoingAttachment:
         """An attachment of a stored message, to attach again. Not checked
         as a caller's would be: a stranger named it, and a name too long for
-        the API, which the message carried, goes again as it came, on one
-        line, as ``Recipient`` takes a stored display name in ``make``."""
+        the API, which the message carried, goes again as it came."""
         found = await self._reading.attachment(account_id, message_id, attachment_id)
         return OutgoingAttachment.model_construct(
-            filename=text.joined(found.filename or attachment_id),
+            filename=found.filename or attachment_id,
             content_type=found.content_type,
             data=found.data,
         )

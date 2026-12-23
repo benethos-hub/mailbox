@@ -265,6 +265,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
+  answers `400`, as every other list does. It answered the first page
+  again.
+- `benethos-mailbox-service`: a forward passes on no more than the
+  caller may read. It needs `get_attachment` where the original has
+  attachments, and `get_message_raw` with `forward_as: attachment`, each
+  in a folder the grants reach. Without the right it answers `403`. A
+  caller with all of `mail.read` notices nothing, nor does a forward of a
+  mail without attachments, or a reply.
 - `benethos-mailbox-service` and `benethos-mailbox-client`: every HTTP
   client of a process shares one TLS context, where each made its own of
   some hundred KiB. The service needs less memory per Gmail, Microsoft
@@ -884,6 +893,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   "25 MiB". The text said MB. The status and the code stay.
 
 ### Fixed
+- The configuration UI: a time of Send later that is refused is named in
+  the words of the form, and the field is marked.
+- `benethos-mailbox-service`: the file name of an attachment is one line.
+  An encoded name could hold line breaks, which the API handed on.
+- `benethos-mailbox-service`: a draft replaced by one without `text` and
+  `html` loses its text, as `PUT` replaces the whole draft. It kept the
+  old text and was answered as replaced.
+- `benethos-mailbox-service`: a draft or a send of the outbox to an
+  address with a local part beyond ASCII goes out with the subject and
+  the names it was written with. They went out in encoded words of an
+  unknown charset, to every recipient. A direct send was right.
+- `benethos-mailbox-service`: an attachment without a file name is listed
+  when the sender marked it as an attachment, with `filename` null, and
+  counts for `has_attachments`. It was in no list and had no id. A text
+  marked so is an attachment and no longer joined to the body.
+- `benethos-mailbox-service`: the attachments a draft keeps count toward
+  its 25 MiB, so a draft no longer grows beyond them over several saves.
+  A send or a draft that is larger than 40 MiB as a whole answers `400`:
+  such a draft was stored and could then be neither opened nor sent. The
+  attachments of an original that is forwarded come on top of the 25 MiB
+  and count toward the 40.
+- `benethos-mailbox-service`: a draft replaced or deleted while it is
+  being sent answers `409`. On IMAP the new version was stored, answered
+  as saved and then deleted by the send.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It

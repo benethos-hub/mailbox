@@ -3,6 +3,7 @@ attachments one by one."""
 
 from __future__ import annotations
 
+import re
 from base64 import b64encode
 from datetime import UTC, datetime
 from email import message_from_bytes
@@ -216,3 +217,61 @@ def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:
     found = compose.references(answered)
     assert found.in_reply_to == "<own@example.org>"
     assert found.references[-1] == "<own@example.org>"
+
+
+def _headers(raw: bytes) -> dict[bytes, bytes]:
+    """The headers as they are written, but for those of the content: the
+    boundary is each mail's own."""
+    fields = re.split(rb"\r\n(?=\S)", raw.partition(b"\r\n\r\n")[0])
+    found = {name: rest for name, _, rest in (f.partition(b": ") for f in fields)}
+    return {n: rest for n, rest in found.items() if not n.startswith(b"Content-")}
+
+
+@pytest.mark.parametrize(
+    "subject",
+    ["Grüße aus Köln", "Grüße aus Köln und mehr " * 8],
+    ids=["short", "folded"],
+)
+@pytest.mark.parametrize("others", [1, 6])
+def test_a_draft_for_smtputf8_goes_out_as_a_direct_send(
+    subject: str, others: int
+) -> None:
+    """A local part beyond ASCII makes every header raw UTF-8. Read back
+    from the draft, they are what the direct send writes."""
+    named = [Recipient(email="jörg@example.org", name="Jörg")]
+    named += [
+        Recipient(email=f"b{n}@example.org", name=f"Zoë {n}") for n in range(others)
+    ]
+    file = OutgoingAttachment(
+        filename="Übersicht.pdf", content_type="application/pdf", data=b"eA=="
+    )
+    message = DraftMessage(to=named, subject=subject, text="Hi", attachments=[file])
+    sender = Recipient(email="me@example.org", name="Jürgen")
+    sent = compose.message(message, sender, DATE, "<n@example.com>")
+    draft = compose.message(message, sender, DATE, "<n@example.com>", draft=True)
+    out = outbound.outgoing(draft, DATE, "<other@example.com>")
+    assert _headers(out.raw) == _headers(sent)
+    assert out.recipients == message.recipients()
+    apart = outbound.without_attachments(out.raw)
+    assert _headers(apart.message) == _headers(sent)
+    assert [each.filename for each in apart.attachments] == ["Übersicht.pdf"]
+    for raw in (out.raw, apart.message):
+        assert b"unknown-8bit" not in raw
+
+
+def test_a_foreign_draft_with_a_raw_subject_is_written_for_every_server() -> None:
+    """Its addresses are ASCII, so no server needs SMTPUTF8 for it."""
+
+    def subject(raw: bytes) -> bytes:
+        draft = b"To: bob@example.org\r\nSubject: " + raw + b"\r\n\r\nHi\r\n"
+        return _subject(outbound.outgoing(draft, DATE, "<n@example.com>").raw)
+
+    assert subject("Grüße".encode()) == b"=?utf-8?q?Gr=C3=BC=C3=9Fe?="
+    # No UTF-8: nobody can tell what it stands for.
+    assert subject(b"Gr\xfc\xdfe") == b"=?unknown-8bit?q?Gr=FC=DFe?="
+    assert subject(b"=?iso-8859-1?q?Gr=FC=DFe?=") == b"=?iso-8859-1?q?Gr=FC=DFe?="
+
+
+def _subject(raw: bytes) -> bytes:
+    [found] = re.findall(rb"^Subject: (.*)\r$", raw, re.M)
+    return bytes(found)

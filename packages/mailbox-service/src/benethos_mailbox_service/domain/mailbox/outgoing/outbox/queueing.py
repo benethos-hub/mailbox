@@ -53,8 +53,9 @@ def draft_digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-# The drafts a send works on now, by account and draft: one queued, one
-# sent at once, one of a job. Read, sent and deleted is one step.
+# The drafts worked on now, by account and draft: one queued, one sent at
+# once, one of a job, one replaced or deleted. Read, sent and deleted is
+# one step.
 DraftsInHand = KeyedLocks[tuple[str, str]]
 
 
@@ -280,7 +281,9 @@ class Outbox:
         if send_at.tzinfo is None:
             raise BadRequestError("send_at needs a time zone")
         if send_at < now - SLACK:
-            raise BadRequestError("send_at lies in the past")
+            raise BadRequestError("send_at lies in the past", "send_at")
         if send_at > now + FURTHEST:
-            raise BadRequestError(f"send_at lies more than {FURTHEST.days} days ahead")
+            raise BadRequestError(
+                f"send_at lies more than {FURTHEST.days} days ahead", "send_at"
+            )
         return max(send_at, now)

@@ -7498,7 +7498,7 @@
           "mailbox"
         ],
         "summary": "List Threads",
-        "description": "The threads of a folder, newest first. Each is listed where its\nnewest message in the folder is, with what the caller may see of the\nwhole thread. A page is a page of the folder's messages, so it may hold\nfewer threads than `limit`. A later page leaves out what an earlier\none listed. A message the service has no thread for yet (IMAP) is a\nthread of its own under the message's id. POP3 answers `501`.",
+        "description": "The threads of a folder, newest first. Each is listed where its\nnewest message in the folder is, with what the caller may see of the\nwhole thread. A page is a page of the folder's messages, so it may hold\nfewer threads than `limit`. A later page leaves out what an earlier\none listed. In a folder that is not filed by date, such as an IMAP\narchive filled by moving mail, a thread can come again on a later\npage: go by the thread id. A message the service has no thread for yet (IMAP) is a\nthread of its own under the message's id. POP3 answers `501`.",
         "operationId": "list_threads",
         "security": [
           {

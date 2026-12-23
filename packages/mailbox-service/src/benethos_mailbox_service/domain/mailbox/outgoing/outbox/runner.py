@@ -136,7 +136,8 @@ class OutboxRunner:
             return
         hold = self._queued.hold(job)
         if hold.locked():
-            # A direct send has the draft now, and ends or marks its job.
+            # A direct send has the draft now, and ends or marks its job, or
+            # a caller changes it: the next round looks again.
             return
         async with hold:
             await self._taken_up(self._jobs.get(job.id), now)
