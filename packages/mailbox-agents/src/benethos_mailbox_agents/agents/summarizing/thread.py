@@ -51,9 +51,11 @@ async def earlier(message: MailMessage, reader: Reader) -> list[MailMessage]:
     # The order of the service, with the Date header deciding among mails
     # of the same received time, which the service leaves as they came.
     entries = sorted(thread.messages, key=_came)
+    # A list without the mail itself, one too new for it or older than the
+    # newest mails a long thread is listed with, has only those before it.
     place = next(
         (n for n, entry in enumerate(entries) if entry.ref == message.ref),
-        len(entries),
+        sum(_came(entry) < _came(message) for entry in entries),
     )
     room = MAX_TEXT - len(message.text[:MAX_TEXT])
     taken: list[MailMessage] = []

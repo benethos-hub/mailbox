@@ -1571,6 +1571,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a page of the cockpit asked for with a
   position of brackets nested thousands deep is refused with `400`. It
   answered `500` and wrote an error to the log.
+- `benethos-mailbox-agents`: `summarizing` with the unit `thread` no
+  longer takes later mails for earlier ones, for a mail older than the 500
+  newest the service lists of a thread.
 
 ## [0.19.0] - 2026-12-20
 
