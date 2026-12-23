@@ -163,7 +163,7 @@ some folders, such as the invoices, and end after a week.
   tools: [packages/mailbox-agents](packages/mailbox-agents/README.md).
 - **Configuration UI** in the browser under `/ui`: accounts, users,
   rights, tokens, reading and writing mail, the send audit, the outbox,
-  webhooks,
+  webhooks, the settings of the service,
   the status of accounts and sync, the audit of administration, the
   service log.
 - **Operation:** encrypted backup and restore, container images, compose
@@ -321,7 +321,8 @@ which is [experimental](#experimental):
 - [SECURITY.md](SECURITY.md): how to report a vulnerability
 - [containers/](containers/README.md): the Dockerfiles, and compose files
   for operation, for development, for the agents' live setup, for a
-  test mail server and a test database, and for a security test
+  test mail server, a test database and a test authorization server,
+  for a security test and for two demos
 
 ## Development
 
@@ -339,6 +340,8 @@ organisation's reusable workflows. It also installs the packages on the
 lowest versions their `pyproject.toml` allows and runs the tests there,
 checks those versions and every version in `uv.lock` against OSV for
 known vulnerabilities, and checks the brand assets in `assets/brand/`.
+It installs the five built packages without the lockfile, runs the
+storage against PostgreSQL, and builds and starts the three images.
 Every one of these checks has to pass before a change reaches `main`.
 A further job opens the configuration UI and the page `/ui/docs` in
 Chrome, Firefox and WebKit and checks what only a browser shows: the

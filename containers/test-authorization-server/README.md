@@ -1,7 +1,8 @@
 # <img src="../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Test authorization server
 
 Ory Hydra in a container, with a PostgreSQL of its own, as the
-authorization server of the live check of connected apps
+authorization server of the live checks of connected apps,
+`live/mailbox-service/connect.py` and `live/mailbox-mcp/mcp_oauth.py`
 ([docs/LIVE.md](../../docs/LIVE.md#connectpy)). The suite never
 reaches it: there Hydra is a mock, and the authorization server in
 memory stands in for it.
@@ -40,7 +41,7 @@ What it keeps in `secrets/` beside it (not versioned):
 
 - The issuer is `http://127.0.0.1:34444/`, on plain HTTP: Hydra runs
   with `--dev`, for a test alone.
-- The sign-in and the consent go to the service the live check starts
+- The sign-in and the consent go to the service a live check starts
   on `127.0.0.1:34480`: `/ui/connect/login` and `/ui/connect/consent`.
 - Access tokens are opaque and asked for at the server, so a
   connection ended holds at once.

@@ -3,8 +3,9 @@
 A mail server, a mailbox service and a model gateway of their own, for the
 live checks in `live/mailbox-agents/`. Nothing here reaches a real mailbox
 but the one a [copy](#a-copy-of-a-real-mailbox) is read from:
-[Stalwart](https://stalw.art) holds one account made for the agents,
-`agents@agents.test`, filled with invented mail, and the mailbox service is
+[Stalwart](https://stalw.art) holds two accounts made for it,
+`agents@agents.test`, filled with invented mail, and `books@agents.test`,
+where a forward of the agents goes, and the mailbox service is
 built from this checkout, the version of the agents beside it. The
 gateway is [LiteLLM](https://docs.litellm.ai) in front of Claude and of
 local models under [llama.cpp](https://github.com/ggml-org/llama.cpp).

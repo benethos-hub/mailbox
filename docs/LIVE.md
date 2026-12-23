@@ -99,10 +99,11 @@ No check: a tool for one account of a running service. The env file
 names `MAILBOX_SERVICE_URL`, `MAILBOX_SERVICE_TOKEN`, the token of a
 user with `mail.write` on the account, and `MAILBOX_ACCOUNT_ID`, and
 nothing of the shell is read for them. Without `--apply` it counts the
-unread messages and writes nothing. With `--apply` it writes their ids
+unread messages of the inbox and writes nothing. With `--apply` it writes their ids
 to the file `--record` names, then marks them read, 100 in one
 request. `--undo` with that file marks them unread again. `--folder`, an id or
-a role such as `inbox`, narrows it, not with `--undo`. It prints counts
+a role, given once or more, names other folders in place of the inbox,
+not with `--undo`. It prints counts
 alone, and ends with exit code 1 when a message could not be marked. On an
 account that is no test account it runs only on its owner's word.
 
@@ -202,8 +203,9 @@ refuses. The authorization server renews the first token, the renewed
 token goes on in the session the first opened, and `/v1/me` still
 names the first address for it. Last the connection is ended in the
 service: the link not used is gone, and the next request is refused. It prints the `401`s the
-client read, the addresses it asked in order, without a query, and the
-names of the authorization request's parameters, what the consent
+client read, the addresses it asked in order, without a query, the
+names of the authorization request's parameters with the values of
+`resource`, `scope` and `code_challenge_method`, what the consent
 request asks for, and the addresses `/v1/me` names for the token. No token, code,
 challenge, secret or mail content is printed. The app and its
 connection stay at the authorization server until its `setup.sh` makes

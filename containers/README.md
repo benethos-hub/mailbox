@@ -66,7 +66,7 @@ containers/
     setup.sh                     #   makes the server anew
     README.md                    #   how to set it up and run the suite
   test-authorization-server/     # Ory Hydra with a PostgreSQL of its
-                                 #   own, for the live check of
+                                 #   own, for the live checks of
                                  #   connected apps
     compose.yaml                 #   ports on 127.0.0.1 only
     setup.sh                     #   makes the server anew
@@ -84,10 +84,10 @@ containers/
 | `production/mailbox-service-with-mcp-connector/` | experimental: running Mailbox so that an assistant is added by the address of the MCP server alone, in place of `production/mailbox-service/` | from the GitHub container registry, the version named in `.env`, with PostgreSQL, Ory Hydra and Caddy |
 | `development/mailbox-service/` | trying a change in a container | built from this repository |
 | `demo/mailbox-service/` | trying Mailbox with invented mail, from a clone | Stalwart, the published images of the service and the MCP server (built from this repository with `MAILBOX_DEMO_SERVICE=local`) |
-| `demo/mailbox-service-with-mcp-connector/` | experimental: trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (a release with connected apps without it) |
+| `demo/mailbox-service-with-mcp-connector/` | experimental: trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (without it a release that has connected apps and the MCP server's program `oauth`, the first after 0.19.0) |
 | `test-mail-server/` | the adapters against a mail server of our own | Stalwart |
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
-| `test-authorization-server/` | the live check of connected apps | Ory Hydra with PostgreSQL |
+| `test-authorization-server/` | the live checks of connected apps | Ory Hydra with PostgreSQL |
 | `pentest/mailbox-service/` | a security test of the service, closed off | Stalwart, the mailbox service built from this repository, ZAP, nuclei, schemathesis, Ruff, Bandit and Semgrep |
 | `production/mailbox-agents/` | running the agents, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
 | `development/mailbox-agents/` | trying a change of the agents in a container | built from this repository |
@@ -125,7 +125,7 @@ or from an `.env` beside the file, not versioned:
 | Variable | Default | What it is |
 |---|---|---|
 | `MAILBOX_SERVICE_HOST_PORT` | `8080` | the service's port on the host, on `127.0.0.1` |
-| `MAILBOX_SERVICE_LOG_LEVEL`, `MAILBOX_SERVICE_SYNC_INTERVAL` | `INFO`, `300` | settings of the service |
+| `MAILBOX_SERVICE_LOG_LEVEL`, `MAILBOX_SERVICE_SYNC_INTERVAL` | `INFO`, `300` | settings of the service, taken at the first start of its volume, changed on the page Settings after that ([where a setting changes](../packages/mailbox-service/README.md#where-a-setting-changes)) |
 | `MAILBOX_MCP_HOST_PORT` | `8000` | the MCP server's port on the host, on `127.0.0.1` |
 | `MAILBOX_SERVICE_TOKEN` | | the API token of the user the MCP server acts as, made in the UI. The MCP server reads it under the same name. |
 | `MAILBOX_MCP_BEARER_TOKEN` | | what the MCP server's own clients must send |
@@ -169,7 +169,10 @@ version as the PyPI packages:
   them, and that every compose file here publishes its ports on the
   loopback address only, Caddy's 80 and 443 aside. The security test's
   publishes none, which `tests/test_containers.py` holds.
-- Settings come from the environment only.
+- The images read no settings file. The settings of the service that
+  change while it runs are taken from the environment at its first
+  start alone, and kept in its database after that
+  ([where a setting changes](../packages/mailbox-service/README.md#where-a-setting-changes)).
 - The MCP server attaches a file by its path only from the folders
   mounted read-only and named in `MAILBOX_MCP_ATTACH_DIRS`, comma
   separated, each a folder of its own with only what may leave, as the
@@ -180,7 +183,8 @@ version as the PyPI packages:
 - The compose files of `development/` and `production/` cap the log Docker
   keeps of each container at 5 files of 10 MB, the oldest dropped first
   (`x-logging`, and in `mcp.yaml` on the service itself). The test mail
-  server and the test database keep Docker's default. To keep more,
+  server, the test database and the test authorization server keep
+  Docker's default. To keep more,
   raise `max-size` or `max-file`. To keep the log elsewhere, replace the
   driver, for example with `journald`, and read it with `journalctl
   CONTAINER_NAME=<name>`.
@@ -210,9 +214,10 @@ file, and those of `test-database/`, `test-mail-server/`,
 The agents' files of `development/` and `production/` have a step of
 their own, and the security test's publishes no port at all. It also starts the
 service until its health check reports healthy, and the MCP server's
-image twice: once for its version, and once as a catalogue
-(`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools must be as
-many as `docs/mailbox-mcp/mcp-tools-token.json` names. Its job `dockerfile-lint` reads every
+image three times: for its version, for the tools of its programs
+`passthrough` and `oauth`, as many as the record of each names, and as
+a catalogue (`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools
+must be as many as `docs/mailbox-mcp/mcp-tools-token.json` names. Its job `dockerfile-lint` reads every
 Dockerfile with hadolint, and what that finds goes to Security, Code
 scanning.
 
