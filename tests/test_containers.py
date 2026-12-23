@@ -14,6 +14,7 @@ import pytest
 
 from .compose_helpers import (
     CONTAINERS,
+    ISOLATED,
     QUIET,
     around_role,
     entries,
@@ -106,13 +107,6 @@ def test_the_production_readme_downloads_every_file_of_its_folder(
         check=True,
     ).stdout.split()
     assert named == {path.removeprefix(f"{folder}/") for path in kept}
-
-
-# The options that leave an internal bridge no address on the host.
-ISOLATED = (
-    "com.docker.network.bridge.gateway_mode_ipv4: isolated",
-    "com.docker.network.bridge.gateway_mode_ipv6: isolated",
-)
 
 
 def _stripped(found: dict[str, list[str]]) -> dict[str, list[str]]:

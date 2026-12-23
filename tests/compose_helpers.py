@@ -24,6 +24,11 @@ QUIET = [
     "SET LOCAL log_min_duration_statement = -1;",
     "SET LOCAL log_min_error_statement = 'panic';",
 ]
+# The options that leave an internal bridge no address on the host.
+ISOLATED = (
+    "com.docker.network.bridge.gateway_mode_ipv4: isolated",
+    "com.docker.network.bridge.gateway_mode_ipv6: isolated",
+)
 
 
 def section(text: str, indent: int, key: str) -> list[str]:
