@@ -103,6 +103,21 @@ def test_a_wrong_secret_is_refused_and_counted(
     assert client.get("/").status_code == 303
 
 
+def test_a_page_outside_the_frame_has_one_heading_and_one_main(
+    client: TestClient,
+) -> None:
+    """The sign-in and an error page, as the pages of the service."""
+    sign_in = client.get("/login").text
+    signed_in(client)
+    error = client.get("/agents/nobody")
+
+    assert error.status_code == 404
+    for page, heading in ((sign_in, "Sign in to the cockpit"), (error.text, "")):
+        assert page.count("<h1>") == page.count("<main ") == 1
+        assert f"<h1>{heading}" in page
+        assert "<h2" not in page
+
+
 def test_a_sign_in_that_failed_is_said_as_an_error(client: TestClient) -> None:
     def said(notice: str) -> str:
         return client.get(f"/login?notice={notice}").text

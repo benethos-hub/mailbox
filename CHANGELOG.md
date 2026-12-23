@@ -1595,6 +1595,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `eval --agent categorization --recognizer
   invoice` files its report under the version of `categorization`, 4, no
   longer under 3.
+- `benethos-mailbox-agents`: the sign-in and the error page of the cockpit
+  have a main part and a heading of the first level, as the pages of the
+  service, for a screen reader. They look the same.
 
 ## [0.19.0] - 2026-12-20
 
