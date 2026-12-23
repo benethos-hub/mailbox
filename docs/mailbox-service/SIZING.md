@@ -125,6 +125,8 @@ is the process alone. `docker stats` is the container, with the page
 cache and the memory of the kernel. At the end the container held
 130 MiB of anonymous memory, 49 MiB of page cache and 20 MiB of the
 kernel's. The limit counts the container, the alerts read the process.
+Neither figure is always the larger: at idle the process counted
+143 MiB and the container 119.
 
 No leak showed in three and a half hours. The MCP server and Stalwart
 stayed flat. The process of the service grew 3.4 MiB an hour at
@@ -209,7 +211,24 @@ Prometheus](../../containers/production/mailbox-service/README.md#monitoring-wit
 The MCP server writes no figures. Its net is the limit and the
 restart.
 
-## 7. What the run did not cover
+## 7. With the limits in force
+
+Checked 2026-12-23 on commit `86109992` with the limits added: the same
+demo, the same three settings and ten minutes of the same load, 4,654
+calls, about 7.8 a second.
+
+- `docker inspect` named 2 GiB for the service and 1 GiB for the MCP
+  server, and the kernel held the same numbers in `memory.max`. The
+  `tools` container had 2 GiB, Stalwart no limit.
+- For swap the kernel held the same number again, 2 GiB for the
+  service and 1 GiB for the MCP server.
+- All three containers stayed healthy. None was ended for its memory,
+  and none started again under the load.
+- The highest values of `docker stats`: 128 MiB for the service,
+  80 MiB for the MCP server, 81 MiB for Stalwart. The process of the
+  service counted 150 MiB at the end.
+
+## 8. What the run did not cover
 
 - Large mailboxes, and more than 16 accounts. The mail server of the
   demo took no connection beyond 16.
