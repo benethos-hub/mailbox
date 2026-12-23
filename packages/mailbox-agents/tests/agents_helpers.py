@@ -8,6 +8,7 @@ command line, and a look at what became of a message."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
@@ -315,6 +316,15 @@ def held(world: Wired, message_id: str) -> list[str | None]:
     carried out."""
     ref = MessageRef(account_id=ACCOUNT, message_id=message_id)
     return [a.held for a in world.store.actions(ref)]
+
+
+def drafted(world: Wired) -> list[dict[str, Any]]:
+    """What each request for a draft asked, in their order."""
+    return [
+        json.loads(r.content)
+        for r in world.service.requests
+        if r.method == "POST" and r.url.path.endswith("/drafts")
+    ]
 
 
 def item(world: Wired, message_id: str) -> OpenItem | None:

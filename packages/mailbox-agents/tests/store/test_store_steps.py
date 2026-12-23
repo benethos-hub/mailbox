@@ -31,13 +31,10 @@ from benethos_mailbox_agents.store.migrations import (
     versions,
 )
 
+from .store_helpers import read
+
 NOW = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
 REF = MessageRef(account_id="acc", message_id="m1")
-
-
-def _read(path: Path, sql: str) -> list[tuple[object, ...]]:
-    with closing(sqlite3.connect(path)) as db:
-        return db.execute(sql).fetchall()
 
 
 class _Broken(Migration):
@@ -179,7 +176,7 @@ def test_a_file_of_an_earlier_schema_is_brought_forward(tmp_path: Path) -> None:
     with Store.open(path) as store:
         assert store.migrated is not None
         assert (store.migrated.before, store.migrated.after) == (1, SCHEMA_VERSION)
-        columns = _read(path, "PRAGMA table_info(open_items)")
+        columns = read(path, "PRAGMA table_info(open_items)")
     assert "keyword_recorded_stage" in {row[1] for row in columns}
 
 

@@ -11,19 +11,12 @@ import httpx
 import pytest
 
 from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
-from benethos_mailbox_agents.agents.summarizing.schema import CARD, MAX_TEXT
+from benethos_mailbox_agents.agents.summarizing.schema import MAX_TEXT
 from benethos_mailbox_agents.agents.summarizing.thread import MAX_MESSAGES
 
 from ...agents_fake import wire_message
 from ...agents_helpers import Wired, decision, run, settings, wired
-
-
-def card(label: str, quote: str, **fields: tuple[str, str]) -> dict[str, Any]:
-    found: dict[str, Any] = {"label": label, "quote": quote}
-    for name in CARD:
-        given = fields.get(name)
-        found[name] = None if given is None else {"value": given[0], "quote": given[1]}
-    return found
+from .summarizing_helpers import card
 
 
 def agent(unit: str = "thread") -> Summarizing:

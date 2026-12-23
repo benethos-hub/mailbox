@@ -13,6 +13,7 @@ from benethos_mailbox_agents.runtime import grants
 from ..agents_fake import ACCOUNT
 from ..agents_helpers import Wired, settings
 from .actions_helpers import Every
+from .sends_helpers import me_asked
 
 SIGN = "agent-invoice"
 
@@ -30,10 +31,6 @@ class Checking(Every):
 class Telling(Every):
     def hands_over(self) -> tuple[HandOverRule, ...]:
         return (HandOverRule((SIGN,), "reader", (), ("text",)),)
-
-
-def me_asked(world: Wired) -> int:
-    return sum(1 for r in world.service.requests if r.url.path == "/v1/me")
 
 
 async def test_the_right_lets_it_start(actions_world: Wired) -> None:

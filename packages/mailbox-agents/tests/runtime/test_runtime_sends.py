@@ -25,6 +25,7 @@ from .sends_helpers import (
     jobs,
     keyword_set,
     lost,
+    me_asked,
     metric,
     requests,
     sent,
@@ -221,10 +222,6 @@ GOOD = {
 
 def rights(**changed: object) -> dict[str, object]:
     return {**GOOD, **changed}
-
-
-def me_asked(world: Wired) -> int:
-    return sum(1 for r in world.service.requests if r.url.path == "/v1/me")
 
 
 async def test_a_narrowed_grant_lets_it_send(actions_world: Wired) -> None:

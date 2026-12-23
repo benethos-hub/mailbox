@@ -5,7 +5,6 @@ docs/mailbox-agents/concept/agent-categorization.md."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -19,8 +18,7 @@ from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.categorization.lists import read_chain
 from benethos_mailbox_agents.contract import Action
 
-from ...agents_fake import wire_message
-from ...agents_helpers import Wired, actions, mail, run, settings, wired
+from ...agents_helpers import Wired, actions, mail, run, settings
 
 
 def listed(first_stage: str | None = None, second_stage: str | None = None) -> Any:
@@ -52,63 +50,54 @@ def agent(tmp_path: Path, chain: Any, stage: str = "full") -> Categorization:
     return Categorization(settings(stage=stage, categorization_file=path))
 
 
-@pytest.fixture
-async def stage_world(tmp_path: Path) -> AsyncIterator[Wired]:
-    async with wired(tmp_path) as found:
-        found.service.add(
-            wire_message("hosting", sender="billing@hosting.example"), change=None
-        )
-        yield found
-
-
 async def test_the_keywords_of_the_list_are_set_and_nothing_moved(
-    stage_world: Wired, tmp_path: Path
+    hosting_world: Wired, tmp_path: Path
 ) -> None:
-    assert await run(stage_world, "hosting", agent(tmp_path, listed())) == "done"
+    assert await run(hosting_world, "hosting", agent(tmp_path, listed())) == "done"
 
-    found = mail(stage_world, "hosting")
+    found = mail(hosting_world, "hosting")
     assert found["folder_ids"] == ["inbox"]
     assert found["keywords"] == ["agent-hosting", "agent-hosting-paid"]
-    assert actions(stage_world, "hosting") == [
+    assert actions(hosting_world, "hosting") == [
         ("add_keyword", "agent-hosting", True),
         ("add_keyword", "agent-hosting-paid", True),
     ]
 
 
 async def test_an_entry_in_shadow_is_recorded_while_the_agent_acts_in_full(
-    stage_world: Wired, tmp_path: Path
+    hosting_world: Wired, tmp_path: Path
 ) -> None:
     chain = listed(first_stage="shadow")
 
-    assert await run(stage_world, "hosting", agent(tmp_path, chain)) == "done"
+    assert await run(hosting_world, "hosting", agent(tmp_path, chain)) == "done"
 
-    assert mail(stage_world, "hosting")["keywords"] == ["agent-hosting-paid"]
-    assert actions(stage_world, "hosting") == [
+    assert mail(hosting_world, "hosting")["keywords"] == ["agent-hosting-paid"]
+    assert actions(hosting_world, "hosting") == [
         ("add_keyword", "agent-hosting", False),
         ("add_keyword", "agent-hosting-paid", True),
     ]
 
 
 async def test_in_suggest_the_keywords_are_set(
-    stage_world: Wired, tmp_path: Path
+    hosting_world: Wired, tmp_path: Path
 ) -> None:
     sorter = agent(tmp_path, listed(), stage="suggest")
 
-    assert await run(stage_world, "hosting", sorter) == "done"
+    assert await run(hosting_world, "hosting", sorter) == "done"
 
-    found = mail(stage_world, "hosting")
+    found = mail(hosting_world, "hosting")
     assert found["folder_ids"] == ["inbox"]
     assert found["keywords"] == ["agent-hosting", "agent-hosting-paid"]
 
 
 async def test_a_keyword_whose_entry_says_suggest_is_set_in_full(
-    stage_world: Wired, tmp_path: Path
+    hosting_world: Wired, tmp_path: Path
 ) -> None:
     chain = listed(second_stage="suggest")
 
-    assert await run(stage_world, "hosting", agent(tmp_path, chain)) == "done"
+    assert await run(hosting_world, "hosting", agent(tmp_path, chain)) == "done"
 
-    assert mail(stage_world, "hosting")["keywords"] == [
+    assert mail(hosting_world, "hosting")["keywords"] == [
         "agent-hosting",
         "agent-hosting-paid",
     ]
