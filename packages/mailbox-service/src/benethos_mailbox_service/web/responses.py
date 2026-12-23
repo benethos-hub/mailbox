@@ -36,15 +36,19 @@ def download(
     """Bytes to save as a file, never rendered in the browser. A text
     names ``charset`` where Python knows it as one for text. Without it,
     the type stands alone: the framework would add UTF-8, which the bytes
-    need not be. A type a header cannot carry is sent as bytes."""
+    need not be. A type a header cannot carry is sent as bytes, which
+    have no charset."""
     content_type = checked_type(media_type)
-    if charset is not None and _text_charset(charset):
-        content_type = f"{media_type}; charset={charset}"
+    carried = content_type == media_type
+    if carried and charset is not None and _text_charset(charset):
+        content_type = f"{content_type}; charset={charset}"
+    # A slash too: the value of filename* takes none (RFC 5987).
+    named = quote(filename, safe="")
     return Response(
         content=data,
         headers={
             "Content-Type": content_type,
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            "Content-Disposition": f"attachment; filename*=UTF-8''{named}",
         },
     )
 

@@ -875,6 +875,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: the name of a download with a slash is
+  escaped in `Content-Disposition`, as RFC 5987 asks.
 - `benethos-mailbox-service`: the log page keeps the last 1,000 lines
   of requests and the last 1,000 others, in one order. They shared 1,000
   places, so requests pushed out every warning.
