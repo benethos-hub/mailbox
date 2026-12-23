@@ -305,6 +305,9 @@ reports/mailbox-agents/ # evaluation reports, numbers only, versioned
 assets/mailbox-agents/  # brand/icon.svg and architecture/architecture.html,
                         # the diagram of the README, and the PNGs
                         # build.py renders from them
+assets/live/mailbox-agents/
+                        # architecture/, the diagram of the live
+                        # setup's README, rendered by the same build.py
 ```
 
 ## Design decisions
