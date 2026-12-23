@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable
+from datetime import timedelta
+from email import message_from_bytes
 from typing import Any
 
 import pytest
@@ -13,6 +15,7 @@ import pytest
 from benethos_mailbox_service.data.models import (
     DraftMessage,
     Message,
+    OutboxJob,
     OutgoingMessage,
     Recipient,
     SendResult,
@@ -27,6 +30,8 @@ from benethos_mailbox_service.errors import (
 from ....conftest import ADMIN
 from .outbox_helpers import Outbox, build
 
+# A draft of another mail client, without a Message-ID.
+UNNAMED = b"To: bob@example.com\r\nSubject: Hi\r\n\r\nHi.\r\n"
 DRAFT = DraftMessage(to=[Recipient(email="bob@example.com")], text="Hi.")
 
 
@@ -45,6 +50,21 @@ def _slow(box: Outbox) -> None:
         return await real(raw, sender, recipients)
 
     provider.send = send  # type: ignore[method-assign]
+
+
+def _losing_the_answer(box: Outbox, *, went_out: bool) -> None:
+    """The answer to the next send is lost, after the server took the mail
+    or before."""
+    provider = box.memory()
+    real = provider.send
+
+    async def lost(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        provider.send = real  # type: ignore[method-assign]
+        if went_out:
+            await real(raw, sender, recipients)
+        raise OutcomeUnknownError("lost")
+
+    provider.send = lost  # type: ignore[method-assign]
 
 
 def _sending(box: Outbox, draft_id: str) -> Awaitable[SendResult]:
@@ -124,16 +144,7 @@ def test_a_draft_that_waits_and_may_be_out_is_looked_for_first(
     """Sent by hand, and the server's answer lost: its job does not send
     it once more."""
     job = box.queue(minutes=1)
-    provider = box.memory()
-    real = provider.send
-
-    async def lost(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
-        provider.send = real  # type: ignore[method-assign]
-        if went_out:
-            await real(raw, sender, recipients)
-        raise OutcomeUnknownError("lost")
-
-    provider.send = lost  # type: ignore[method-assign]
+    _losing_the_answer(box, went_out=went_out)
     with pytest.raises(OutcomeUnknownError):
         asyncio.run(_sending(box, job.draft_id))
     before = len(box.sent())
@@ -147,6 +158,30 @@ def test_a_draft_that_waits_and_may_be_out_is_looked_for_first(
     # In the sent folder it is told as sent, else it goes out now.
     assert box.job(job.id).state == "sent"
     assert len(box.sent()) == 1
+
+
+def test_a_draft_without_an_id_goes_out_under_the_one_its_job_looks_for(
+    box: Outbox,
+) -> None:
+    """A draft another mail client made may carry no Message-ID. Sent by
+    hand while it waits, it gets the job's, by which the job finds it."""
+    outgoing = box.services.mailbox.outgoing
+
+    async def queued() -> OutboxJob:
+        kept = await box.memory().save_draft(UNNAMED, None)
+        send_at = box.clock.now + timedelta(minutes=1)
+        return await outgoing.queue_draft(box.access, box.account_id, kept.id, send_at)
+
+    job = asyncio.run(queued())
+    _losing_the_answer(box, went_out=True)
+    with pytest.raises(OutcomeUnknownError):
+        asyncio.run(_sending(box, job.draft_id))
+    for seconds in (61, 900):
+        box.clock.tick(seconds=seconds)
+        box.round()
+    assert box.job(job.id).state == "sent"
+    [raw] = box.sent()
+    assert message_from_bytes(raw)["Message-ID"] == job.message_id_header
 
 
 def test_a_failed_send_frees_its_key_for_the_outbox(box: Outbox) -> None:
