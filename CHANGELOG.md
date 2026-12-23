@@ -1458,6 +1458,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The text of an HTML mail: a style is read in ASCII alone, as a
   browser reads it. `font-size` with digits of another script hid a text
   a person sees, or showed one a person does not see.
+- `MAILBOX_SERVICE_DATABASE_URL` takes a server by its IPv6 address
+  without a port, such as `postgresql://mailbox@[::1]/mailbox`. Port 0
+  is refused. It was taken as 5432 without a word.
 
 ## [0.19.0] - 2026-12-20
 
