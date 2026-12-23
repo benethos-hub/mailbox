@@ -9,7 +9,7 @@ it.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -28,7 +28,7 @@ from ....data.models import (
     SendResult,
 )
 from ....data.storage import OutboxRepository
-from ....errors import ConflictError, NotFoundError, OutcomeUnknownError
+from ....errors import ConflictError, NotFoundError
 from ...accounts import NEEDS, drafts
 from ...activity import ActivityLog
 from ...rights import Access
@@ -311,12 +311,7 @@ class Outgoing:
             raise ConflictError("this draft is being sent already")
         async with hold:
             job = self.outbox.waiting(account_id, draft_id)
-            try:
-                return await self._send_draft(access, account_id, draft_id, keep, job)
-            except OutcomeUnknownError as exc:
-                if job is not None:
-                    self.outbox.may_be_out(job, exc.code)
-                raise
+            return await self._send_draft(access, account_id, draft_id, keep, job)
 
     async def _send_draft(
         self,
@@ -326,8 +321,8 @@ class Outgoing:
         keep: Keep | None,
         job: OutboxJob | None,
     ) -> SendResult:
-        """``job``: the one the draft waits with. The mail goes out under
-        its Message-ID, by which the job finds it."""
+        """``job``: the one the draft waits with, ended by this send. The
+        mail goes out under its Message-ID, by which the job finds it."""
         account = self._calls.record(account_id)
         stored = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
@@ -339,9 +334,21 @@ class Outgoing:
             message_id or compose.new_message_id(account.email),
         )
         recipients = checks.addressed(out.recipients)
-        result = await self._delivery.deliver(
-            access, "send_draft", account, out.raw, recipients, out.message_id, keep
-        )
+
+        def send() -> Awaitable[SendResult]:
+            return self._delivery.deliver(
+                access, "send_draft", account, out.raw, recipients, out.message_id, keep
+            )
+
+        if job is None:
+            result = await send()
+        else:
+            result = await self.outbox.send_directly(job, send)
+            # Before the draft goes: it may outlive the send.
+            with self._delivery.after_sending(
+                access, account, "its job in the outbox is not ended"
+            ):
+                self.outbox.sent_directly(job)
         # Sent: from here on nothing may fail, or a client would send again.
         with self._delivery.after_sending(access, account, "the draft is still there"):
             await self._calls.delete_draft(account_id, draft_id)

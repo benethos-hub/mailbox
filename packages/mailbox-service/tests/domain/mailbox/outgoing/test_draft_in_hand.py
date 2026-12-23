@@ -17,17 +17,22 @@ from benethos_mailbox_service.data.models import (
     Message,
     OutboxJob,
     OutgoingMessage,
+    ProviderType,
     Recipient,
     SendResult,
     SentMessage,
 )
+from benethos_mailbox_service.domain.rights import permissions
 from benethos_mailbox_service.errors import (
     ConflictError,
+    MailboxServiceError,
+    NotSupportedError,
     OutcomeUnknownError,
     ProviderUnavailableError,
 )
 
-from ....conftest import ADMIN
+from .... import conformance_helpers
+from ....conftest import ADMIN, create_account
 from .outbox_helpers import Outbox, build
 
 # A draft of another mail client, without a Message-ID.
@@ -77,6 +82,22 @@ async def _draft(box: Outbox) -> str:
     return (await outgoing.create_draft(box.access, box.account_id, DRAFT)).id
 
 
+def _waiting(box: Outbox, raw: bytes | None) -> OutboxJob:
+    """A draft put into the outbox for a minute from now: ``raw`` as
+    another mail client stored it, else one the service made."""
+    outgoing = box.services.mailbox.outgoing
+
+    async def queued() -> OutboxJob:
+        if raw is None:
+            draft_id = await _draft(box)
+        else:
+            draft_id = (await box.memory().save_draft(raw, None)).id
+        send_at = box.clock.now + timedelta(minutes=1)
+        return await outgoing.queue_draft(box.access, box.account_id, draft_id, send_at)
+
+    return asyncio.run(queued())
+
+
 def test_a_draft_sent_twice_at_once_goes_out_once(box: Outbox) -> None:
     _slow(box)
 
@@ -122,10 +143,12 @@ def test_a_draft_that_waits_may_be_sent_at_once(box: Outbox) -> None:
         await _sending(box, draft_id)
         return job.id
 
-    job_id = asyncio.run(now())
+    ended = box.job(asyncio.run(now()))
+    assert (ended.state, ended.last_error) == ("cancelled", "sent_directly")
     box.round()
-    assert box.job(job_id).state == "cancelled"
+    assert box.job(ended.id) == ended
     assert len(box.sent()) == 1
+    assert box.outcomes().count(("cancelled", "sent_directly")) == 1
 
 
 def test_a_draft_that_may_be_out_is_not_sent_by_hand(box: Outbox) -> None:
@@ -165,14 +188,7 @@ def test_a_draft_without_an_id_goes_out_under_the_one_its_job_looks_for(
 ) -> None:
     """A draft another mail client made may carry no Message-ID. Sent by
     hand while it waits, it gets the job's, by which the job finds it."""
-    outgoing = box.services.mailbox.outgoing
-
-    async def queued() -> OutboxJob:
-        kept = await box.memory().save_draft(UNNAMED, None)
-        send_at = box.clock.now + timedelta(minutes=1)
-        return await outgoing.queue_draft(box.access, box.account_id, kept.id, send_at)
-
-    job = asyncio.run(queued())
+    job = _waiting(box, UNNAMED)
     _losing_the_answer(box, went_out=True)
     with pytest.raises(OutcomeUnknownError):
         asyncio.run(_sending(box, job.draft_id))
@@ -182,6 +198,168 @@ def test_a_draft_without_an_id_goes_out_under_the_one_its_job_looks_for(
     assert box.job(job.id).state == "sent"
     [raw] = box.sent()
     assert message_from_bytes(raw)["Message-ID"] == job.message_id_header
+
+
+# A draft the service made, and one of another mail client.
+BOTH = pytest.mark.parametrize("raw", [None, UNNAMED], ids=["ours", "unnamed"])
+
+
+def _rounds(box: Outbox) -> None:
+    """The job's time comes, then the time an unclear one waits."""
+    for seconds in (61, 900):
+        box.clock.tick(seconds=seconds)
+        box.round()
+
+
+@BOTH
+@pytest.mark.parametrize(
+    "refusal", [ProviderUnavailableError("away"), NotSupportedError("no UIDPLUS")]
+)
+def test_a_draft_that_outlives_its_direct_send_goes_out_once(
+    box: Outbox, raw: bytes | None, refusal: MailboxServiceError
+) -> None:
+    """The draft cannot be deleted, once or never: its job is ended by the
+    send, not by the draft that is gone."""
+    job = _waiting(box, raw)
+
+    async def refused(draft_id: str) -> None:
+        raise refusal
+
+    box.memory().delete_draft = refused  # type: ignore[method-assign]
+    asyncio.run(_sending(box, job.draft_id))
+    assert box.job(job.id).state == "cancelled"
+    assert box.drafts() == [job.draft_id]
+    _rounds(box)
+    assert box.job(job.id).state == "cancelled" and len(box.sent()) == 1
+
+
+@BOTH
+def test_a_direct_send_cut_off_is_looked_for_first(
+    box: Outbox, raw: bytes | None
+) -> None:
+    """The service stops after the server took the mail and before it says
+    so: the job was marked before the server was asked."""
+    job = _waiting(box, raw)
+    provider = box.memory()
+    real = provider.send
+
+    async def cut_off(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        provider.send = real  # type: ignore[method-assign]
+        await real(raw, sender, recipients)
+        raise asyncio.CancelledError
+
+    provider.send = cut_off  # type: ignore[method-assign]
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(_sending(box, job.draft_id))
+    assert box.job(job.id).unclear_since is not None
+    _rounds(box)
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+@BOTH
+def test_a_job_due_during_a_direct_send_waits_for_its_outcome(
+    box: Outbox, raw: bytes | None
+) -> None:
+    """Its time comes while the server has the mail, and the answer is
+    lost: the round leaves the job alone, the next one looks first."""
+    job = _waiting(box, raw)
+    provider = box.memory()
+    real = provider.send
+
+    async def lost(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        provider.send = real  # type: ignore[method-assign]
+        await real(raw, sender, recipients)
+        box.clock.tick(seconds=3600)
+        await box.runner.send_due()
+        assert box.job(job.id).state == "queued"
+        raise OutcomeUnknownError("lost")
+
+    provider.send = lost  # type: ignore[method-assign]
+    with pytest.raises(OutcomeUnknownError):
+        asyncio.run(_sending(box, job.draft_id))
+    _rounds(box)
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+def test_a_round_reads_a_job_as_it_stands_once_it_has_the_draft(box: Outbox) -> None:
+    """A direct send ends unclear between the round's list and the job's
+    turn: the round does not go by what it read before."""
+    other = create_account(
+        box.services.accounts, ProviderType.MEMORY, "two@example.com"
+    ).id
+    before = box.queue(account_id=other)
+    box.clock.tick(seconds=1)
+    job = box.queue()
+    _losing_the_answer(box, went_out=True)
+    first = box.memory(other)
+    real = first.send
+
+    async def meanwhile(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        with pytest.raises(OutcomeUnknownError):
+            await _sending(box, job.draft_id)
+        return await real(raw, sender, recipients)
+
+    first.send = meanwhile  # type: ignore[method-assign]
+    box.round()
+    assert box.job(before.id).state == "sent"
+    assert box.job(job.id).unclear_since is not None
+    _rounds(box)
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+def test_a_direct_send_that_failed_leaves_the_job_as_it_was(box: Outbox) -> None:
+    job = _waiting(box, None)
+    box.failing(ProviderUnavailableError("away"))
+    with pytest.raises(ProviderUnavailableError):
+        asyncio.run(_sending(box, job.draft_id))
+    assert box.job(job.id) == job
+    box.clock.tick(seconds=61)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+def test_a_job_cancelled_during_the_direct_send_stays_ended(box: Outbox) -> None:
+    job = _waiting(box, None)
+    outgoing = box.services.mailbox.outgoing
+    provider = box.memory()
+    real = provider.get_draft
+
+    async def meanwhile(draft_id: str) -> bytes:
+        provider.get_draft = real  # type: ignore[method-assign]
+        outgoing.jobs.cancel_send(box.access, box.account_id, job.id)
+        return await real(draft_id)
+
+    provider.get_draft = meanwhile  # type: ignore[method-assign]
+    asyncio.run(_sending(box, job.draft_id))
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == ("cancelled", "cancelled_by_user")
+    assert len(box.sent()) == 1
+
+
+def test_a_draft_of_a_server_without_uidplus_goes_out_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Such a server deletes no draft for good, with nothing failing."""
+    found = conformance_helpers.box("imap")
+    found.fake.announced.remove("UIDPLUS")
+    services, account_id = conformance_helpers.services_of(found, monkeypatch)
+    user = services.users.create_user(
+        ADMIN, "sender", [], [], service=[permissions.ADMIN]
+    )
+    access = services.auth.access_of(user.id)
+    assert access is not None and services.outbox is not None
+    runner, outgoing = services.outbox, services.mailbox.outgoing
+
+    async def queued_then_sent() -> OutboxJob:
+        draft = await outgoing.create_draft(access, account_id, DRAFT)
+        job = await outgoing.queue_draft(access, account_id, draft.id)
+        await outgoing.send_draft(access, account_id, draft.id)
+        await runner.send_due()
+        return job
+
+    job = asyncio.run(queued_then_sent())
+    assert found.smtp is not None and len(found.smtp.sent) == 1
+    assert outgoing.outbox.jobs.get(job.id).state == "cancelled"
 
 
 def test_a_failed_send_frees_its_key_for_the_outbox(box: Outbox) -> None:

@@ -1416,7 +1416,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `message.updated` alone, so a webhook or an agent never heard of it.
 - `benethos-mailbox-service`: a draft that waits in the outbox and is sent
   by hand is not sent a second time when the answer of the server was
-  lost: its job looks into the sent folder first.
+  lost: its job looks into the sent folder first. The same holds when
+  the send is cut off, or the job comes due meanwhile. Once the mail
+  went out, the job ends as `cancelled` with the code `sent_directly`,
+  also when the draft stays, as on a mail server without UIDPLUS.
 - `benethos-mailbox-service`: a draft with an empty `Message-ID` of
   another mail client is sent. One that cannot be written anew answers
   `400`, and a queued one changed into such a draft is cancelled. On
