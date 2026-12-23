@@ -150,12 +150,12 @@ class Console(Redacting):
 class Json(Redacting):
     """Each line as one JSON object, for a log collector: ``time`` as
     every line writes it, ``level``, ``source`` (the logger's whole
-    name), ``message``, ``traceback`` where there is one, and the fields
-    ``fields_of`` gives, which never replace these. A noted secret is
-    masked in each text before it is encoded, since JSON writes quotes,
-    backslashes and line breaks anew. What the other lines write as an
-    escape is one of JSON's here, so whoever reads the line gets the
-    character back."""
+    name), ``message``, ``traceback`` and ``stack`` where there is one,
+    and the fields ``fields_of`` gives, which never replace these. A
+    noted secret is masked in each text before it is encoded, since JSON
+    writes quotes, backslashes and line breaks anew. What the other lines
+    write as an escape is one of JSON's here, so whoever reads the line
+    gets the character back."""
 
     def __init__(self, fields_of: FieldsOf | None = None) -> None:
         super().__init__()
@@ -170,6 +170,8 @@ class Json(Redacting):
         }
         if record.exc_info:
             found["traceback"] = self.formatException(record.exc_info)
+        if record.stack_info:
+            found["stack"] = self.formatStack(record.stack_info)
         own = self._fields_of(record) if self._fields_of is not None else None
         for key, value in (own or {}).items():
             found.setdefault(key, value)
@@ -206,9 +208,13 @@ def to_stream(
     line_of: LineOf | None = None,
 ) -> logging.Handler:
     """One handler on ``stream``, stderr by default, the root at WARNING
-    and ``package`` at ``level``: the lines of a library from WARNING on,
-    whatever the level says. ``colours`` defaults to whether the stream
-    is a terminal. A second call replaces the handler of the first."""
+    and ``package`` at ``level``, a number or a name of ``LEVELS`` in
+    either case: the lines of a library from WARNING on, whatever the
+    level says. ``colours`` defaults to whether the stream is a terminal.
+    A second call replaces the handler of the first."""
+    number = LEVELS.get(level.lower()) if isinstance(level, str) else level
+    if number is None:
+        raise ValueError(f"unknown level {level!r}: one of {', '.join(LEVELS)}")
     target = stream or sys.stderr
     if colours is None:
         colours = colours_wanted(target)
@@ -220,7 +226,5 @@ def to_stream(
         root.removeHandler(old)
     root.addHandler(handler)
     root.setLevel(logging.WARNING)
-    logging.getLogger(package).setLevel(
-        level.upper() if isinstance(level, str) else level
-    )
+    logging.getLogger(package).setLevel(number)
     return handler
