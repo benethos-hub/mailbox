@@ -50,7 +50,8 @@ request stays visible, storable and mockable.
   model, on `/v1/chat/completions` and `/chat/completions` with the type
   `budget_exceeded` in `error`, and on `/a2a/<agent>` with a JSON-RPC
   error whose `data` holds that type (measured 2026-11-29 and 2026-12-04
-  with a key of budget 0). Only that type tells it: another `422` stays a
+  with a key of budget 0). LiteLLM 1.108.34 names it in `error` on
+  `/a2a/<agent>` as well (measured 2026-12-23). Only that type tells it: another `422` stays a
   refused request. The message of the refusal names the key, so nothing
   of it is passed on.
 - **An answer outside the schema, or a request the gateway refuses** with

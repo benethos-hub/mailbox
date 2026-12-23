@@ -192,9 +192,22 @@ SPENT = {
     },
 }
 
+# The same from LiteLLM 1.108.34 on 2026-12-23: the type in the error.
+SPENT_LTS = {
+    "error": {
+        "message": "Budget has been exceeded! Key=k Current cost: 0.0",
+        "type": "budget_exceeded",
+        "param": None,
+        "code": "422",
+    }
+}
 
-async def test_a_spent_budget_is_no_answer_and_no_refusal() -> None:
-    async with _gateway(_answering(SPENT, status=422)) as gateway:
+
+@pytest.mark.parametrize("spent", [SPENT, SPENT_LTS], ids=["1.110.4", "1.108.34"])
+async def test_a_spent_budget_is_no_answer_and_no_refusal(
+    spent: dict[str, Any],
+) -> None:
+    async with _gateway(_answering(spent, status=422)) as gateway:
         with pytest.raises(BudgetSpentError):
             await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 

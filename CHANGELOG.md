@@ -235,6 +235,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- The live setup of the agents: its model gateway follows LiteLLM's LTS
+  line, `ghcr.io/berriai/litellm:1.108.34-lts`, where it ran 1.114.2,
+  and still runs without the rights of root. A setup made before takes
+  it with `docker compose up -d` or a run of `setup.sh`.
 - `benethos-mailbox-agents`: a hand-over with `"include": ["text"]` cuts
   what it hands on as the prompts do: the address at 320 characters, the
   name and the subject at 300, the text at 8000.

@@ -26,6 +26,7 @@ is a manual aid, never part of `uv run pytest`.
   - [Embeddings](#embeddings)
   - [Comparing models](#comparing-models)
   - [What a model costs](#what-a-model-costs)
+- [The gateway's version](#the-gateways-version)
 - [Ports](#ports)
 - [Use it](#use-it)
   - [A forward sent](#a-forward-sent)
@@ -356,6 +357,29 @@ about 570.
 A dozen invented messages show a model that fails outright, not which of
 the good ones is best. That takes the evaluation on real mail of
 [docs/mailbox-agents/concept/evaluation.md](../../../docs/mailbox-agents/concept/evaluation.md).
+
+## The gateway's version
+
+Since 2026-12-23 the gateway follows LiteLLM's LTS line, 1.108. It takes
+security fixes and larger faults mended, no new features, where a new
+version of LiteLLM comes out about each week. `compose.yaml` pins the
+image by its version, `1.108.34-lts`, and its digest. LiteLLM plans to
+support 1.108 until about the middle of February 2027
+([its versions](https://docs.litellm.ai/docs/enterprise/version_support)).
+
+- **A patch of the line**, such as `1.108.35-lts`, changes the tag and
+  the digest, no more.
+- **A new line** is measured before it is taken: a call through an
+  alias with its price, an embedding, a key whose budget is spent, a
+  message to an agent over A2A in 1.0 and 0.3, and that no prompt
+  stands in the log or the database. Measured so on 2026-12-23, 1.108.34
+  answers as 1.114.2 did. One form differs, and the agents read both
+  ([a key whose budget is spent](../../../docs/mailbox-agents/concept/model-gateway.md)).
+- **A database a newer version made** is opened: the gateway starts,
+  says in its log that it holds migrations it does not know, and
+  applies none. A key made before worked on, with what it had spent
+  (measured 2026-12-23, from 1.114.2). A run of `setup.sh` makes the
+  database anew.
 
 ## Ports
 

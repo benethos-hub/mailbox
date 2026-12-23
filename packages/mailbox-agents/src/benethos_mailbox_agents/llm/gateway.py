@@ -414,9 +414,10 @@ def _check(response: httpx.Response) -> None:
 def _budget_spent(response: httpx.Response) -> bool:
     """Whether the gateway refused the key as its budget is spent. LiteLLM
     answers 422 with the type ``budget_exceeded``, before it asks a model,
-    under ``error`` for the API of the models and under ``error.data`` of
-    a JSON-RPC answer for an agent (measured 2026-12-04 on 1.110.4). Only
-    the type is read: the message names the key."""
+    under ``error`` for the API of the models. For an agent it stands
+    under ``error.data`` of a JSON-RPC answer (measured 2026-12-04 on
+    1.110.4) or under ``error`` as well (2026-12-23 on 1.108.34). Only the
+    type is read: the message names the key."""
     if response.status_code != 422:
         return False
     try:
