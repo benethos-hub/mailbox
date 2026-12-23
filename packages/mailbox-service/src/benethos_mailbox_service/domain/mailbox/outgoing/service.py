@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from ....common.clock import utc_now
 from ....common.settable import Settable
-from ....data.mail import compose, convert
+from ....data.mail import compose, convert, outbound
 from ....data.models import (
     DraftMessage,
     MessageSummary,
@@ -335,7 +335,7 @@ class Outgoing:
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
         message_id = job.message_id_header if job is not None else None
-        out = compose.outgoing(
+        out = outbound.outgoing(
             stored,
             self._composer.date(),
             message_id or compose.new_message_id(account.email),

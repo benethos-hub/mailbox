@@ -11,7 +11,7 @@ from pydantic import SecretStr
 
 from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.mail import compose, outbound
 from benethos_mailbox_service.data.models import (
     DraftMessage,
     Folder,
@@ -80,7 +80,7 @@ def test_a_draft_keeps_bcc_and_reference_until_it_is_sent() -> None:
     assert stored[compose.REFERENCE_HEADER] == "reply msg_1"
 
     later = datetime(2026, 9, 25, 8, 0, tzinfo=UTC)
-    made = compose.outgoing(raw, later, "<x@y>")
+    made = outbound.outgoing(raw, later, "<x@y>")
     sent = message_from_bytes(made.raw)
     assert made.recipients == ["bob@example.com", "carol@example.com"]
     assert made.reference == "reply msg_1"

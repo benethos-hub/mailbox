@@ -9,7 +9,7 @@ from datetime import datetime
 
 import anyio
 
-from ....data.mail import compose
+from ....data.mail import outbound
 from ....data.models import Account, OutboxJob, SendResult
 from ....errors import MailboxServiceError, NotFoundError, StorageError
 from ... import changes
@@ -70,7 +70,7 @@ class QueuedSend:
         stored = await self.draft(job)
         if draft_digest(stored) != job.digest:
             raise DraftChangedError
-        out = compose.outgoing(stored, at, job.message_id_header)
+        out = outbound.outgoing(stored, at, job.message_id_header)
         return Prepared(
             self._calls.record(job.account_id),
             out.raw,
@@ -150,7 +150,7 @@ class QueuedSend:
         stored = await self.draft(job)
         if draft_digest(stored) != job.digest:
             return False
-        out = compose.outgoing(stored, sent_at, job.message_id_header)
+        out = outbound.outgoing(stored, sent_at, job.message_id_header)
         await self._calls.call(
             job.account_id, lambda p: keeps_sent(p).keep_sent(out.raw)
         )

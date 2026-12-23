@@ -11,7 +11,7 @@ from email.policy import default
 
 import pytest
 
-from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.mail import compose, outbound
 from benethos_mailbox_service.data.mail.parse import ParsedMessage
 from benethos_mailbox_service.data.models import (
     Address,
@@ -33,7 +33,7 @@ def test_the_files_come_off_and_the_rest_stays() -> None:
     forwarded["Subject"] = "Earlier"
     forwarded.set_content("Before")
     mail.add_attachment(forwarded, filename="forwarded.eml")
-    detached = compose.without_attachments(mail.as_bytes())
+    detached = outbound.without_attachments(mail.as_bytes())
     left = message_from_bytes(detached.message, policy=default)
     assert left["Message-ID"] == "<plan@example.com>"
     assert list(left.iter_attachments()) == []
@@ -56,7 +56,7 @@ def test_a_body_left_alone_is_the_whole_message() -> None:
     mail["Subject"] = "Plan"
     mail.set_content("Hello")
     mail.add_attachment(b"%PDF", "application", "pdf", filename="offer.pdf")
-    detached = compose.without_attachments(mail.as_bytes())
+    detached = outbound.without_attachments(mail.as_bytes())
     [pdf] = detached.attachments
     left = message_from_bytes(detached.message, policy=default)
     assert left.get_content_type() == "text/plain"
@@ -74,7 +74,7 @@ def test_a_body_of_eight_bits_left_alone_is_kept() -> None:
         b"Content-Transfer-Encoding: 8bit\r\n\r\n" + "Grüße\r\n".encode() + b"--b\r\n"
         b'Content-Disposition: attachment; filename="a.pdf"\r\n\r\n%PDF\r\n--b--\r\n'
     )
-    detached = compose.without_attachments(raw)
+    detached = outbound.without_attachments(raw)
     left = message_from_bytes(detached.message, policy=default)
     assert left.get_content_type() == "text/plain"
     assert left.get_content().strip() == "Grüße"
@@ -83,7 +83,7 @@ def test_a_body_of_eight_bits_left_alone_is_kept() -> None:
 
 def test_a_message_without_files_stays_as_it_is() -> None:
     raw = b"Subject: Plan\r\nContent-Type: text/plain\r\n\r\nHello\r\n"
-    assert compose.without_attachments(raw) == compose.Detached(raw)
+    assert outbound.without_attachments(raw) == outbound.Detached(raw)
 
 
 def test_a_reference_names_an_id_of_any_provider_and_no_free_text() -> None:
@@ -192,12 +192,12 @@ def test_only_who_no_header_names_goes_into_a_bcc() -> None:
     )
     raw = compose.message(draft, SENDER, DATE, "<n@example.com>")
     everyone = draft.recipients()
-    named = message_from_bytes(compose.with_bcc(raw, everyone), policy=default)
+    named = message_from_bytes(outbound.with_bcc(raw, everyone), policy=default)
     assert named["To"] == "x@xn--bcher-kva.example, Y@example.com"
     assert named["Bcc"] == "eve@example.com"
-    assert compose.with_bcc(raw, everyone[:2]) == raw
+    assert outbound.with_bcc(raw, everyone[:2]) == raw
     quoted = b'To: "a:b"@partner.example\r\n\r\nHi\r\n'
-    assert compose.with_bcc(quoted, ["a:b@partner.example"]) == quoted
+    assert outbound.with_bcc(quoted, ["a:b@partner.example"]) == quoted
 
 
 def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:

@@ -353,6 +353,9 @@ packages/mailbox-service/
       mail/             # messages in RFC 5322, whatever protocol carries
                         #   them. __init__.py offers the modules
         compose.py      # outgoing messages as bytes (email)
+        outbound.py     # a stored draft made ready to go out, the Bcc
+                        #   written for a provider that reads it from
+                        #   the message, the attachments apart
         parse.py        # incoming bytes parsed (imap-tools' mail parser),
                         #   a block of header lines alone (email)
         parts.py        # the parts of a mail walked and their bytes, a

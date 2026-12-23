@@ -14,7 +14,7 @@ from benethos_mailbox_common.values import secret
 from ....common.clock import utc_now
 from ....common.locks import KeyedLocks
 from ....common.settable import Settable, value_now
-from ....data.mail import compose
+from ....data.mail import compose, outbound
 from ....data.models import OutboxJob, OutgoingMessage
 from ....data.storage import OutboxRepository
 from ....errors import BadRequestError, ConflictError, MailboxServiceError
@@ -135,7 +135,7 @@ class Outbox:
                 raise ConflictError("this draft waits in the outbox already")
             account = self._calls.record(account_id)
             stored = await self._stored(account_id, draft_id)
-            out = compose.outgoing(stored, now, compose.new_message_id(account.email))
+            out = outbound.outgoing(stored, now, compose.new_message_id(account.email))
             recipients = checks.addressed(out.recipients)
 
             async def place() -> tuple[str, bytes]:
