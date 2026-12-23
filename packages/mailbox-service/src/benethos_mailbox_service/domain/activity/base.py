@@ -123,7 +123,8 @@ class Activity:
 
     def touched(self) -> str | None:
         """The id of the record the activity is about, for the audit: a
-        user, a token, a role, an account or a webhook."""
+        user, a token, a role, an account, a webhook, a link or a connected
+        app."""
         return None
 
     @classmethod

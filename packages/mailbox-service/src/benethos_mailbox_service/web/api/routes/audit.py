@@ -32,7 +32,8 @@ async def list_activity(
         str | None,
         Query(
             description=(
-                "The id of a user, token, role, account or webhook: what was done to it"
+                "The id of a user, token, role, account, webhook, link or "
+                "connected app: what was done to it"
             )
         ),
     ] = None,

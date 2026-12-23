@@ -167,3 +167,29 @@ def test_a_restore_whose_key_the_environment_lacks_writes_nothing(
     monkeypatch.setattr("sys.stdin", PipedStdin(recovery + "\n"))
     assert main(["restore", target, "--recovery-key"]) == 0
     assert Settings().database_path.exists()
+
+
+def test_keys_import_without_a_database_names_the_restore(
+    host: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On a new machine, with a backup and its recovery key: the advice to
+    make new keys alone led to a restore that does not decrypt."""
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "new"))
+    monkeypatch.setattr("sys.stdin", PipedStdin(encode_recovery(bytes(KEY_BYTES))))
+    assert main(["keys", "import"]) == 1
+    said = capsys.readouterr().err
+    assert "`restore FILE --recovery-key`" in said and "`keys init`" in said
+
+
+def test_a_restore_names_the_database_it_kept(
+    host: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = host / "mailbox.bak"
+    assert main(["backup", str(target)]) == 0
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "new"))
+    capsys.readouterr()
+    assert main(["restore", str(target)]) == 0
+    assert "There was no database before." in capsys.readouterr().err
+    assert main(["restore", str(target)]) == 0
+    [kept] = (host / "new").rglob("*.before-restore-*")
+    assert f"The previous database was kept as {kept.name}." in capsys.readouterr().err

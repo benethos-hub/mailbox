@@ -6,7 +6,7 @@ import pytest
 
 from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import ActivityFilter
+from benethos_mailbox_service.data.models import ActivityFilter, Role
 from benethos_mailbox_service.domain.activity import Actor
 from benethos_mailbox_service.domain.activity import users as said
 from benethos_mailbox_service.domain.rights.access import Access
@@ -73,6 +73,18 @@ def test_a_batch_counts_only_the_users_it_changed(services: Services) -> None:
     assert [u.name for u in disabled.changed] == ["one"]
     taken = services.users.change_users(ADMIN, [one.id, two.id], "take_role", "helper")
     assert taken.changed == [] and taken.refused == []
+
+
+def test_a_batch_finds_a_role_stored_decomposed(services: Services) -> None:
+    """A role keeps the id it was stored with, and a new one is composed."""
+    stored = "Rene\u0301"
+    services.repositories.roles.save(Role(id=stored, grants=[]))
+    one = services.users.create_user(ADMIN, "one", [], [])
+    given = services.users.change_users(ADMIN, [one.id], "give_role", stored)
+    assert given.refused == []
+    assert services.users.get_user(ADMIN, one.id).roles == [stored]
+    taken = services.users.change_users(ADMIN, [one.id], "take_role", stored)
+    assert [u.roles for u in taken.changed] == [[]]
 
 
 def test_a_batch_leaves_an_administrator_counting_every_user() -> None:

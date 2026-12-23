@@ -15,7 +15,12 @@ from benethos_mailbox_service.data.providers.imap import ImapProvider, mappers
 from benethos_mailbox_service.data.storage import InMemoryMessageIndexRepository
 from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.sync import threads
-from benethos_mailbox_service.domain.sync.passes import chain, message_id_of
+from benethos_mailbox_service.domain.sync.passes import (
+    LONGEST_HEADER,
+    chain,
+    indexed,
+    message_id_of,
+)
 from benethos_mailbox_service.errors import ProviderUnavailableError
 
 from ...conftest import ADMIN
@@ -104,7 +109,11 @@ def test_a_header_no_index_takes_is_kept_as_its_digest(header: str) -> None:
 
 def test_a_header_of_an_ordinary_length_is_kept_as_it_is() -> None:
     longest = f"<{'x' * 898}>"
+    assert len(longest) == LONGEST_HEADER
     assert chain("msg_1", ThreadHeaders(longest), 20).headers == (longest,)
+    beyond = f"<{'x' * 899}>"
+    assert chain("msg_1", ThreadHeaders(beyond), 20).headers == (indexed(beyond),)
+    assert indexed(beyond) != beyond
     assert message_id_of({}, "native") is None
 
 

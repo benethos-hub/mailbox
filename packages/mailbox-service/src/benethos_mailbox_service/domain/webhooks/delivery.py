@@ -351,7 +351,7 @@ class WebhookDispatcher:
 
     def _accounts(self, record: WebhookRecord, access: Access | None) -> list[str]:
         """The accounts the webhook hears of: its own list or every one,
-        of those its creator may read now. None without a creator."""
+        of those its creator may read now. An empty list without a creator."""
         if access is None:
             return []
         wanted = record.webhook.accounts

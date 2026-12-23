@@ -227,8 +227,7 @@ class AuthService:
         )
 
     def factor_stamp(self, user_id: str) -> str | None:
-        """Which devices of a second factor the user has, None without
-        one."""
+        """Which devices of a second factor the user has, None without one."""
         return self.factors.stamp(user_id) if self.factors is not None else None
 
     def has_second_factor(self, user_id: str) -> bool:
@@ -243,13 +242,18 @@ class AuthService:
     def factor_challenge(self, user_id: str, party: Party) -> Begun | None:
         """The options to sign with one of the user's passkeys at
         ``party``, None for a user without one."""
-        if self.factors is None:
-            return None
-        return self.factors.challenge(user_id, party)
+        factors = self.factors
+        return factors.challenge(user_id, party) if factors is not None else None
+
+    def device_removed(self, user_id: str) -> bool:
+        """After a device went: whether it was the last. Its codes go then."""
+        last = self.factors is not None and self.factors.removed(user_id)
+        if last:
+            self.lockouts.forget_codes(user_id)
+        return last
 
     def remove_second_factor(self, user_id: str) -> None:
-        """Every method of the user, its recovery codes and the wait its
-        wrong codes began."""
+        """Every method, the recovery codes and the wait on wrong codes."""
         if self.factors is not None:
             self.factors.remove(user_id)
         self.lockouts.forget_codes(user_id)

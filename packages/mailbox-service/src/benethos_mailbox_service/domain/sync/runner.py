@@ -4,8 +4,9 @@
 A pass of an account whose ids go through the index compares the
 provider's folders with it: what arrived, left, moved, or changed its
 flags. A change of ours that overtakes it makes it read again: it reads
-at most ``ATTEMPTS`` times. A pass of an account with ``DELTA`` (Graph
-delta queries) asks each folder what changed since its last token.
+at most ``ATTEMPTS`` times. A pass of an account with ``DELTA`` (the
+delta queries of Graph, the history of Gmail, the states of JMAP) asks
+what changed since its last token.
 
 What a pass finds goes into the change feed: new messages as created,
 moved ones, ones whose thread went into another and, where the provider

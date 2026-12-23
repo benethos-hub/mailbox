@@ -242,9 +242,6 @@ class Erased(Activity):
             f"{self.account_id}"
         )
 
-    def touched(self) -> str | None:
-        return self.account_id
-
 
 @dataclass(frozen=True, kw_only=True)
 class LinkShared(Activity):

@@ -465,7 +465,7 @@ holds is written as `***`, should a message or a traceback carry one.
 |---|---|
 | `serve [--host H] [--port P]` | runs the service |
 | `keys init` | creates the keys, prints the recovery key once |
-| `keys import` | stores the master key from a recovery key, typed at a hidden prompt or piped in, e.g. on a new machine |
+| `keys import` | stores the master key from a recovery key, typed at a hidden prompt or piped in, for a database that was copied to a new machine. For a backup it is `restore FILE --recovery-key` |
 | `keys generate` | prints a new master key for a key file or a container secret, stores nothing |
 | `users create-admin [--name N]` | creates a user with every right and prints a one-time password |
 | `users set-password NAME` | gives the user a new one-time password and prints it, and switches its UI sign-in on |

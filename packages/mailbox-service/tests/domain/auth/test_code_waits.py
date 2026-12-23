@@ -21,10 +21,12 @@ from benethos_mailbox_service.errors import (
 
 from ...clocks import Clock
 from ...conftest import ADMIN
+from ...passkey_fake import Authenticator
 from ..factor_helpers import (
     SECRET,
     access_of,
     add_device,
+    add_passkey,
     credentials,
     details,
     device_id,
@@ -137,11 +139,13 @@ async def test_the_owner_ends_the_wait_with_a_new_password(
     second_step(factor_services, user, now_code(secret, factor_clock))
 
 
-@pytest.mark.parametrize("way", ["whole", "host", "device"])
+@pytest.mark.parametrize("way", ["whole", "host", "device", "passkey"])
 async def test_a_device_added_after_the_factor_was_removed_does_not_wait(
     factor_services: Services, factor_clock: Clock, way: str
 ) -> None:
-    user, _, _ = await with_factor(factor_services, factor_clock)
+    user, _, codes = await with_factor(factor_services, factor_clock)
+    if way == "passkey":
+        await add_passkey(factor_services, user, Authenticator(), "Laptop", codes[0])
     for number in range(ROUND):
         with pytest.raises(UnauthorizedError):
             _guess(factor_services, user, number)
@@ -149,6 +153,13 @@ async def test_a_device_added_after_the_factor_was_removed_does_not_wait(
         factor_services.factors.remove(ADMIN, user.id)
     elif way == "host":
         factor_services.factors.reset("Anna")
+    elif way == "passkey":
+        phone = device_id(factor_services, user, "Phone")
+        factor_services.totp.remove_device(ADMIN, user.id, phone)
+        [laptop] = factor_services.factors.mine(
+            access_of(factor_services, user)
+        ).passkeys
+        factor_services.passkeys.remove_passkey(ADMIN, user.id, laptop.id)
     else:
         only = device_id(factor_services, user, "Phone")
         factor_services.totp.remove_device(ADMIN, user.id, only)

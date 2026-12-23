@@ -33,8 +33,21 @@ async def list_all_messages(
         ),
     ] = None,
     limit: Limit = 50,
-    cursor: str | None = None,
+    cursor: Annotated[
+        str | None,
+        Query(
+            description="`next_cursor` of the page before. It belongs to its user "
+            "and is kept for a day after its last use, at most 50 of a user"
+        ),
+    ] = None,
 ) -> MessagePage:
+    """Messages of every account the caller may read, merged by the time
+    received, newest first. A page may hold fewer messages than `limit`,
+    or none, with a `next_cursor` to read on: the list ends where
+    `next_cursor` is null. The service keeps the place of a cursor in
+    memory. One dropped, or from before the service started last, answers
+    `400` with "invalid cursor", and the list starts again without it. An
+    account that failed is named in `incomplete`."""
     return await mailbox.list_all_messages(
         caller,
         account_ids=accounts,

@@ -23,7 +23,7 @@ import os
 import shutil
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import BinaryIO
 
@@ -385,8 +385,17 @@ def _filled(
         raise
 
 
-def restore_backup(source: Path, master_key: bytes, target: Path) -> Manifest:
-    """Replace the database at ``target`` with the backup. The previous file
+@dataclass(frozen=True)
+class Restored:
+    """A backup read into the place of a database."""
+
+    manifest: Manifest
+    # The previous database, None where there was none.
+    kept: Path | None
+
+
+def restore_backup(source: Path, master_key: bytes, target: Path) -> Restored:
+    """Replace the database at ``target`` with the backup. A previous file
     is kept beside it. The service must not be running."""
     staged = target.with_name(target.name + ".restoring")
     try:
@@ -398,14 +407,15 @@ def restore_backup(source: Path, master_key: bytes, target: Path) -> Manifest:
             except BackupError:
                 remove_database_file(staged)
                 raise
-            _replace(target, staged)
+            kept = _replace(target, staged)
     except StorageInUseError:
         raise BackupError(RUNNING) from None
-    return manifest
+    return Restored(manifest, kept)
 
 
-def _replace(target: Path, staged: Path) -> None:
-    """Put the database at ``staged`` in place of the one at ``target``.
+def _replace(target: Path, staged: Path) -> Path | None:
+    """Put the database at ``staged`` in place of the one at ``target``,
+    and answer where that one was kept, None where there was none.
     It is migrated beside it first, so a crash on the way leaves the old
     database or the new one, never none."""
     try:
@@ -413,6 +423,7 @@ def _replace(target: Path, staged: Path) -> None:
     except BaseException:
         remove_database_file(staged)
         raise
+    kept = None
     if target.exists():
         stamp = stamps.to_file_name(utc_now())
         kept = files.free_path(
@@ -428,3 +439,4 @@ def _replace(target: Path, staged: Path) -> None:
             target.replace(kept)  # a file system without hard links
         move_sidecars(target, kept)
     staged.replace(target)
+    return kept

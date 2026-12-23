@@ -2,9 +2,8 @@
 
 A service that keeps records calls ``due`` as new ones come in. The
 first call is due at once, so a service that has just started purges
-before it writes. Then at most once per ``every``. The service removes
-what is older than ``cutoff`` and says ``done``, or hands ``purge`` its
-store's removal and records what it answers.
+before it writes. Then at most once per ``every``. The service hands
+``purge`` its store's removal and records what it answers.
 
 The days are read when they are used, so a change applies at the next
 purge. A purge reads them once, for its cutoff and for what it answers.
@@ -57,14 +56,6 @@ class Retention:
             return False
         return self._done_at is None or now - self._done_at >= self._every
 
-    def cutoff(self, now: datetime) -> datetime:
-        """Records older than this go."""
-        return _before(now, self.days)
-
-    def done(self, now: datetime) -> None:
-        """The old records went at ``now``."""
-        self._done_at = now
-
     def purge(self, now: datetime, remove: Callable[[datetime], int]) -> Purged | None:
         """Remove with ``remove`` what is older than the days to keep, and
         say it is done. None when records are kept for ever or none went."""
@@ -73,5 +64,5 @@ class Retention:
             return None
         before = _before(now, days)
         count = remove(before)
-        self.done(now)
+        self._done_at = now
         return Purged(count, before) if count else None

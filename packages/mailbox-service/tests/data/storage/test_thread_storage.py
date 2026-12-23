@@ -159,6 +159,19 @@ def test_a_move_keeps_the_thread(index: MessageIndexRepository) -> None:
     assert (found.folder_id, found.thread_id) == ("f_sent", "thr_1")
 
 
+def test_an_account_forgotten_takes_the_age_of_its_threads(
+    index: MessageIndexRepository,
+) -> None:
+    for names in (["thr_a", "thr_b"], ["thr_b", "thr_a"]):
+        index.forget_account(ACC)
+        index.add(ACC, [entry(n) for n in range(1, 4)])
+        for n, name in enumerate(names, 1):
+            index.thread(ACC, [message(n, f"<{n}@x>")], lambda name=name: name)
+        index.thread(ACC, [message(3, "<3@x>", "<1@x>", "<2@x>")], threads())
+        # The one that came first in this life of the account.
+        assert thread_of(index, 3) == names[0]
+
+
 def test_a_thread_without_messages_loses_its_links(
     index: MessageIndexRepository,
 ) -> None:

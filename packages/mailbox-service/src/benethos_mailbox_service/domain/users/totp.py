@@ -155,12 +155,10 @@ class TotpService:
             raise NotFoundError(f"{user.name} has no device {device_id}")
         with self._activity.atomic():
             self._totp.remove(user.id, device_id)
-            last = self._factors.removed(user.id)
+            last = self._auth.device_removed(user.id)
             self._activity.record(
                 said.TotpRemoved(by=by, user=user, device=device.name, last=last)
             )
-        if last:
-            self._auth.lockouts.forget_codes(user.id)
 
     def _require_own(self, access: Access, device_ids: list[str]) -> None:
         for device_id in device_ids:

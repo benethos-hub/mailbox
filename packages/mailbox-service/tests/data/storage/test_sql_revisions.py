@@ -207,14 +207,15 @@ def test_schema_34_keeps_the_digest_of_a_header_no_server_takes(
     conn: sa.Connection,
 ) -> None:
     long, with_nul = f"<{'a1' * 2000}@x.example>", "<a\x00b@x.example>"
-    plain = f"<{'x' * 898}>"
+    # The longest a header may be, and one more.
+    plain, beyond = f"<{'x' * 898}>", f"<{'x' * 899}>"
     revisions.REVISIONS.upgrade(conn, 33)
     with conn.begin():
         conn.exec_driver_sql(
             "INSERT INTO accounts (id, email, provider, status)"
             " VALUES ('acc', 'me@example.org', 'imap', 'connected')"
         )
-        for number, header in enumerate((long, with_nul, plain, None)):
+        for number, header in enumerate((long, with_nul, plain, None, beyond)):
             conn.exec_driver_sql(
                 "INSERT INTO message_index (account_id, id, native_id, folder_id,"
                 " header) VALUES ('acc', ?, ?, 'inbox', ?)",
@@ -235,9 +236,11 @@ def test_schema_34_keeps_the_digest_of_a_header_no_server_takes(
         ("msg_1", second),
         ("msg_2", plain),
         ("msg_3", None),
+        ("msg_4", indexed(beyond)),
         ("thr_0", first),
         ("thr_1", second),
         ("thr_2", plain),
+        ("thr_4", indexed(beyond)),
     ]
     # Run once more, it finds nothing to change.
     with conn.begin():

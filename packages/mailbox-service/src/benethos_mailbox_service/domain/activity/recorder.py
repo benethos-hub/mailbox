@@ -21,6 +21,7 @@ from typing import TypeVar
 from benethos_mailbox_common.values import text
 
 from ...common.clock import utc_now
+from ...common.retention import Purged
 from ...errors import MailboxServiceError
 from .audit import Audit
 from .base import SERVICE, Activity, Failure
@@ -101,13 +102,7 @@ class ActivityLog:
             return activity
         if activity.audited and self._audit is not None:
             # Raised: the change goes back with the transaction.
-            purged = self._audit.keep(activity)
-            if purged is not None:
-                self.record(
-                    system.AuditPurged(
-                        by=SERVICE, count=purged.count, before=purged.before
-                    )
-                )
+            self._say_purged(self._audit.keep(activity))
         waiting.append(activity)
         return activity
 
@@ -129,7 +124,10 @@ class ActivityLog:
         the line that says so."""
         if self._audit is None:
             return
-        purged = self._audit.purge()
+        self._say_purged(self._audit.purge())
+
+    def _say_purged(self, purged: Purged | None) -> None:
+        """The line of a purge of the audit that removed records."""
         if purged is not None:
             self.record(
                 system.AuditPurged(by=SERVICE, count=purged.count, before=purged.before)
@@ -146,10 +144,7 @@ class ActivityLog:
                 system.NotAudited(by=SERVICE, activity=activity.kind(), error=exc)
             )
             return
-        if purged is not None:
-            self.record(
-                system.AuditPurged(by=SERVICE, count=purged.count, before=purged.before)
-            )
+        self._say_purged(purged)
 
     @contextmanager
     def on_failure(

@@ -905,6 +905,20 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- REST API: an id of a message in a body that holds half of a character
+  (`reference`, `attachments_from`, `ids` of the summaries) is the id of
+  no message, answered `404` or left out. It answered `500` on SQLite.
+- `benethos-mailbox-service`: `restore` names the file the previous
+  database was kept as, and says so when there was none. It said that one
+  was kept in either case.
+- `benethos-mailbox-service`: `keys import` on a machine without a database
+  names `restore FILE --recovery-key` for somebody who came with a
+  backup. It named `keys init` alone, whose new key opens no old backup.
+- REST API: the OpenAPI document says how `GET /v1/messages` pages: a page
+  may be short or empty with a `next_cursor`, and a cursor ends a day
+  after its last use or with a restart, answered `400`.
+- REST API: the description of `record` in `GET /v1/audit` names links and
+  connected apps, whose ids it held already.
 - UI: a form without a known session may hold 64 KiB, as one of a sign-in.
   Some pages read up to 40 MiB of it before they asked for the session. A
   larger one answers `413`.

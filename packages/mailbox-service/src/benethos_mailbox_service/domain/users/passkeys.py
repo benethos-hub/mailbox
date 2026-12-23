@@ -137,12 +137,10 @@ class PasskeyService:
             raise NotFoundError(f"{user.name} has no passkey {passkey_id}")
         with self._activity.atomic():
             self._passkeys.remove(user.id, passkey_id)
-            last = self._factors.removed(user.id)
+            last = self._auth.device_removed(user.id)
             self._activity.record(
                 said.PasskeyRemoved(by=by, user=user, passkey=passkey.name, last=last)
             )
-        if last:
-            self._auth.lockouts.forget_codes(user.id)
 
     def _require_own(self, access: Access, passkey_ids: list[str]) -> None:
         for passkey_id in passkey_ids:
