@@ -4,7 +4,9 @@ copies the command, or selects it where the clipboard is refused."""
 
 from __future__ import annotations
 
-from playwright.sync_api import Page
+import re
+
+from playwright.sync_api import Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -36,3 +38,24 @@ def test_the_command_for_the_first_user_copies(
         icon, selected = page.evaluate(DONE)
         assert icon.endswith("#clipboard-check") or selected.strip() == COMMAND
     assert not errors, errors
+
+
+def test_two_copies_in_a_row_leave_the_icon_as_it_was(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """The check mark of the first is no icon to come back to."""
+    page.add_init_script(
+        """Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: () => Promise.resolve() } })"""
+    )
+    with served(settings, services) as base:
+        page.goto(f"{base}/ui/login?notice=setup")
+        button = page.locator('[data-copy="setup-command"]')
+        icon = button.locator("use")
+        button.click()
+        expect(icon).to_have_attribute("href", re.compile("#clipboard-check$"))
+        page.wait_for_timeout(500)
+        button.click()
+        # Once both have ended, and not in between.
+        page.wait_for_timeout(2500)
+        expect(icon).to_have_attribute("href", re.compile("#clipboard$"))

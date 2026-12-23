@@ -676,6 +676,18 @@ function select(element) {
   selection.addRange(range);
 }
 
+// The check mark in place of the button's icon for a moment. A second
+// copy meanwhile starts the moment again: the icon to come back to is
+// the first one, not the check mark.
+function showCopied(button) {
+  const use = button.querySelector("use");
+  if (!use) return;
+  button.dataset.icon ??= use.getAttribute("href");
+  use.setAttribute("href", button.dataset.icon.replace(/#.*/, "#clipboard-check"));
+  clearTimeout(button.dataset.timer);
+  button.dataset.timer = setTimeout(() => use.setAttribute("href", button.dataset.icon), 1800);
+}
+
 // <button data-copy="id"> copies the text of the element with that id.
 // Without the clipboard (a page not on https or localhost) the text is
 // selected, to copy with the keyboard.
@@ -692,10 +704,7 @@ document.addEventListener("click", (event) => {
   }
   navigator.clipboard.writeText(text).then(
     () => {
-      const use = button.querySelector("use");
-      const before = use?.getAttribute("href");
-      if (use) use.setAttribute("href", before.replace(/#.*/, "#clipboard-check"));
-      setTimeout(() => use?.setAttribute("href", before), 1800);
+      showCopied(button);
       toast("Copied");
     },
     () => {

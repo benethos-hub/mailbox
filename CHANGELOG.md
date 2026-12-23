@@ -931,6 +931,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
+- `benethos-mailbox-service`: a copy button clicked twice in a row shows
+  its icon again. It kept the check mark until the page was loaded anew.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,
   such as a port that is taken. Some ended without a line.
 - `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
