@@ -4,6 +4,7 @@
 A request whose body is larger than ``MAX_BODY`` is refused with ``413``
 before the service reads it all: when its ``Content-Length`` says so,
 at once, and when it comes in chunks, as soon as it grows past the limit.
+A step of a sign-in may bring ``MAX_SIGN_IN_BODY``: anyone can send one.
 
 Requests are limited as tokens per minute with a burst of half as many.
 A signed-in caller counts per API token or per UI session, where its
@@ -47,6 +48,8 @@ from .urls import client_address, logged_path, refuse_nul
 
 # A request body that carries the largest mail the service sends.
 MAX_BODY = mail_sizes.MESSAGE_BYTES
+# One that carries a name, a password, a code or a passkey's answer.
+MAX_SIGN_IN_BODY = 64 * 1024
 
 
 class BodyLimit:
@@ -54,47 +57,55 @@ class BodyLimit:
     refusal is an ``HTTPException`` that the front end of the request
     answers in its own way."""
 
-    def __init__(self, app: ASGIApp, limit: int | None = None) -> None:
+    def __init__(self, app: ASGIApp, signs_in: Callable[[Request], bool]) -> None:
+        """``signs_in``: whether a request is a step of a sign-in."""
         self._app = app
-        self._limit = MAX_BODY if limit is None else limit
+        self._limit = MAX_BODY
+        self._signs_in = signs_in
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
         declared = _content_length(scope)
+        limit = MAX_SIGN_IN_BODY if self._signs_in(Request(scope)) else self._limit
         received = 0
 
         async def limited() -> Message:
             nonlocal received
-            if declared is not None and declared > self._limit:
-                raise self._too_large(scope)
+            if declared is not None and declared > limit:
+                raise self._too_large(scope, limit)
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self._limit:
-                    raise self._too_large(scope)
+                if received > limit:
+                    raise self._too_large(scope, limit)
             return message
 
         await self._app(scope, limited, send)
 
-    def _too_large(self, scope: Scope) -> HTTPException:
+    def _too_large(self, scope: Scope, limit: int) -> HTTPException:
         """The refusal, logged here: the domain never sees the request."""
         client = scope.get("client")
         self._activity(scope).record(
             said.BodyTooLarge(
                 by=someone(client[0] if client else None),
                 path=logged_path(scope.get("path", "")),
-                limit=self._limit,
+                limit=limit,
             )
         )
-        return HTTPException(
-            413, f"the request is larger than {sizes.megabytes(self._limit)}"
-        )
+        return HTTPException(413, f"the request is larger than {_named(limit)}")
 
     @staticmethod
     def _activity(scope: Scope) -> ActivityLog:
         return _activity(scope)
+
+
+def _named(limit: int) -> str:
+    """``limit`` as a message names it."""
+    if limit < sizes.MIB:
+        return f"{limit // 1024} KiB"
+    return sizes.megabytes(limit)
 
 
 def _content_length(scope: Scope) -> int | None:

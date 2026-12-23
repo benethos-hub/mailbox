@@ -872,6 +872,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- REST API: the token is checked before the body of a request is read. A
+  request without a token, with a wrong one or past a limit is answered
+  without its body, where up to 40 MiB of it were held in memory first.
+  A body that is no JSON answers `401` to such a caller, where it
+  answered `422`.
+- UI: a form of a sign-in may hold 64 KiB, where it could hold 40 MiB. A
+  larger one answers `413`.
 - UI: sign-in forms sent at once are held to the same limits as forms
   sent one after another. The address and the name are asked again after
   the password was hashed, so of a wave 10 learn whether their password

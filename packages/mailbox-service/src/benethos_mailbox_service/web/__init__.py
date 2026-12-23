@@ -25,6 +25,7 @@ from ..domain.activity import someone
 from ..domain.mailbox import LINK_GONE
 from ..errors import MailboxServiceError, NotFoundError, RateLimitedError
 from . import api, pages
+from .api.deps import CallerRefusedError
 from .api.errors import api_error, error_response, http_error, validation_error
 from .errors import retry_after, status_of
 from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
@@ -49,7 +50,7 @@ def install(app: FastAPI) -> None:
     api.install(app)
     pages.install(app)
     app.state.request_limits = RequestLimits.of(app_services(app).settings.live)
-    app.add_middleware(BodyLimit)
+    app.add_middleware(BodyLimit, signs_in=pages.signs_in)
     # Added after BodyLimit, so it runs before it: a refused request is
     # not read.
     app.add_middleware(RequestLimit, credential=_credential, refuse=_answer)
@@ -62,6 +63,10 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException) -> Response:
+        if isinstance(exc, CallerRefusedError):
+            if isinstance(exc.error, MailboxServiceError):
+                return _answer(request, exc.error)
+            raise exc.error
         if pages.owns(request):
             # An address of the UI that only takes a form is no page to
             # read: it answers as any page that does not exist.

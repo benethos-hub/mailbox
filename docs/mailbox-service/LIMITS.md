@@ -28,7 +28,7 @@ Towards the callers of the service:
 | Requests with a credential | per API token, per UI session, per connected app of a user | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
 | Requests without a credential | per client address | 30 a minute, 15 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
 | Files of a page without a session | per client address, under `/ui/static` and `/ui/docs/static` | 120 a minute, 60 at once | `429 rate_limited` | four times `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
-| Request body | per request | 40 MiB | `413 payload_too_large` | fixed |
+| Request body | per request | 40 MiB, 64 KiB for a step of a sign-in in the UI | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
 | Ids in one request | per `get_message_summaries` and per `batch_messages` | 100, an id given twice counts once | `422` | fixed |
 | Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
@@ -100,7 +100,7 @@ The limits apply in this order. The first that refuses answers.
 1. **Before the app.** A request without a credential counts against its
    client address. A credential is any `Authorization` header on a path
    under `/v1` or a session of the UI the service knows. A request under
-   `/v1` that no valid token counted in step 3, a wrong one or a path
+   `/v1` that no valid token counted in step 2, a wrong one or a path
    that does not exist, counts against its address when it is answered,
    and is answered `429` when none is left. `/health` is never counted,
    `/v1/health` counts as every route of `/v1`.
@@ -115,9 +115,8 @@ The limits apply in this order. The first that refuses answers.
    against a limit of its own per address, four times as large, when the
    request carries no session, and not at all with one. So the files of
    the pages of a sign-in leave its steps their tries.
-2. **While the body is read.** A body above 40 MiB is refused as soon as
-   it grows past the limit.
-3. **The credential.**
+2. **The credential**, in the API before a byte of the body is read. So a caller
+   it does not know cannot make the service hold one.
    - API without a token: `401`. It counted against its address in
      step 1, and counts no failure.
    - API with a token: a wrong, expired or revoked token counts a
@@ -144,6 +143,10 @@ The limits apply in this order. The first that refuses answers.
      again once the hash is there. So forms sent at once learn the
      outcome of 10 passwords and no more, and the others answer that the
      limit is reached, right or wrong.
+3. **While the body is read.** A body above 40 MiB is refused as soon as
+   it grows past the limit. For a step of a sign-in in the UI, which
+   anyone can send, the limit is 64 KiB. A page of the UI checks the
+   session after the body.
 4. **The domain.** Rights first (`403`, or `404` for an account the
    caller may not see). Then the discovery limit, or the send limit,
    where only mails that went out or may have count.

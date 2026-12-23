@@ -13,6 +13,8 @@ from typing import Annotated
 from fastapi import Depends, Header, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime
+from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from ...data.models import (
     SEARCH_TEXT_PATTERN,
@@ -20,7 +22,7 @@ from ...data.models import (
     SendFilter,
     SendOutcome,
 )
-from ...domain.auth import is_api_token
+from ...domain.auth import AuthService, is_api_token
 from ...domain.paging import LARGEST
 from ...domain.rights import Access
 from ..limits import signed_in
@@ -40,11 +42,14 @@ from ..services import (
     Users,
     Webhooks,
 )
-from ..urls import client_address
+from ..state import app_services
+from ..urls import LINKS, client_address
 
 __all__ = [
     "Accounts",
     "Caller",
+    "CallerFirst",
+    "CallerRefusedError",
     "Connections",
     "Discoverer",
     "Factors",
@@ -114,10 +119,28 @@ IdempotencyKey = Annotated[
 _bearer = HTTPBearer(auto_error=False, scheme_name="bearerAuth")
 
 
+# Where ``authenticate`` keeps the caller, in the request's state.
+_CALLER = "mailbox_caller"
+
+
 async def authenticate(
     request: Request,
     auth: Auth,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Access:
+    """Who calls, checked and counted once per request: one with a body
+    was asked before its body was read (``CallerFirst``)."""
+    state = request.scope.setdefault("state", {})
+    caller: Access | None = state.get(_CALLER)
+    if caller is None:
+        caller = state[_CALLER] = await _checked(request, auth, credentials)
+    return caller
+
+
+async def _checked(
+    request: Request,
+    auth: AuthService,
+    credentials: HTTPAuthorizationCredentials | None,
 ) -> Access:
     # On the event loop, not in a worker thread: two requests never check
     # a token and count a failed attempt at the same time.
@@ -148,6 +171,48 @@ async def authenticate(
 
 
 Caller = Annotated[Access, Depends(authenticate)]
+
+
+class CallerRefusedError(HTTPException):
+    """The caller could not be established, so the body was not read.
+    ``error`` is why. An ``HTTPException``, since the framework takes any
+    other error raised while a body is read for a body it cannot parse."""
+
+    def __init__(self, error: Exception) -> None:
+        super().__init__(401)
+        self.error = error
+
+
+class CallerFirst:
+    """ASGI middleware: a request under ``prefix`` is asked who calls
+    before the first byte of its body is read. The framework reads a body
+    before it asks the dependencies of a route, so anyone could make the
+    service hold bodies of the largest size. The route of a link takes no
+    token and reads no body."""
+
+    def __init__(self, app: ASGIApp, prefix: str) -> None:
+        self._app = app
+        self._prefix = f"{prefix}/"
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] != "http"
+            or not scope["path"].startswith(self._prefix)
+            or scope["path"].startswith(LINKS)
+        ):
+            await self._app(scope, receive, send)
+            return
+        request = Request(scope)
+
+        async def asked() -> Message:
+            try:
+                auth = app_services(request.app).auth
+                await authenticate(request, auth, await _bearer(request))
+            except Exception as exc:
+                raise CallerRefusedError(exc) from exc
+            return await receive()
+
+        await self._app(scope, asked, send)
 
 
 # --- search parameters, shared by the lists ----------------------------------------
