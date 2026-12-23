@@ -8,7 +8,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from ..transport import text
-from .responses import capabilities, quietly, translated
+from .responses import atom, capabilities, quietly, translated
 from .values import FolderState, Namespace, RawFolder, command_folder
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ class Folders:
                 RawFolder(
                     str(name),
                     text(delimiter) if delimiter else None,
-                    tuple(text(flag) for flag in flags),
+                    tuple(atom(flag) for flag in flags),
                     None if subscribed is None else str(name) in subscribed,
                 )
                 for flags, delimiter, name in client.list_folders()

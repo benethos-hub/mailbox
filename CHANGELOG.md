@@ -1003,6 +1003,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail on an IMAP account with a keyword of
+  digits alone, such as `2024`, is listed. Every list of its folder and
+  the mail itself answered `500`, also right after the service had set
+  the keyword.
 - `benethos-mailbox-service`: a connection that waits for changes of an
   IMAP inbox and is closed without a word, as by a proxy, is noticed at
   once and made anew. It took a processor core for up to 25 minutes, and

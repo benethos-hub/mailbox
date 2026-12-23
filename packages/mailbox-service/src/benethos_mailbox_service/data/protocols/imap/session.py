@@ -28,10 +28,10 @@ from ....errors import (
     missing,
 )
 from ..steps import Line, too_much
-from ..transport import Server, refuse_line_ends, text
+from ..transport import Server, refuse_line_ends
 from .folders import Folders
 from .messages import Messages
-from .responses import capabilities, quietly_logout, translated, uidvalidity
+from .responses import atom, capabilities, quietly_logout, translated, uidvalidity
 from .values import (
     MAX_ANSWER_BYTES,
     MAX_MESSAGE_BYTES,
@@ -261,7 +261,7 @@ class ImapSession:
         if b"READ-ONLY" in answer:
             raise ProviderError(f"the folder {folder} is read-only on the server")
         permanent = answer.get(b"PERMANENTFLAGS", ())
-        return Selected(uidvalidity(answer), frozenset(text(f) for f in permanent))
+        return Selected(uidvalidity(answer), frozenset(atom(f) for f in permanent))
 
     def _select_folder(self, folder: str, readonly: bool) -> dict[bytes, Any]:
         """SELECT or EXAMINE. A folder that is gone, e.g. renamed by another

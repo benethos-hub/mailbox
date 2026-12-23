@@ -36,8 +36,16 @@ def capabilities(client: Any) -> frozenset[str]:
     return names(client.capabilities())
 
 
+def atom(value: Any) -> str:
+    """An atom of a server as it wrote it. The library reads one of digits
+    as a number and ``NIL`` as nothing, and both may be a keyword."""
+    if value is None:
+        return "NIL"
+    return text(value) if isinstance(value, bytes) else str(value)
+
+
 def flags(data: dict[bytes, Any]) -> tuple[str, ...]:
-    return tuple(text(flag) for flag in data.get(b"FLAGS", ()))
+    return tuple(atom(flag) for flag in data.get(b"FLAGS", ()))
 
 
 def received(data: dict[bytes, Any]) -> datetime | None:
