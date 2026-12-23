@@ -45,7 +45,12 @@ from ...data.storage import (
     WebhookRecord,
     WebhookRepository,
 )
-from ...errors import MailboxServiceError, NotFoundError, StorageError
+from ...errors import (
+    CredentialError,
+    MailboxServiceError,
+    NotFoundError,
+    StorageError,
+)
 from ..activity import DISPATCHER, ActivityLog
 from ..activity import webhooks as said
 from ..changes import ChangeFeed, decided
@@ -358,7 +363,12 @@ class WebhookDispatcher:
     ) -> tuple[int | None, str | None]:
         """What the receiver answered, and None when it took the post,
         else why not."""
-        secret = self._vault.unseal(sealed_label(record.webhook.id), record.secret)
+        try:
+            secret = self._vault.unseal(sealed_label(record.webhook.id), record.secret)
+        except CredentialError as exc:
+            # A try that failed like any other: its owner sees why, and a
+            # new secret mends it.
+            return None, exc.message
         timestamp = int(now.timestamp())
         headers = {
             "Content-Type": "application/json",

@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a webhook whose signing secret cannot be
+  opened shows the error, counts as failing and is tried again later
+  and later, like one whose receiver is away. It was tried every five
+  seconds, and nothing said why it posted nothing.
 - `benethos-mailbox-service`: a refusal that names a value with a lone
   surrogate answers its `400`, `404` or `422`, with U+FFFD in the place
   of the surrogate. It answered `500`.
