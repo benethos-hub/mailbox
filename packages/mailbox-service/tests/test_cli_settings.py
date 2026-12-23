@@ -226,6 +226,27 @@ def test_the_app_of_a_provider_in_one_step(
     assert NEVER_PRINTED not in out and "another-value" not in out
 
 
+def test_an_empty_secret_file_removes_no_secret(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    secret = tmp_path / "microsoft-secret"
+    secret.write_text(NEVER_PRINTED, encoding="utf-8")
+    app = ["settings", "app", "microsoft", "--env-file", named]
+    given = ["--secret-file", str(secret)]
+    assert main([*app, "--client-id", "c-1", *given]) == 0
+    for empty in ("", " \n"):
+        secret.write_text(empty, encoding="utf-8")
+        capsys.readouterr()
+        assert main([*app, *given]) == 1
+        assert "holds no client secret" in capsys.readouterr().err
+    held = _state(named).rows["oauth_microsoft_client_secret"]
+    assert held.sealed is not None
+    # The one way to remove it.
+    assert main([*app, "--without-secret"]) == 0
+    assert _state(named).rows.get("oauth_microsoft_client_secret") != held
+
+
 def test_a_secret_is_never_an_argument(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -875,6 +875,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: `settings app PROVIDER --secret-file FILE`
+  refuses a file that holds nothing. It removed the stored secret.
+  `--without-secret` does that.
 - `benethos-mailbox-service`: `restore FILE --recovery-key` with the key
   provider `env` writes nothing while `MAILBOX_SERVICE_MASTER_KEY` does
   not hold that key, and says to set it and run again. It restored the

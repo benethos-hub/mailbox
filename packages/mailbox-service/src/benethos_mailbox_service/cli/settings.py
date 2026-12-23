@@ -192,7 +192,7 @@ def _app(services: Services, args: argparse.Namespace) -> None:
         changes[tenant] = args.tenant
     secret = secret_of(step)
     if args.secret_file is not None:
-        changes[secret] = SecretStr(files.secret_file(args.secret_file))
+        changes[secret] = _in_file(args.secret_file)
     elif args.secret_asked:
         changes[secret] = _asked()
     elif args.without_secret:
@@ -202,6 +202,15 @@ def _app(services: Services, args: argparse.Namespace) -> None:
     tried = anyio.run(services.settings.tried, step, changes)
     services.settings.live.set_app(step, changes, HOST)
     say(f"Changed the app {step}.{TRIED_SAID[tried]} {SOON}")
+
+
+def _in_file(path: Path) -> SecretStr:
+    """The client secret ``path`` holds. An empty one would remove the
+    stored secret, which ``--without-secret`` alone asks for."""
+    text = files.secret_file(path)
+    if not text:
+        raise UsageError(f"{path} holds no client secret")
+    return SecretStr(text)
 
 
 def _asked() -> SecretStr:
