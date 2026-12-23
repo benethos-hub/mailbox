@@ -21,6 +21,7 @@ from benethos_mailbox_agents.records import Event, MailMessage
 from ..agents_fake import wire_message
 from ..agents_helpers import Echo, Wired, settings, worker
 from .accounts_helpers import OTHER, Waits, arrives, down, fails, gap, ref, state
+from .sends_helpers import Sender
 
 
 async def test_the_other_account_is_done_in_the_same_pass(
@@ -126,6 +127,30 @@ async def test_an_account_not_granted_now_loses_no_mail(two: Wired) -> None:
     two.clock.advance(hours=1)
     await run.run_pass()
     assert state(two, "b1") == state(two, "b2") == ("done", 0)
+
+
+async def test_an_agent_that_sends_goes_on_without_an_account_not_granted(
+    two: Wired,
+) -> None:
+    """Its rights are judged on the accounts granted. The one named and not
+    granted for the moment is away, as for every other agent."""
+
+    class Asking(Sender):
+        limits = Echo.limits
+
+    two.service.me_accounts["acc1"] = {
+        "operations": ["create_draft", "send_draft", "list_outbox", "update_message"],
+        "sending": [{"recipients": ["books@example.org"], "max_sends_per_day": 5}],
+        "capabilities": ["drafts", "keywords", "sender_check"],
+    }
+    del two.service.folders[OTHER]
+    run = worker(two, Asking(settings(stage="full", accounts=["acc1", OTHER])))
+    await run.run_pass()
+    arrives(two, "a1", account_id="acc1")
+
+    assert await run.run_pass() == 60
+
+    assert state(two, "a1", "acc1") == ("done", 0)
 
 
 class Watching(Echo):

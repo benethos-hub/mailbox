@@ -29,14 +29,14 @@ async def ensure(agent: Agent, mailbox: Rights, warned: set[str]) -> None:
     that sends, and the right ``share_attachment`` on each account it
     works on for an agent that hands attachments on. Otherwise a
     :class:`SendGrantError` names the account and the right: the command
-    ends with exit code 2."""
+    ends with exit code 2. An account not granted for the moment is not
+    judged, see :func:`.sends.judged`."""
     await sends.ensure_narrowed(agent, mailbox, warned)
     if not shares(agent) or agent.settings.stage != "full":
         return
     everything = await mailbox.sending_all()
-    for account in agent.settings.accounts or list(everything):
-        rights = everything.get(account)
-        if rights is None or SHARE not in rights.operations:
+    for account in sends.judged(agent, everything):
+        if SHARE not in everything[account].operations:
             raise SendGrantError(
                 f"{agent.label} may not hand on the attachments of {account}: "
                 f"the user lacks {SHARE}"

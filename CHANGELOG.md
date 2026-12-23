@@ -1558,6 +1558,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a worker told to stop asks the model for no
   further mail with `MODEL_CALLS_AT_ONCE` above 1. It went through the
   rest of its 50 mails first and was killed in the middle of them.
+- `benethos-mailbox-agents`: an agent that sends or hands attachments on
+  in `full` goes on with its other accounts while one of `ACCOUNTS` is not
+  granted to its user. It ended with exit code 2, at every start anew.
 
 ## [0.19.0] - 2026-12-20
 
