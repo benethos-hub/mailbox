@@ -841,7 +841,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The audit keeps a record also when what a caller typed holds a NUL
   character, on PostgreSQL as on SQLite. Every control character in a
   record stands as its escape, as in the log: an address `a` NUL `b` as
-  `a\x00b`.
+  `a\x00b`. Schema 35 writes the NUL of a record a database in SQLite
+  holds already in the same way, so the file can move to PostgreSQL. It
+  changes no column and touches no other record.
 - REST API and UI on PostgreSQL: an id with a NUL character in a body or
   a form answers that there is no such record, as on SQLite: `account_id`
   of `POST /v1/oauth/{provider}/device`, and in the UI the account of a

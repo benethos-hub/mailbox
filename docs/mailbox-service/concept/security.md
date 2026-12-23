@@ -416,8 +416,9 @@ account and re-issuing every token.
   describes. A backup of format 1 or 2 goes to PostgreSQL in two steps:
   `restore` with `MAILBOX_SERVICE_STORAGE=sqlite`, then
   `storage move --to postgres`. So does an export written before schema
-  34 that holds a `Message-ID` PostgreSQL does not take: the step to
-  schema 34 mends such a header on SQLite alone.
+  34 that holds a `Message-ID` PostgreSQL does not take, and one from
+  before schema 35 with a NUL in a record of the audit: the steps to
+  these two mend it on SQLite alone.
 - **The logical export.** The records can also be written as lines of
   JSON in UTF-8, table by table in the order of their references: a
   head with the schema, per table its columns, its rows and their

@@ -18,9 +18,15 @@ import sqlalchemy as sa
 from benethos_mailbox_common.storage import revision
 from benethos_mailbox_common.storage.file_place import sqlite_engine
 from benethos_mailbox_common.storage.revisions import Revisions
+from benethos_mailbox_common.values import text
+from benethos_mailbox_service.common import shown_text
 from benethos_mailbox_service.data.storage import Database
 from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
+from benethos_mailbox_service.domain.activity.audit import (
+    LONGEST_DETAIL,
+    LONGEST_RECORD,
+)
 from benethos_mailbox_service.domain.sync.passes import indexed
 from benethos_mailbox_service.errors import StorageError
 
@@ -238,6 +244,51 @@ def test_schema_34_keeps_the_digest_of_a_header_no_server_takes(
         conn.exec_driver_sql("UPDATE alembic_version SET version_num = '0033'")
     revisions.REVISIONS.upgrade(conn, 34)
     assert _headers(conn) == after
+
+
+def _typed(conn: sa.Connection) -> list[tuple[str, str | None, str]]:
+    """What the records of the audit hold of a caller's typing."""
+    with conn.begin():
+        rows = conn.exec_driver_sql(
+            "SELECT user_name, record, detail FROM activity ORDER BY id"
+        ).all()
+    return [(row[0], row[1], row[2]) for row in rows]
+
+
+def test_schema_35_writes_a_nul_in_the_audit_as_its_escape(
+    conn: sa.Connection,
+) -> None:
+    typed: list[tuple[str, str | None, str]] = [
+        ("Anna", "a\x00b", "could not connect a\x00b\x00 (imap): no\naddress"),
+        ("An\x00na", "\x00" * 200, "\x00" * 8000),
+        ("Bea", None, "read the service log\n"),
+    ]
+    revisions.REVISIONS.upgrade(conn, 34)
+    with conn.begin():
+        for number, held in enumerate(typed):
+            conn.exec_driver_sql(
+                "INSERT INTO activity (id, at, activity, outcome, user_name, record,"
+                " detail) VALUES (?, '2026-12-01T00:00:00Z', 'a.b', 'done', ?, ?, ?)",
+                (f"evt_{number}", *held),
+            )
+    revisions.REVISIONS.upgrade(conn, 35)
+    after = _typed(conn)
+    # What the audit writes from now on, but for the breaks of a line: a
+    # server takes them, so they stay.
+    assert after == [
+        ("Anna", r"a\x00b", "could not connect a\\x00b\\x00 (imap): no\naddress"),
+        (
+            r"An\x00na",
+            shown_text.cut(text.escaped("\x00" * 200), LONGEST_RECORD),
+            shown_text.cut(text.escaped("\x00" * 8000), LONGEST_DETAIL),
+        ),
+        ("Bea", None, "read the service log\n"),
+    ]
+    # Run once more, it finds nothing to change.
+    with conn.begin():
+        conn.exec_driver_sql("UPDATE alembic_version SET version_num = '0034'")
+    revisions.REVISIONS.upgrade(conn, 35)
+    assert _typed(conn) == after
 
 
 def test_the_schemas_after_28_keep_a_user_and_what_refers_to_it(
