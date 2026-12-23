@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import imaplib
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,8 +18,10 @@ from benethos_mailbox_service.data.protocols.imap.responses import (
     flags,
     received,
     structure,
+    translated,
 )
 from benethos_mailbox_service.data.providers.imap import mappers
+from benethos_mailbox_service.errors import ProviderError, Refusal
 
 
 @pytest.mark.parametrize(
@@ -98,3 +101,22 @@ def test_a_structure_nested_beyond_reading_leaves_the_list() -> None:
     assert [m.uid for m in found] == ["7", "8"]
     assert [m.subject for m in found] == ["x", "x"]
     assert len(asked) == 2 and "BODYSTRUCTURE" not in asked[1]
+
+
+@pytest.mark.parametrize(
+    ("words", "refusal"),
+    [
+        ("create failed: [CANNOT] Mailbox name is not allowed", Refusal("CANNOT")),
+        ("rename failed: [alreadyexists] taken", Refusal("ALREADYEXISTS")),
+        ("create failed: [BADCHARSET (UTF-8)] no", Refusal("BADCHARSET")),
+        ("create failed: Mailbox name is too long.", Refusal(None)),
+        # The library itself, not the server.
+        ("unexpected response: [CANNOT]", None),
+    ],
+)
+def test_a_refusal_carries_the_code_the_server_named(
+    words: str, refusal: Refusal | None
+) -> None:
+    with pytest.raises(ProviderError) as raised, translated():
+        raise imaplib.IMAP4.error(words)
+    assert raised.value.refusal == refusal and words in raised.value.message

@@ -471,17 +471,21 @@ def test_sql_stands_as_text_only_beside_the_database_file() -> None:
     assert found == [], "SQL as text outside its homes:\n  " + "\n  ".join(found)
 
 
-def test_no_page_reads_the_words_of_a_refusal() -> None:
-    """The field a refusal belongs to is named where it is raised. Read
-    from its message, the word a person typed decides it."""
+def test_nobody_reads_the_words_of_a_refusal() -> None:
+    """The field a refusal belongs to, and the code a server named, are
+    told where it is raised. Read from its message, the word a person
+    typed or a library's wording decides it."""
     found = []
-    for path in sorted((ROOT / "web/pages").rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Compare) and any(
-                isinstance(part, ast.Attribute)
-                and part.attr == "message"
-                and ast.unparse(part.value) == "exc"
-                for part in ast.walk(node)
-            ):
-                found.append(f"{path.relative_to(ROOT).as_posix()}:{node.lineno}")
+    read = re.compile(
+        r"exc\.message\.(upper|lower|startswith|endswith|find|index|count)\(|"
+        r"\.(search|match|fullmatch|finditer|findall)\([^()]*\bexc\.message\b"
+    )
+    for home in ("web/pages", "domain", "data/providers"):
+        for path in sorted((ROOT / home).rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                words = ast.unparse(node) if isinstance(node, ast.expr) else ""
+                compared = isinstance(node, ast.Compare) and "exc.message" in words
+                if compared or read.search(words):
+                    found.append(f"{path.relative_to(ROOT).as_posix()}:{node.lineno}")
     assert not found, "a refusal judged by its words:\n  " + "\n  ".join(found)
