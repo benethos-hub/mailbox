@@ -12,9 +12,9 @@ from pathlib import Path
 from .repository_helpers import ROOT
 
 CONTAINERS = ROOT / "containers"
-# A published port of a compose file: an address or none, then the host
-# port, given or with a default, then the port of the container.
-PORT = re.compile(r'"(?:[0-9.]+:)?(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+(?:/\w+)?"')
+# An entry of ports:, an address or none, then the host port, given or
+# with a default, then the port of the container.
+PORT = re.compile(r"(?:[0-9.]+:)?(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+(?:/\w+)?")
 # A setting of an .env.example that names a number.
 SETTING = re.compile(r"^([A-Z_]+)=(\d+)$", re.M)
 # What a setup script sets before it makes a role, so that the server
@@ -152,18 +152,32 @@ def example_settings(folder: Path) -> dict[str, str]:
     return dict(SETTING.findall(example.read_text("utf-8")))
 
 
-def ports_elsewhere(folder: Path) -> dict[int, str]:
-    """The host ports the compose files outside ``folder`` publish, with
-    the file of each."""
-    taken: dict[int, str] = {}
-    for compose in sorted(CONTAINERS.rglob("compose*.yaml")):
-        if folder in compose.parents:
-            continue
+def host_ports(root: Path = CONTAINERS) -> dict[int, set[str]]:
+    """The host ports the compose files under ``root`` publish, as the
+    example settings beside them set them where they name one, each with
+    the folders that publish it. An entry that names no host port fails."""
+    found: dict[int, set[str]] = {}
+    for compose in compose_files(root):
         given = example_settings(compose.parent)
-        for name, default, fixed in PORT.findall(compose.read_text("utf-8")):
+        for entry in published(compose.read_text("utf-8")):
+            read = PORT.fullmatch(entry)
+            assert read, f"{compose}: {entry}"
+            name, default, fixed = read.groups()
             port = int(fixed or given.get(name, default))
-            taken[port] = compose.relative_to(CONTAINERS).as_posix()
-    return taken
+            folder = compose.parent.relative_to(root).as_posix()
+            found.setdefault(port, set()).add(folder)
+    return found
+
+
+def ports_elsewhere(folder: Path) -> dict[int, set[str]]:
+    """The host ports the other folders than ``folder`` publish, with
+    the folders of each."""
+    own = folder.relative_to(CONTAINERS).as_posix()
+    return {
+        port: others
+        for port, folders in host_ports().items()
+        if (others := folders - {own})
+    }
 
 
 def statements(script: str) -> list[str]:
@@ -204,19 +218,3 @@ def around_role(script: str, role: str) -> tuple[list[str], str]:
     )
     begin = max(i for i, line in enumerate(sql[:given]) if line == "BEGIN;")
     return sql[begin + 1 : given], sql[given + 1]
-
-
-# A published port on the loopback address, given or with a default.
-PUBLISHED = re.compile(r'"127\.0\.0\.1:(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+"')
-
-
-def host_ports(folder: str) -> set[int]:
-    """The host ports the compose files of ``folder`` publish, as its
-    example settings set them where they name the port."""
-    place = CONTAINERS / folder
-    given = example_settings(place)
-    ports: set[int] = set()
-    for compose in place.glob("compose*.yaml"):
-        for name, default, fixed in PUBLISHED.findall(compose.read_text("utf-8")):
-            ports.add(int(fixed or given.get(name, default)))
-    return ports

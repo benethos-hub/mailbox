@@ -4,8 +4,6 @@ download, and the security test with no way out."""
 
 from __future__ import annotations
 
-import importlib.util
-import itertools
 import re
 import subprocess
 import sys
@@ -25,14 +23,8 @@ from .compose_helpers import (
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports
+from .pentest_helpers import PENTEST, load
 from .repository_helpers import ROOT
-
-# The agents' folders a host may run side by side.
-AGENT_FOLDERS = (
-    "development/mailbox-agents",
-    "production/mailbox-agents",
-    "live/mailbox-agents",
-)
 
 
 def test_no_step_of_a_script_fails_without_a_word() -> None:
@@ -44,13 +36,43 @@ def test_no_step_of_a_script_fails_without_a_word() -> None:
             assert not line.endswith(">/dev/null 2>&1"), f"{path.name}: {line.strip()}"
 
 
-def test_the_agents_folders_publish_ports_apart() -> None:
-    """Development, production and the live setup on one host: no port
-    of one is a port of another."""
-    found = {folder: host_ports(folder) for folder in AGENT_FOLDERS}
-    assert all(found.values()), found
-    for one, other in itertools.combinations(AGENT_FOLDERS, 2):
-        assert not found[one] & found[other], (one, other, found[one] & found[other])
+# The folders that stand in for each other: a host runs one of them.
+INSTEAD = {
+    "development/mailbox-service",
+    "production/mailbox-service",
+    "production/mailbox-service-with-mcp-connector",
+}
+
+
+def _met(root: Path) -> dict[int, set[str]]:
+    """The host ports two folders publish that may run side by side."""
+    return {
+        port: folders
+        for port, folders in host_ports(root).items()
+        if len(folders) > 1 and not folders <= INSTEAD
+    }
+
+
+def test_no_two_folders_publish_the_same_port() -> None:
+    """A host may run the test folders, the demos, the agents and the
+    service side by side: no port of one is a port of another."""
+    assert len(host_ports()) > 25
+    assert _met(CONTAINERS) == {}
+
+
+def test_the_check_of_the_ports_finds_two_folders_on_one(tmp_path: Path) -> None:
+    """Also in an override, without quotes, and set by an example."""
+    text = "services:\n  one:\n    ports:\n      - "
+    for folder, name, entry in (
+        ("one", "compose.yaml", '"127.0.0.1:${DOOR:-1}:80"'),
+        ("two", "compose.override.yaml.example", "127.0.0.1:9000:80"),
+        ("three", "mcp.yaml", '"127.0.0.1:9001:80"'),
+    ):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / name).write_text(f"{text}{entry}\n", "utf-8")
+    assert _met(tmp_path) == {}
+    (tmp_path / "one/.env.example").write_text("DOOR=9000\n", "utf-8")
+    assert _met(tmp_path) == {9000: {"one", "two"}}
 
 
 # Caddy is the door of the two production folders and listens on every
@@ -213,9 +235,6 @@ def test_the_check_of_no_way_out_refuses_a_network_the_file_does_not_make(
     assert opened != text
     with pytest.raises(AssertionError, match=joined):
         _closed(opened)
-
-
-PENTEST = CONTAINERS / "pentest/mailbox-service"
 
 
 def test_the_check_of_mail_inside_knows_the_answer_of_the_service() -> None:
@@ -443,12 +462,7 @@ SUBNET = _route("00001EAC", "00000000", "0000FFFF")
 def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
     """With an address on the host, it is the default gateway and the
     first address of the subnet. Isolated, the subnet alone."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
 
     with_host = closed.near_host("\n".join((HEADER, DEFAULT, SUBNET)))
     assert with_host == ["172.30.0.254", "172.30.0.1"]
@@ -459,12 +473,7 @@ def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
 def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
     """A way out for mail alone would answer on SMTP, SMTPS or
     submission, so each public address is tried on them as well."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
 
     assert set(closed.BY_NUMBER) == {
         (host, port) for host in ("1.1.1.1", "9.9.9.9") for port in (443, 25, 465, 587)
@@ -476,12 +485,7 @@ def test_the_check_of_no_way_out_counts_a_name_that_resolves(
 ) -> None:
     """A lookup that leaves the network is a way out, though every
     connection fails."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
     monkeypatch.setattr(closed, "reaches", lambda host, port: False)
     monkeypatch.setattr(closed, "answers", lambda host, port: False)
     monkeypatch.setattr(closed, "_known", set)
