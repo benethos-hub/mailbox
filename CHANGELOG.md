@@ -905,6 +905,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: `keys import` on a machine without a database
+  names `restore FILE --recovery-key` for somebody who came with a
+  backup. It named `keys init` alone, whose new key opens no old backup.
 - REST API: the OpenAPI document says how `GET /v1/messages` pages: a page
   may be short or empty with a `next_cursor`, and a cursor ends a day
   after its last use or with a restart, answered `400`.

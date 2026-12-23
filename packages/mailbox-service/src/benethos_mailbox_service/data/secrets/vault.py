@@ -95,7 +95,10 @@ class CredentialVault:
         provider holds."""
         wrapped = self._keys.active()
         if wrapped is None:
-            raise SetupRequiredError("no data key to open: run `keys init` instead")
+            raise SetupRequiredError(
+                "this database holds no keys yet: for a backup run "
+                "`restore FILE --recovery-key`, for a new installation `keys init`"
+            )
         self._unwrap(kek, wrapped)
         self._provider.store(kek, replace=replace)
 
