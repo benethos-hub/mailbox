@@ -85,7 +85,8 @@ packages/mailbox-service/
                         #   MCP server, path_and_query
       retention.py      # Retention: how long records are kept, when the
                         #   old ones are due to go
-      bounded.py        # trim: tables in memory with a cap
+      bounded.py        # trim: tables in memory with a cap, ToldOnce:
+                        #   what is said once, with one
       locks.py          # KeyedLocks: one lock per key, for the services
       chunks.py         # batched: a sequence in slices
       names.py          # app_name: the name an app gave itself, fit to

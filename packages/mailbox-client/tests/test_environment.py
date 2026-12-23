@@ -3,7 +3,10 @@ before a client is made, and sent with every request."""
 
 from __future__ import annotations
 
+import ssl
 from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -230,3 +233,39 @@ def test_a_url_with_a_query_or_fragment_is_not_repeated(end: str) -> None:
 )
 def test_the_scheme_counts_without_its_case(url: str, proxied: bool) -> None:
     assert connection(url, "tok", False).trust_env is proxied
+
+
+async def test_every_client_holds_the_same_tls_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each context holds the CAs anew, and the MCP server has a client
+    per caller. Another file of CAs is another context, and where the
+    environment is not trusted it names none."""
+    held: list[ssl.SSLContext] = []
+    for kind in (httpx.AsyncClient, httpx.Client):
+        made = kind.__init__
+
+        def init(self: Any, *args: Any, made: Any = made, **given: Any) -> None:
+            held.append(given["verify"])
+            made(self, *args, **given)
+
+        monkeypatch.setattr(kind, "__init__", init)
+    url = "https://mail.test"
+    clients = [MailboxClient(url, "one"), MailboxClient(url, "two")]
+    with SyncMailboxClient(url, "three"):
+        pass
+    first = held[0]
+    assert held == [first] * 3
+    # What httpx makes by itself.
+    own = httpx.create_ssl_context()
+    assert first.get_ca_certs(True) == own.get_ca_certs(True)
+    assert (first.verify_mode, first.check_hostname) == (ssl.CERT_REQUIRED, True)
+
+    named = tmp_path / "ca.pem"
+    named.write_text(ssl.DER_cert_to_PEM_cert(first.get_ca_certs(True)[0]), "utf-8")
+    monkeypatch.setenv("SSL_CERT_FILE", str(named))
+    clients += [MailboxClient(url, "four"), MailboxClient(token="five")]
+    assert len(held[3].get_ca_certs()) == 1
+    assert len(held[4].get_ca_certs()) > 1
+    for client in clients:
+        await client.aclose()

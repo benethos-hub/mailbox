@@ -67,3 +67,20 @@ async def test_every_http_client_trusts_ssl_cert_file(
     finally:
         await shared.aclose()
         await server.close()
+
+
+async def test_every_http_client_holds_the_same_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each context holds the CAs anew, and an account has a client of its
+    own. Other CAs named are another context."""
+    first, second = new_client(None, 5.0), ServerClient()
+    monkeypatch.setenv("SSL_CERT_FILE", str(_ca(tmp_path)))
+    third = new_client(None, 5.0)
+    try:
+        assert _context(first) is _context(second._client)
+        assert _context(third) is not _context(first)
+    finally:
+        await first.aclose()
+        await second.close()
+        await third.aclose()

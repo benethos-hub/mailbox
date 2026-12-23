@@ -13,7 +13,12 @@ from benethos_mailbox_service.data.models import (
     MessageUpdate,
 )
 from benethos_mailbox_service.data.providers.imap import mappers
-from benethos_mailbox_service.errors import NotFoundError, ProviderUnavailableError
+from benethos_mailbox_service.domain.sync import SyncState
+from benethos_mailbox_service.errors import (
+    MailboxServiceError,
+    NotFoundError,
+    ProviderUnavailableError,
+)
 
 from ...conftest import ADMIN
 from ...imap_fake import FakeFolder, FakeMailBox, make_message
@@ -401,3 +406,28 @@ async def test_a_folder_renamed_before_a_pass_read_it_keeps_the_ids_inside(
         ADMIN, account, folder_id=renamed.id, limit=10, cursor=None
     )
     assert [m.id for m in inside.items] == [ids["Mail 2"]]
+
+
+@pytest.mark.parametrize("answers", [True, False], ids=["answers", "fails"])
+async def test_an_account_deleted_in_its_pass_keeps_no_state(
+    imap_services: Services,
+    imap_account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+    answers: bool,
+) -> None:
+    """The deletion forgot the state already: one written after it would
+    stay until the service stops."""
+    adapter = imap_services.adapters.get(imap_account_id)
+    folder_states = adapter.folder_states
+
+    async def deleted_meanwhile() -> dict[str, str]:
+        found = await folder_states()
+        await imap_services.accounts.delete(ADMIN, imap_account_id)
+        if not answers:
+            raise ProviderUnavailableError("the connection was closed")
+        return found
+
+    monkeypatch.setattr(adapter, "folder_states", deleted_meanwhile)
+    with pytest.raises(MailboxServiceError):
+        await imap_services.sync.sync_account(imap_account_id)
+    assert imap_services.sync.state(imap_account_id) == SyncState()

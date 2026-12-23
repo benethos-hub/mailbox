@@ -27,9 +27,17 @@ LINES = (
     {"endpoints"},
     {"answers", "attachments", "environment"},
     {"calls"},
-    {"models", "errors"},
+    {"models", "errors", "_tls"},
 )
-HTTPX_HOMES = {"client", "sync", "calls", "answers", "attachments", "environment"}
+HTTPX_HOMES = {
+    "client",
+    "sync",
+    "calls",
+    "answers",
+    "attachments",
+    "environment",
+    "_tls",
+}
 # Every library the package imports beside the standard library, each with
 # its homes above.
 LIBRARIES = {"httpx"}

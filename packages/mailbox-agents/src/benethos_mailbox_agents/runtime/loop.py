@@ -208,6 +208,7 @@ class Worker:
             self.store.set_cursor(reached, now)
         self.store.set_progress(now)
         self._purge(now)
+        self._forget_ended()
         self.metrics.state(self.store, now)
         record(
             worker.PassDone(
@@ -242,15 +243,21 @@ class Worker:
         self._waiting = set()
         now, taken = self._now(), 0
         tried: dict[MessageRef, int] = {}
+        rows: list[MessageRow] = []
         try:
             while taken < BATCH and not self._stopping():
-                # Those that wait may lie anywhere among the due, so they
-                # are left out by name.
-                page = self.store.due(now, len(self._waiting) + BATCH)
-                rows = [row for row in page if row.ref not in self._waiting]
+                if not rows:
+                    # Those that wait may lie anywhere among the due, so
+                    # they are left out by name. Each read asks for as many
+                    # others as wait already: a pass over all of them reads
+                    # each row a few times, however many there are.
+                    page = self.store.due(now, 2 * len(self._waiting) + BATCH)
+                    rows = [row for row in page if row.ref not in self._waiting]
                 if not rows:
                     break
-                taken += await self._take_up(rows[: BATCH - taken], tried)
+                most = BATCH - taken
+                taken += await self._take_up(rows[:most], tried)
+                rows = rows[most:]
             await self._ask_the_unsure()
         finally:
             self._judge(tried)
@@ -399,6 +406,18 @@ class Worker:
         days = self.settings.prompt_retention_days
         self.store.purge_calls(now - timedelta(days=days))
         self.runner.examples.purge(now)
+
+    def _forget_ended(self) -> None:
+        """Hold nothing against a message that is no longer pending: one
+        may end another way than by going through, such as at a fetch."""
+        watch = self.runner.watch
+        noted = self._held | watch.suspected | self.accounts.suspected()
+        if noted <= self._waiting:
+            return
+        pending = self.store.pending()
+        self._held &= pending
+        watch.keep(pending)
+        self.accounts.keep(pending)
 
     def _wait_after(self, error: UnavailableError) -> float:
         """The wait after an upstream that is away, logged as such."""

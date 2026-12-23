@@ -26,7 +26,12 @@ from benethos_mailbox_common.log import redact
 from ...common.locks import KeyedLocks
 from ...data.providers import Deltas, FlagChanges, FolderChanges, Reads
 from ...data.storage import IndexChanges, IndexEntry, MessageIndexRepository
-from ...errors import ChangesExpiredError, MailboxServiceError
+from ...errors import (
+    ChangesExpiredError,
+    MailboxServiceError,
+    NotFoundError,
+    StorageError,
+)
 from ..accounts import Adapters, deltas
 from ..activity import SERVICE, ActivityLog
 from ..activity import sync as said
@@ -128,27 +133,42 @@ class SyncRunner:
                 else:
                     counts = await self._sync_delta(account_id)
             except MailboxServiceError as exc:
-                self._states[account_id] = replace(
-                    state,
-                    last_error=redact.redact(exc.message),
-                    last_error_at=self._clock(),
-                )
+                if not self._deleted(account_id):
+                    self._states[account_id] = replace(
+                        state,
+                        last_error=redact.redact(exc.message),
+                        last_error_at=self._clock(),
+                    )
                 raise
             if isinstance(counts, Overtaken):
                 return
+            # Raises for an account deleted meanwhile, before a state.
+            account = self._adapters.record(account_id)
             self._states[account_id] = SyncState(
                 last_sync_at=self._clock(), passes=state.passes + 1
             )
         self._activity.record(
             said.Synced(
                 by=SERVICE,
-                account=self._adapters.record(account_id),
+                account=account,
                 folders=counts.folders,
                 created=counts.created,
                 updated=counts.updated,
                 deleted=counts.deleted,
             )
         )
+
+    def _deleted(self, account_id: str) -> bool:
+        """Whether the account went during its pass: ``forget`` ran, and a
+        state written now would stay for good. A database that does not
+        answer says nothing of it."""
+        try:
+            self._adapters.record(account_id)
+        except NotFoundError:
+            return True
+        except StorageError:
+            return False
+        return False
 
     def state(self, account_id: str) -> SyncState:
         """How the passes of the account went since the start."""

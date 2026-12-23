@@ -3,6 +3,7 @@ and the mail that needs no model while others wait for it."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -16,6 +17,7 @@ from benethos_mailbox_agents.contract import (
     Trigger,
 )
 from benethos_mailbox_agents.records import Decision, MailMessage
+from benethos_mailbox_agents.store import MessageRow
 
 from ..agents_fake import ACCOUNT, wire_message
 from ..agents_helpers import Echo, Wired, settings, worker
@@ -140,3 +142,48 @@ async def test_waiting_mail_holds_up_no_other_mail_and_no_tick(
     assert (asked, len(world.fake_gateway.requests)) == (2 * passes, 2 * passes + 2)
     assert world.store.counts()["pending"] == waiting
     assert {_attempts(world, f"w{i:03}") for i in range(waiting)} == {0}
+
+
+async def test_nothing_is_held_against_a_mail_that_ended_at_its_fetch(
+    world: Wired,
+) -> None:
+    """It waited for the gateway once, and what was noted of it then went
+    only with a mail that goes through."""
+    run = worker(world, max_attempts=1)
+    await run.run_pass()
+    _queue(world, "m1")
+    await run.run_pass()
+    assert run._held == {ref("m1")} == run.runner.watch.suspected
+
+    world.clock.advance(hours=2)
+    world.service.instead = lambda request: (
+        httpx.Response(503) if "/messages/m1" in request.url.path else None
+    )
+    await run.run_pass()
+
+    assert state_of(world, "m1") == "failed"
+    assert run._held == set() == run.runner.watch.suspected
+
+
+async def test_a_pass_reads_each_waiting_mail_a_few_times_at_most(
+    world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """However many wait for the gateway, and in their order."""
+    run = worker(world)
+    await run.run_pass()
+    waiting = [f"w{i:04}" for i in range(1000)]
+    _queue(world, *waiting)
+    run._held = {ref(name) for name in waiting}
+    read: list[int] = []
+    due = world.store.due
+
+    def counted(now: datetime, limit: int) -> list[MessageRow]:
+        found = due(now, limit)
+        read.append(len(found))
+        return found
+
+    monkeypatch.setattr(world.store, "due", counted)
+    await run.run_pass()
+
+    assert run._waiting == run._held
+    assert sum(read) < 6 * len(waiting)
