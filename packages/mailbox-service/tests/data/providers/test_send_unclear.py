@@ -10,6 +10,7 @@ from typing import Any
 import anyio
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from benethos_mailbox_service.data.models import FolderRole, MessageUpdate
 from benethos_mailbox_service.data.protocols import ApiClient
@@ -241,6 +242,22 @@ async def test_a_step_before_the_send_that_is_lost_sent_nothing() -> None:
             await provider.send(answer, sender, TO)
         assert not isinstance(raised.value, OutcomeUnknownError)
     assert (server.submissions, graph.sent) == ([], [])
+
+
+async def test_a_token_that_does_not_come_sent_nothing() -> None:
+    """Its refresh got no answer, which is no answer to a send: the mail
+    was handed to nobody."""
+
+    class NoToken(Tokens):
+        async def access_token(self) -> SecretStr:
+            raise OutcomeUnknownError("the sign-in server gave no answer")
+
+    graph, mails = FakeGraph(), FakeGmail()
+    for provider in (microsoft(graph, NoToken("t")), gmail(mails, NoToken("t"))):
+        with pytest.raises(ProviderUnavailableError) as raised:
+            await provider.send(RAW, "me@example.org", TO)
+        assert not isinstance(raised.value, OutcomeUnknownError)
+    assert (graph.requests, mails.requests) == ([], [])
 
 
 @pytest.mark.parametrize("status", [429, 503])
