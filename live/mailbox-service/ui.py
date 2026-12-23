@@ -21,7 +21,9 @@ codes, signs in with a code of each and a recovery code, makes new
 codes and removes them, and the admin and the host remove them too. It
 writes on the test accounts only: a folder and a draft on the first,
 which it removes again, and one mail from the first to the second,
-deleted for good on both sides. Credentials and mail content are never
+deleted for good on both sides. At the end every mail of this check left
+in either account, of this run or an earlier one, is deleted for good,
+found by its subject. Credentials and mail content are never
 printed.
 """
 
@@ -33,12 +35,12 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
-from common.mail import remove_folders
+from common.mail import remove_folders, sweep
 from common.page import field, kinds, shown_once, user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
-from service_common.ui_mail import FOLDER, check_mail, check_writing
+from service_common.ui_mail import FOLDER, TITLE, check_mail, check_writing
 from service_common.ui_users import check_users
 
 # A host of connected apps the live check adds and removes again.
@@ -423,9 +425,16 @@ def main() -> int:
             check_mail(run, browser, account_id)
             if second_id is not None:
                 print("\n== writing and sending")
-                check_writing(
-                    run, browser, account_id, second_id, test_accounts[1]["email"]
-                )
+                try:
+                    check_writing(
+                        run, browser, account_id, second_id, test_accounts[1]["email"]
+                    )
+                finally:
+                    # Also what an earlier run left, such as a mail that
+                    # came after it gave up.
+                    own = [(account_id, "sent"), (account_id, "drafts")]
+                    with service.mailbox() as mailbox:
+                        sweep(mailbox, [*own, (second_id, "inbox")], TITLE)
                 print("\n== the send audit")
                 check_sends(run, browser, account_id, test_accounts[1]["email"])
             emails = [a["email"].lower() for a in test_accounts]

@@ -145,14 +145,15 @@ def _provisioned(live: Live, letter: str) -> str:
     live.passwords[letter] = secrets.token_hex(16)
     admin_file = live.folder / "admin_password"
     admin_file.write_text(live.admin.password, encoding="utf-8")
+    # Before the call: one that fails half way leaves the role behind.
+    live.databases.append(live.name(letter))
+    live.roles.append(live.name(letter))
     said = _agents(
         live,
         letter,
         *("storage", "provision", "--agent", "counting", "--apply"),
         *("--admin-url", live.admin.url, "--admin-password-file", str(admin_file)),
     )
-    live.databases.append(live.name(letter))
-    live.roles.append(live.name(letter))
     for role in (READER, LOGIN):
         if f"role {role}" in said:
             live.roles.append(role)

@@ -274,7 +274,10 @@ Checks the configuration UI against the test accounts.
   by conversations, and writes a folder, a draft and a reply draft on
   the first and removes them. It sends one mail from the first to the
   second, which it stars, marks read and gives a keyword there, then
-  deletes for good on both sides.
+  deletes for good on both sides. At the end every mail and draft of
+  this check in the two accounts, of this run or an earlier one, is
+  deleted for good, found by its subject, and at the start a folder of
+  its name an earlier run left.
 - It also makes a user, a role and a token and uses the token on the
   API, reads the state of the service on the overview and the Accounts
   list, adds and removes a webhook, shows the recovery key of its own

@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 from common.accounts import ENV_FILE, read_env
+from common.mail import delete_for_good
 from common.run import Run, polled
 from fastapi.testclient import TestClient
 
@@ -195,3 +196,20 @@ def trashed_then_gone(
             )
         ),
     )
+
+
+def clean_up(mailbox: SyncMailboxClient, account_id: str, title: str) -> None:
+    """Mails and drafts of an earlier run, whose subject holds ``title``,
+    deleted for good, in every folder but junk, also in a folder of its
+    own, and then those folders."""
+    folders = [f for f in mailbox.list_folders(account_id) if f.name.startswith(title)]
+    places: list[tuple[str, str | None]] = [(account_id, "all"), (account_id, "trash")]
+    places += [(account_id, f.id) for f in folders]
+    old = delete_for_good(mailbox, places, title, matches=lambda found: title in found)
+    for folder in folders:
+        mailbox.delete_folder(account_id, folder.id)
+    if old or folders:
+        print(
+            f"      deleted {old} mail(s) and {len(folders)} folder(s) "
+            "of an earlier run"
+        )

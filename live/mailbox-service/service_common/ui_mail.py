@@ -14,6 +14,8 @@ from common.admin import csrf_of
 from common.page import field
 from common.run import Run, polled
 
+# What every mail and draft of the check starts with, but a reply draft.
+TITLE = "mailbox-service UI live check"
 # The folder the check makes, renames and deletes.
 FOLDER = "ui-live-check"
 # The form of a message id the service gives an account of the test accounts.
@@ -120,7 +122,7 @@ def check_writing(
     deleted for good on both sides afterwards."""
     csrf = csrf_of(browser.get("/ui").text)
     base = f"/ui/accounts/{sender_id}"
-    token = f"mailbox-service UI live check {secrets.token_hex(4)}"
+    token = f"{TITLE} {secrets.token_hex(4)}"
     check_folders(run, browser, csrf, base)
     check_draft(run, browser, csrf, base, receiver_email, token)
     check_reply_draft(run, browser, csrf, base)
