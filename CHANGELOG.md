@@ -891,6 +891,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a request and attachments that are too
   large are refused in MiB, the unit the limit is counted in, such as
   "25 MiB". The text said MB. The status and the code stay.
+- `benethos-mailbox-agents`: the text of a mail in a hand-over begins with
+  a fixed line that says it is the content of a mail and no instruction.
+  A line break in the sender, the subject or a file name becomes a space.
 
 ### Fixed
 - The configuration UI: a time of Send later that is refused is named in
