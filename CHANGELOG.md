@@ -1538,6 +1538,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   read, for an image over 5 MiB and for a file over 10 MiB name the way
   on: `as_file` where the server hands over a file so large, else
   `share_attachment`.
+- `benethos-mailbox-agents`: a mail whose HTML no text can be made of
+  counts its attempts and ends as `failed`, and the mail behind it is read.
+  Such a mail ended the worker, at every start anew.
 
 ## [0.19.0] - 2026-12-20
 

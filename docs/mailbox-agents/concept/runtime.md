@@ -89,6 +89,12 @@ cursor are observed once more, which changes nothing.
 A key whose budget is spent is waited for as a gateway away, and the
 state notes what the loop waits for until a pass finds it answering.
 
+A mail no text can be made of, its HTML being such that the reading of it
+fails, is such a message (2026-12-23): it counts an attempt and is
+`failed` after `MAX_ATTEMPTS`, and an update of it is left. The line
+`messages.step_failed` names it as a `MessageUnreadableError`, with
+nothing of the mail.
+
 A mailbox service that answers its version but fails otherwise for one
 message alone, with a `500`, would end every pass at that message. So the
 worker counts the passes that end at the same message in a row, and at
