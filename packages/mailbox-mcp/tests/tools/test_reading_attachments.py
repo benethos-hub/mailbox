@@ -25,7 +25,7 @@ from benethos_mailbox_mcp.rendering.images import MAX_IMAGE_SIDE
 from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import handover, reading
 
-from .attachment_helpers import call, images, make_pdf, png_size, serving, texts
+from ..attachment_helpers import call, images, make_pdf, png_size, serving, texts
 
 # --- rendering ------------------------------------------------------------------------
 

@@ -92,6 +92,9 @@ packages/mailbox-mcp/
                         #   a program may serve on, the
                         #   Host and Origin checks, the bearer guard of
                         #   the token program
+      writing.py        # in_pieces: an answer written piece by piece,
+                        #   as fast as its client takes it and only for
+                        #   so long. answered: the tools told of its end
       door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
       sessions.py       # how many MCP sessions a user keeps open there,
@@ -118,6 +121,8 @@ packages/mailbox-mcp/
                         #   arguments the kinds share (AccountId,
                         #   MessageId, AttachmentId, DraftId, FolderId,
                         #   Limit, Cursor)
+      answered.py       # the end of the answer a call is part of
+                        #   (Answer), for what is held until then
       compose.py        # what drafts and sending share: addresses, the
                         #   message a tool's arguments describe, and
                         #   those arguments (Addresses ... AttachFrom)
@@ -128,8 +133,9 @@ packages/mailbox-mcp/
                         #   service
       handover.py       # how an attachment leaves beyond its text: the
                         #   pages of a PDF within their time, the file
-                        #   itself one at a time, under a name and a
-                        #   type of the server's. No tool of its own
+                        #   itself one at a time until its client took
+                        #   it, under a name and a type of the
+                        #   server's. No tool of its own
       writing.py        # change messages, create, rename or move a
                         #   folder
       drafts.py         # list, write, replace, delete drafts

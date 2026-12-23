@@ -8,6 +8,7 @@ module holds its tools and their part of ``TOOLS``, every tool.
 from __future__ import annotations
 
 from . import accounts, drafts, reading, sending, status, writing
+from .answered import Answer, answering
 from .base import MAX_LIMIT, Tool, calling, client
 from .compose import BY_URL
 from .handover import UP_TO, handing_over, up_to
@@ -27,10 +28,12 @@ __all__ = [
     "MAX_LIMIT",
     "TOOLS",
     "UP_TO",
+    "Answer",
     "Running",
     "Seen",
     "Tool",
     "accounts",
+    "answering",
     "calling",
     "client",
     "drafts",

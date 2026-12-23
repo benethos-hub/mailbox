@@ -39,7 +39,7 @@ FOLDER_LINES = {
     "serving": (
         {"catalogue", "http", "stdio"},
         {"server", "door"},
-        {"rights", "guards", "wording", "sessions"},
+        {"rights", "guards", "wording", "sessions", "writing"},
         {"instance"},
         {"listeners"},
     ),
@@ -48,7 +48,7 @@ FOLDER_LINES = {
         {"accounts"},
         {"reading", "writing", "drafts", "sending", "status"},
         {"compose", "handover"},
-        {"base"},
+        {"base", "answered"},
     ),
     "rendering": ({"mail", "outbox", "pdf"}, {"answers", "images", "marker"}),
     "attach": ({"sources"}, {"fetch", "folders"}, {"refusals"}),

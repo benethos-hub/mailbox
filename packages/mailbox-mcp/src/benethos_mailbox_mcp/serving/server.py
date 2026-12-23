@@ -51,6 +51,7 @@ from .instance import Instance, always, chosen, names
 from .listeners import Listeners, Middleware, withdrawn
 from .rights import Rights, changes, warn
 from .wording import worded
+from .writing import answered
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ def build_server(
         worded=worded(False, as_file_bytes),
         lifespan=lifespan,
         middleware=[
+            answered,
             listeners.middleware,
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
@@ -181,6 +183,7 @@ def build_passthrough(
         lifespan=lifespan,
         middleware=[
             _as_caller(held, every),
+            answered,
             listeners.middleware,
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},

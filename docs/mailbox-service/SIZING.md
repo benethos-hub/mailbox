@@ -156,10 +156,15 @@ By this reckoning a hundred accounts of this size come to about
 ## 5. A file handed over
 
 `get_attachment` with `as_file` hands over an attachment as the file
-itself. The MCP server holds the file and its Base64 form while it
-does, one file at a time in a process, so the peak does not grow with
-the number of callers. `MAILBOX_MCP_AS_FILE_BYTES` sets the largest
-file, 20 MiB by default and 50 MiB at most.
+itself. The MCP server fetches and encodes one file at a time in a
+process, and the answer stays in memory until its client took it. Over
+HTTP the next file waits that long as well, so clients that ask and do
+not read add no file each. A client has 60 seconds for an answer, then
+its connection is closed and the next file has its turn. A client of a
+session (the MCP versions before 2026-07-28) keeps its last answer in
+the server's memory until its next message, so there the peak can grow
+with the sessions that fetched a file. `MAILBOX_MCP_AS_FILE_BYTES` sets
+the largest file, 20 MiB by default and 50 MiB at most.
 
 Measured 2026-12-23 on Windows, the MCP server as a process and not in
 a container, its private bytes:

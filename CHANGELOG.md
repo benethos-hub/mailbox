@@ -30,7 +30,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   resource, up to 20 MiB, for a model whose client can open files.
   Without it the tool answers as before. The name and the type of the
   file are the server's, the sender's stay inside the marker for
-  foreign content. One file is handed over at a time.
+  foreign content. One file is handed over at a time, the next once the
+  client took it.
   `MAILBOX_MCP_AS_FILE_BYTES` names another bound, 50 MiB at most, for
   a client that takes less in one result or more, and the description
   of the tool names the bound in force. The Claude Desktop extension
@@ -870,6 +871,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service and of the agents install fastapi 0.168.4 from
   the lockfile, the image of the service publicsuffixlist
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
+- MCP server: over streamable HTTP a client has 60 seconds to take an
+  answer. Then the connection is closed. A stream that stays open is held
+  to it for each message, not for the time between two.
 
 ### Fixed
 - `benethos-mailbox-agents`: the help of `--env-file` names every place

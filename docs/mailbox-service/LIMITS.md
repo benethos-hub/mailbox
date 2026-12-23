@@ -75,7 +75,8 @@ The MCP server's own, towards the model:
 |---|---|---|---|---|
 | An attachment | per `get_attachment` | 10 MiB for an image, a PDF or text | refused | fixed |
 | An attachment as the file itself | per `get_attachment` with `as_file` | 20 MiB, any type. A client may take less in one result | refused | `MAILBOX_MCP_AS_FILE_BYTES`, 50 MiB at most |
-| Files handed over as themselves | for the whole MCP server | one at a time, the next waits 30 seconds for its turn | refused | fixed |
+| Files handed over as themselves | for the whole MCP server | one at a time, until its client took the answer. The next waits 30 seconds for its turn | refused | fixed |
+| Writing an answer | per answer of the MCP server over HTTP | 60 seconds until the client took it. A stream that stays open is held to it for each message, not for the time between | the connection is closed | fixed |
 | An image | per `get_attachment` | 5 MiB as an image | named only | fixed |
 | PDF pages | per `get_attachment` | 10 pages, 4 megapixels a page and 12 together | refused above 10, smaller images | fixed |
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |

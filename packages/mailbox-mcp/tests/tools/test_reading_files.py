@@ -24,7 +24,7 @@ from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.settings import FILE_BYTES
 from benethos_mailbox_mcp.tools import handover, reading
 
-from .attachment_helpers import call, files, images, make_pdf, serving, texts
+from ..attachment_helpers import call, files, images, make_pdf, serving, texts
 
 NAME = re.compile(r"mailbox://attachment/(att_0-[0-9a-f]{8}(?:\.[a-z0-9]{1,8})?)")
 
