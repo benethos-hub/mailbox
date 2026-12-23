@@ -53,7 +53,7 @@ class RecordedSsl(Recorded):
 def recorded(monkeypatch: pytest.MonkeyPatch) -> type[Recorded]:
     Recorded.made = []
     Recorded.stls_failure = None
-    monkeypatch.setattr(poplib, "POP3", Recorded)
+    monkeypatch.setattr(pop3_protocol, "_Plain", Recorded)
     monkeypatch.setattr(poplib, "POP3_SSL", RecordedSsl)
     return Recorded
 

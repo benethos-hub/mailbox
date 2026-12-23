@@ -12,6 +12,7 @@ from typing import Any
 
 from imapclient import IMAPClient
 from imapclient.exceptions import LoginError
+from imapclient.imap4 import IMAP4WithTimeout
 
 from ....errors import (
     BadRequestError,
@@ -20,6 +21,7 @@ from ....errors import (
     ProviderUnavailableError,
     missing,
 )
+from ..steps import Line
 from ..transport import Server, refuse_line_ends, text
 from .folders import Folders
 from .messages import Messages
@@ -43,13 +45,39 @@ _FOR_NOW = ("[UNAVAILABLE]", "[INUSE]", "[LIMIT]", "[SERVERBUG]")
 _FOR_NOW_TEXT = re.compile(r"too many|try again later", re.IGNORECASE)
 
 
+class _Plain(IMAP4WithTimeout):
+    """A connection not encrypted yet, whose line hears of the socket
+    before the greeting is read. An encrypted one tells it itself."""
+
+    def __init__(self, line: Line, *args: Any) -> None:
+        self._line = line
+        super().__init__(*args)
+
+    def _create_socket(self, timeout: float | None = None) -> Any:
+        return self._line.opened(super()._create_socket(timeout))
+
+
+class _Client(IMAPClient):
+    """IMAPClient on a connection of this module's making."""
+
+    def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
+        self._line = line
+        super().__init__(*args, **kwargs)
+
+    def _create_IMAP4(self) -> Any:  # noqa: N802 - the library's name
+        if self.ssl:
+            return super()._create_IMAP4()
+        connect = getattr(self._timeout, "connect", None)
+        return _Plain(self._line, self.host, self.port, connect)
+
+
 def default_client(server: Server, timeout: float) -> Any:
     """A connected client. It keeps each time in the zone the server
     wrote: IMAPClient would turn it into local time with the offset of
     today, an hour off for a day on the other side of a clock change."""
     address, context = server.endpoint()
     if server.security == "starttls":
-        client = IMAPClient(address, server.port, ssl=False, timeout=timeout)
+        client = _Client(server.line, address, server.port, ssl=False, timeout=timeout)
         client.normalise_times = False
         try:
             client.starttls(context)
@@ -59,8 +87,13 @@ def default_client(server: Server, timeout: float) -> Any:
                 client.shutdown()
             raise
         return client
-    client = IMAPClient(
-        address, server.port, ssl=True, ssl_context=context, timeout=timeout
+    client = _Client(
+        server.line,
+        address,
+        server.port,
+        ssl=True,
+        ssl_context=context,
+        timeout=timeout,
     )
     client.normalise_times = False
     return client
@@ -75,7 +108,7 @@ class ImapSession:
         client_id: tuple[str, str] | None = None,
         max_bytes: int = MAX_MESSAGE_BYTES,
     ) -> None:
-        self._server = server
+        self._server = server.own_line()
         self._timeout = timeout
         self._factory = client_factory
         self._client_id = client_id
@@ -91,6 +124,7 @@ class ImapSession:
         """The library's client of the logged-in connection."""
         if self._client is None:
             raise ProviderError("not connected")
+        self._server.line.used()
         return self._client
 
     # --- the connection -------------------------------------------------------------
@@ -145,6 +179,11 @@ class ImapSession:
         client, self._client = self._client, None
         if client is not None:
             quietly_logout(client)
+
+    def cut(self) -> None:
+        """End a command under way from another thread: the connection is
+        spoiled."""
+        self._server.line.cut()
 
     def noop(self) -> None:
         """Lets the server catch up the selected folder. Until then STATUS

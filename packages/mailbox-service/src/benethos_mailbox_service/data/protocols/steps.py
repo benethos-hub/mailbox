@@ -1,0 +1,152 @@
+"""One step towards a mail server in a worker thread, bounded as a whole.
+
+IMAP, POP3 and SMTP run on libraries that block, and their timeout counts
+for each read alone: a server that sends its answer drop by drop meets
+none. A thread cannot be ended from outside, so when a step takes too long
+the event loop shuts the socket it reads from, and the read ends.
+
+``bounded`` runs a step. The ``Line`` of each connection knows its socket,
+and tells the step that uses it. On Windows a read that waits with nothing
+arriving ends at its own timeout, so a step ends at its bound and at most
+one such timeout after it.
+"""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+import weakref
+from collections.abc import Callable
+from contextlib import suppress
+from contextvars import ContextVar
+from typing import TypeVar
+
+import anyio
+
+from ...errors import (
+    AccountChangedError,
+    OutcomeUnknownError,
+    ProviderUnavailableError,
+)
+
+T = TypeVar("T")
+S = TypeVar("S", bound=socket.socket)
+
+TOO_SLOW = "the mail server did not finish in time"
+
+
+class Line:
+    """The socket of one connection, the newest where it connects anew."""
+
+    def __init__(self) -> None:
+        self._socket: weakref.ref[socket.socket] | None = None
+
+    def opened(self, made: S) -> S:
+        """``made`` is the socket now, told to the step that opens it."""
+        self._socket = weakref.ref(made)
+        self.used()
+        return made
+
+    def used(self) -> None:
+        """The step under way uses this connection."""
+        step = _STEP.get()
+        if step is not None:
+            step.use(self)
+
+    def cut(self) -> None:
+        """End what is read from the socket now, and what will be."""
+        found = self._socket() if self._socket is not None else None
+        if found is not None:
+            with suppress(OSError):
+                # Not the method of a TLS socket: it would take the TLS
+                # state away from the thread that reads.
+                socket.socket.shutdown(found, socket.SHUT_RDWR)
+
+    def close(self) -> None:
+        """Close the socket of a connection that did not come about, where
+        the library leaves it open."""
+        found = self._socket() if self._socket is not None else None
+        if found is not None:
+            with suppress(OSError):
+                # ``close`` alone waits for the file a library reads from.
+                descriptor = found.detach()
+                if descriptor != -1:
+                    socket.close(descriptor)
+
+
+class _Step:
+    """What the event loop and the thread of one step share."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._lines: list[Line] = []
+        # Counted from the first connection: a wait for the account's rate
+        # before it is none of the server's.
+        self._began: float | None = None
+        self.over = False
+
+    def use(self, line: Line) -> None:
+        with self._lock:
+            if self._began is None:
+                self._began = time.monotonic()
+            if line not in self._lines:
+                self._lines.append(line)
+            over = self.over
+        if over:
+            line.cut()
+            raise ProviderUnavailableError(TOO_SLOW)
+
+    def left(self, seconds: float) -> float:
+        with self._lock:
+            began = self._began
+        return seconds if began is None else began + seconds - time.monotonic()
+
+    def end(self) -> None:
+        with self._lock:
+            self.over = True
+            lines = list(self._lines)
+        for line in lines:
+            line.cut()
+
+
+_STEP: ContextVar[_Step | None] = ContextVar("step", default=None)
+
+
+def step_over() -> bool:
+    """Whether the step under way took too long: it tries nothing again."""
+    step = _STEP.get()
+    return step is not None and step.over
+
+
+async def bounded(step: Callable[[], T], seconds: float) -> T:
+    """``step`` in a worker thread, ended when it takes longer than
+    ``seconds`` in all: a ``ProviderUnavailableError``, or for a send that
+    may have gone out what the send says. A cancel waits for the step, so
+    at most as long."""
+    mine = _Step()
+
+    def run() -> T:
+        _STEP.set(mine)
+        return step()
+
+    async def watch() -> None:
+        while (left := mine.left(seconds)) > 0:
+            await anyio.sleep(left)
+        mine.end()
+
+    await anyio.lowlevel.checkpoint_if_cancelled()
+    try:
+        with anyio.CancelScope(shield=True):
+            async with anyio.create_task_group() as group:
+                group.start_soon(watch)
+                try:
+                    return await anyio.to_thread.run_sync(run)
+                finally:
+                    group.cancel_scope.cancel()
+    except ExceptionGroup as raised:
+        # The group wraps what the step raised, and nothing else raises.
+        [failure] = raised.exceptions
+    if mine.over and not isinstance(failure, OutcomeUnknownError | AccountChangedError):
+        raise ProviderUnavailableError(TOO_SLOW)
+    raise failure

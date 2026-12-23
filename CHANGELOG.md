@@ -1021,6 +1021,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a draft replaced or deleted while it is
   being sent answers `409`. On IMAP the new version was stored, answered
   as saved and then deleted by the send.
+- `benethos-mailbox-service`: a mail server that sends its answer drop by
+  drop no longer holds an account, the sync of every account after it or
+  a stop of the service. A step towards an IMAP, POP3 or SMTP server ends
+  after 300 seconds in all, a send after 900 and a probe after 10. A
+  POP3 connection that drops during the login no longer counts as a
+  rejected password.
 - `benethos-mailbox-service`: an account moved to another mail server
   sends its new password to the new server alone. An operation under way
   on the settings before could log in with it at the old server, and the

@@ -25,6 +25,7 @@ from ...errors import (
 )
 from ..mail import fields
 from . import transport
+from .steps import Line
 from .transport import Server, refuse_line_ends, text
 
 DEFAULT_PORTS = {"tls": 465, "starttls": 587}
@@ -42,11 +43,24 @@ class SmtpLogin:
     auth: str = "password"  # or "xoauth2"
 
 
+class _Plain(smtplib.SMTP):
+    """A connection not encrypted yet, whose line hears of the socket
+    before the greeting is read. An encrypted one tells it itself."""
+
+    def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
+        self._line = line
+        super().__init__(*args, **kwargs)
+
+    def _get_socket(self, host: str, port: int, timeout: float) -> Any:
+        made = super()._get_socket(host, port, timeout)  # type: ignore[misc]
+        return self._line.opened(made)
+
+
 def _default_connection(server: Server, timeout: float) -> Any:
     address, context = server.endpoint()
     if server.security == "tls":
         return smtplib.SMTP_SSL(address, server.port, context=context, timeout=timeout)
-    connection = smtplib.SMTP(address, server.port, timeout=timeout)
+    connection = _Plain(server.line, address, server.port, timeout=timeout)
     try:
         connection.starttls(context=context)
     except BaseException:
@@ -62,7 +76,7 @@ class SmtpSession:
         timeout: float = 30.0,
         connection_factory: ConnectionFactory = _default_connection,
     ) -> None:
-        self._server = server
+        self._server = server.own_line()
         self._timeout = timeout
         self._factory = connection_factory
 

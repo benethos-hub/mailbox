@@ -385,6 +385,8 @@ packages/mailbox-service/
                         #   timeouts, translated(): a library's errors
                         #   as this project's, the failures below
                         #   every library,
+                        #   steps.py: a step of a library that blocks
+                        #   bounded as a whole,
                         #   wire.py: JSON a server sends read into
                         #   shapes (pydantic)
         http/           # httpx: base.py (the client, the capped read),

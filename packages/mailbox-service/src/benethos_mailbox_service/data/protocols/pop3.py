@@ -27,6 +27,7 @@ from ...errors import (
     ProviderUnavailableError,
 )
 from . import transport
+from .steps import Line
 from .transport import Server, names, refuse_line_ends, text
 
 ConnectionFactory = Callable[[Server, float], Any]
@@ -45,11 +46,30 @@ _LONGEST_LINE = max(getattr(poplib, "_MAXLINE", 2048), MAX_MESSAGE_BYTES)
 poplib._MAXLINE = _LONGEST_LINE  # type: ignore[attr-defined]
 
 
+class _Plain(poplib.POP3):
+    """A connection not encrypted yet, whose line hears of the socket
+    before the greeting is read. An encrypted one tells it itself."""
+
+    def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
+        self._line = line
+        super().__init__(*args, **kwargs)
+
+    def _create_socket(self, timeout: float) -> Any:
+        return self._line.opened(super()._create_socket(timeout))  # type: ignore[misc]
+
+
 def _default_connection(server: Server, timeout: float) -> Any:
     address, context = server.endpoint()
-    if server.security == "tls":
-        return poplib.POP3_SSL(address, server.port, timeout=timeout, context=context)
-    connection = poplib.POP3(address, server.port, timeout=timeout)
+    try:
+        if server.security == "tls":
+            return poplib.POP3_SSL(
+                address, server.port, timeout=timeout, context=context
+            )
+        connection = _Plain(server.line, address, server.port, timeout=timeout)
+    except BaseException:
+        # poplib keeps the socket of a server that sends no greeting.
+        server.line.close()
+        raise
     try:
         connection.stls(context=context)
     except BaseException:
@@ -66,7 +86,7 @@ class Pop3Session:
         connection_factory: ConnectionFactory = _default_connection,
         max_bytes: int = MAX_MESSAGE_BYTES,
     ) -> None:
-        self._server = server
+        self._server = server.own_line()
         self._timeout = timeout
         self._factory = connection_factory
         self._max_bytes = max_bytes
@@ -216,7 +236,10 @@ _FOR_NOW_TEXT = re.compile(r"too many|try again later|locked", re.IGNORECASE)
 
 
 def _for_now(refusal: str) -> bool:
-    """Whether the server's refusal of a login is temporary."""
+    """Whether the server's refusal of a login is temporary. The end of the
+    connection, which poplib words as a refusal, is none of the credential."""
+    if refusal == "-ERR EOF":
+        return True
     upper = refusal.upper()
     if "[AUTH]" in upper or "[SYS/PERM]" in upper:
         return False

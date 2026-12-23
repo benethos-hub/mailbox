@@ -155,8 +155,12 @@ def quietly(command: Callable[[], Any]) -> None:
 
 
 def quietly_logout(client: Any) -> None:
-    with suppress(imaplib.IMAP4.error, OSError):
+    try:
         client.logout()
+    except (imaplib.IMAP4.error, OSError):
+        # The connection is spoiled, and the library keeps its socket.
+        with suppress(Exception):
+            client.shutdown()
 
 
 def uidvalidity(answer: Any) -> int:

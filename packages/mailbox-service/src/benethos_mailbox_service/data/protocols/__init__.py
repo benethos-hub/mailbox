@@ -4,6 +4,7 @@
 and ``jmap`` are packages, one module per part. ``transport`` holds TLS, the
 timeouts and the failures below every library. ``wire`` reads the JSON
 a server sends into shapes, for the protocols here and the adapters.
+``steps`` bounds a step of a library that blocks.
 
 Each module speaks its protocol and nothing else: no ids, no folders of the
 API, no decisions. Library errors leave it as ``MailboxServiceError``. It
@@ -70,6 +71,7 @@ from .smtp import (
     SmtpLogin,
     SmtpSession,
 )
+from .steps import bounded, step_over
 from .transport import (
     Pick,
     Server,
@@ -108,6 +110,7 @@ __all__ = [
     "Waiting",
     "WebhookPoster",
     "authorize_url",
+    "bounded",
     "host_addresses",
     "host_addresses_now",
     "refuse_dot_segments",
@@ -119,6 +122,7 @@ __all__ = [
     "of_a_send",
     "refused",
     "standard_refusals",
+    "step_over",
     "wire",
     "JMAP_PATH",
     "JMAP_PORT",

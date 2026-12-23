@@ -25,6 +25,7 @@ from ...errors import (
     ProviderError,
     ProviderUnavailableError,
 )
+from ..protocols import step_over
 from . import rules
 
 T = TypeVar("T")
@@ -177,6 +178,8 @@ class Guard:
             except ProviderUnavailableError as exc:
                 drop()
                 last = exc
+                if step_over():
+                    break  # the time of all attempts together is up
                 continue
             except (ProviderAuthError, ProviderError):
                 # Not a connection problem, so retrying will not help. The
