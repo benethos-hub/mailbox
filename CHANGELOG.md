@@ -898,6 +898,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   whitespace made uniform, as it compares a field. For a gold file that
   writes a label in another case than the agent, a new report shows other
   numbers than one of before: each such line counted as a miss.
+- `benethos-mailbox-agents`: of two groups of a list that share a keyword
+  the message names the groups, no longer the keyword.
 
 ### Fixed
 - The configuration UI: a time of Send later that is refused is named in
