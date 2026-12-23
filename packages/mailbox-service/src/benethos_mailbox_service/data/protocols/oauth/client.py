@@ -23,7 +23,7 @@ from ....common.clock import utc_now
 from ....common.opaque import to_base64
 from ....errors import NotSupportedError, ProviderError
 from .. import wire
-from ..http import ApiClient
+from ..http import ApiClient, refused
 from .answers import (
     Code,
     Fields,
@@ -101,7 +101,7 @@ class OAuthClient:
             },
             self.app.endpoints.sign_in_scopes,
         )
-        return await self._identified(tokens)
+        return await self.identified(tokens)
 
     async def device_code(self) -> DeviceCode:
         """A code for a person to sign in with, on any device."""
@@ -144,10 +144,11 @@ class OAuthClient:
         )
 
     async def poll_device(self, device_code: SecretStr) -> Tokens | Waiting:
-        """The tokens once the person entered the code and signed in, and
-        who signed in. Until then ``Waiting``."""
+        """The tokens once the person entered the code and signed in.
+        Until then ``Waiting``. The provider takes the code once, so the
+        caller keeps them before it asks ``identified`` who signed in."""
         try:
-            tokens = await self._token(
+            return await self._token(
                 {
                     "grant_type": DEVICE_GRANT,
                     "device_code": device_code.get_secret_value(),
@@ -156,9 +157,8 @@ class OAuthClient:
             )
         except StillWaitingError as waiting:
             return Waiting(slow_down=waiting.slow_down)
-        return await self._identified(tokens)
 
-    async def _identified(self, tokens: Tokens) -> Tokens:
+    async def identified(self, tokens: Tokens) -> Tokens:
         """The tokens with who signed in, as the provider's profile says."""
         profile = self.app.endpoints.profile
         if profile is None:
@@ -178,7 +178,7 @@ class OAuthClient:
         )
         unknown = f"{provider} did not say whose mailbox this is ({answer.status})"
         if not answer.ok:
-            raise ProviderError(unknown)
+            raise refused(answer, provider, unknown, {})
         fields = wire.parse(Fields, answer.body, unknown).root
         email = next((v for f in profile.email if (v := fields.get(f))), None)
         name = fields.get(profile.name) if profile.name else None

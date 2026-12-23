@@ -138,8 +138,9 @@ async def test_without_a_mail_address_the_sign_in_name() -> None:
 async def test_a_profile_that_does_not_answer(answer: tuple[int, Any]) -> None:
     endpoint = TokenEndpoint(granted(id_token=id_token(email="me@example.org")))
     endpoint.profile = answer
-    with pytest.raises(ProviderError, match="whose mailbox"):
+    with pytest.raises(ProviderError, match="whose mailbox") as raised:
         await oauth_client(endpoint).exchange("c", REDIRECT, "v")
+    assert not isinstance(raised.value, ProviderUnavailableError)
 
 
 @pytest.mark.parametrize(

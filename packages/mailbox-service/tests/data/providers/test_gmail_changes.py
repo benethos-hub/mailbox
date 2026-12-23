@@ -307,6 +307,19 @@ async def test_the_address_comes_from_gmails_profile() -> None:
     assert tokens.identity is not None and tokens.identity.email == "me@gmail.example"
 
 
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+async def test_a_gmail_away_as_it_is_asked_whose_mailbox_it_is(status: int) -> None:
+    def endpoint(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "gmail.googleapis.com":
+            return httpx.Response(status)
+        return httpx.Response(200, json={"access_token": "at", "expires_in": 60})
+
+    app = App(sign_in(ProviderType.GMAIL), "client-1", SecretStr("s"))
+    client = OAuthClient(app, ApiClient(transport=httpx.MockTransport(endpoint)))
+    with pytest.raises(ProviderUnavailableError):
+        await client.exchange("code", "https://x/cb", "verifier")
+
+
 # --- the client in the settings -------------------------------------------------------
 
 

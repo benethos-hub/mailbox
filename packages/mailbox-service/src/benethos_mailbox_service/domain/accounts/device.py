@@ -163,6 +163,7 @@ class DeviceSignIns:
                         device.next_at = self._clock() + device.interval
                         return None
                     device.granted = answer
+                device.granted = await client.identified(device.granted)
                 connected = await self._sign_ins.connect(
                     access, provider, device.granted, device.account_id
                 )
