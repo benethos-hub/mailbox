@@ -811,9 +811,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   setting.
 - **Breaking:** `benethos-mailbox-service`: a command or a start of a
   newer version that would migrate the database is refused while another
-  service runs on it, and names the schema. Stop the service first, also
-  for a backup before an update. The migration left the running service a
-  database it could not start on again.
+  service runs on it, and names the schema. Stop the service first. The
+  migration left the running service a database it could not start on
+  again. The backup to go back to is taken with the old version, before
+  the new one is installed: every command of the new version migrates
+  the database first, `backup` too, and the old version opens neither
+  that database nor that backup. `backup` says so when it migrated.
 - `benethos-mailbox-common`: `Database` refuses to migrate a schema
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a

@@ -483,6 +483,10 @@ holds is written as `***`, should a message or a traceback carry one.
 | `settings import [--overwrite]` | makes the database the source of the changeable settings, with the values the configuration names. An installation made before this command came needs it once to change them while it runs |
 | `settings use-file` | makes the configuration the source again, and prints the lines a settings file needs to keep the values |
 
+The first command or start of a newer version migrates the database,
+and no older version opens it again. The backup to go back to is
+therefore taken with the old version, before the new one is installed.
+
 A backup holds accounts, users, rights, token hashes and the encrypted
 credentials, never mail. It is encrypted as a whole and opens only with
 the master key or the recovery key, which are not in it. `restore` keeps

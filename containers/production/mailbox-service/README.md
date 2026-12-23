@@ -354,6 +354,10 @@ docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
 ```
 
+`docker compose up` with a newer version migrates the database, and no
+older version opens it again. Before an update take the backup as above,
+while the old version still runs: it is the one to go back to.
+
 The backup goes into the volume through the service's own user, so
 `restore` can read it, readable by that user alone.
 

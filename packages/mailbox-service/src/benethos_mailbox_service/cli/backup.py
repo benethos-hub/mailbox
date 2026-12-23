@@ -93,6 +93,14 @@ def _write(target: list[str], env_file: Path | None, chosen: int | None) -> None
     with opened(settings) as services:
         if services.store is None:
             raise UsageError(f"backups need {STORED}")
+        if (migrated := services.store.migrated) is not None:
+            # Every command migrates what it opens. One who wants the
+            # version before back has to hear it from this one.
+            say(
+                f"The database was migrated from schema {migrated.before} to "
+                f"{migrated.after} first. The version of the service before "
+                "opens neither it nor this backup."
+            )
         manifest = create_backup(
             services.store,
             services.vault.master_key(),
