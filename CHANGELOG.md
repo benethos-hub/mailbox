@@ -1447,6 +1447,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`: `plaintext.from_html` and
   `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
   for whatever goes wrong while they read a body.
+- Logs and error texts: a secret is masked too where a writer encodes
+  characters a URL needs not encode, such as `~` as `%7E`, and in JSON
+  that escapes the slash. A provider that repeats a request in its
+  error may write it so.
 
 ## [0.19.0] - 2026-12-20
 
