@@ -105,7 +105,7 @@ Rules of the implementation (phase 2):
 | POST | `{acc}/messages/{message_id}/attachments/{attachment_id}/links` | a link to the attachment for another service (`share_attachment`): its URL, when it ends, the type, size and file name |
 | GET | `/v1/links/{secret}` | the attachment a link hands out, once, without a token (`get_linked_attachment`) |
 | POST | `{acc}/messages/batch` | bulk `update` / `delete` for up to 100 ids, per-id result. A move is an `update` of `folder_ids` |
-| GET | `{acc}/threads` | the threads of a folder (`folder`, required), each where its newest message in the folder is. `limit` 1 to 50, default 20. A page is a page of the folder's messages, so it may hold fewer threads, and a later page leaves out a thread an earlier one listed |
+| GET | `{acc}/threads` | the threads of a folder (`folder`, required), each where its newest message in the folder is. `limit` 1 to 50, default 20. A page is a page of the folder's messages, so it may hold fewer threads, and a later page leaves out a thread an earlier one listed. In a folder that is not filed by date, such as an IMAP archive filled by moving mail, a thread can come again on a later page: a client goes by the thread id |
 | GET | `{acc}/threads/{thread_id}` | a thread with its message summaries in every folder, oldest first |
 
 **Decided 2026-12-06, the answer of an attachment:** `get_attachment`
