@@ -1,7 +1,7 @@
 """The patch windows of the three programs: every runtime dependency of
 the service, the MCP server and the agents is ``~=x.y.z`` at the version
 tested last, a patch arrives by itself and a minor with a release. The
-libraries keep their floors."""
+libraries keep their floors, and the build backend is one version."""
 
 from __future__ import annotations
 
@@ -186,6 +186,21 @@ def test_dependabot_proposes_each_windowed_package_alone() -> None:
         _dependabot_uv(),
         re.S,
     )
+
+
+def test_every_package_builds_with_one_exact_backend() -> None:
+    """uv.lock holds no build backend, so an image and a wheel of a
+    release would take the newest of that day. The package of the live
+    checks builds with the same."""
+    needs = {
+        folder.name: tomllib.loads((folder / "pyproject.toml").read_text("utf-8"))[
+            "build-system"
+        ]["requires"]
+        for folder in (*PACKAGES, ROOT / "live")
+    }
+    (backend,) = needs["live"]
+    assert re.fullmatch(r"hatchling==\d+\.\d+\.\d+", backend)
+    assert all(need == [backend] for need in needs.values()), needs
 
 
 # The READMEs that say the windows hold, and the programs whose
