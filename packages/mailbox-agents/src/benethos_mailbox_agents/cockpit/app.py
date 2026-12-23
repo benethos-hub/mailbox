@@ -132,6 +132,7 @@ async def first(request: Request, session: Viewer) -> HTMLResponse:
         request,
         "pages/overview.html",
         page=shown,
+        days=overview.DAYS,
         named=cockpit.mailbox is not None and not shown.unanswered,
         nav="overview",
         session=session,
@@ -144,7 +145,12 @@ async def agents(request: Request, session: Viewer) -> HTMLResponse:
     now = cockpit.now()
     rows = [views.row(file, now) for file in instances.every(cockpit.places)]
     return render(
-        request, "pages/agents.html", rows=rows, nav="agents", session=session
+        request,
+        "pages/agents.html",
+        rows=rows,
+        hours=views.label_hours(),
+        nav="agents",
+        session=session,
     )
 
 
@@ -221,6 +227,7 @@ def _instance_page(
         request,
         "pages/instance.html",
         row=row,
+        hours=views.label_hours(),
         results=found.items,
         with_fields=found.fields,
         chosen=narrowed,
@@ -333,7 +340,7 @@ def _login(
 
 async def login(
     request: Request,
-    given: Annotated[str, Form(alias="secret")] = "",
+    secret_given: Annotated[str, Form(alias="secret")] = "",
     nonce: Annotated[str, Form()] = "",
 ) -> Response:
     cockpit = _cockpit(request)
@@ -348,7 +355,7 @@ async def login(
     expected = request.cookies.get(security.LOGIN_COOKIE) or ""
     if not expected or not secret.same(nonce, expected):
         return _to("/login?notice=expired")
-    if not secret.same(given, cockpit.secret):
+    if not secret.same(secret_given, cockpit.secret):
         cockpit.throttle.failed(source, now)
         return _to("/login?notice=wrong")
     cockpit.throttle.succeeded(source)

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import overview
+from benethos_mailbox_agents.cockpit import overview, views
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.overview import due_date
 from benethos_mailbox_agents.errors import MailboxUnavailableError
@@ -169,6 +169,24 @@ def test_the_span_starts_at_midnight_in_the_zone(tmp_path: Path) -> None:
     assert "from 2026-11-21 until now, Europe/Berlin" in page
     assert "m2<" in page
     assert "m1<" not in page
+
+
+def test_the_pages_name_the_time_they_count_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _summarized(tmp_path, [])
+    monkeypatch.setattr(overview, "DAYS", 3)
+    monkeypatch.setattr(views, "LABELS_SINCE", timedelta(hours=12))
+    client = _client(tmp_path)
+
+    first = client.get("/").text
+    assert "The last 3 days, from" in first
+    assert "in these 3 days, and nothing failed." in first
+    assert "Nothing was carried out in these 3 days." in first
+    agents = client.get("/agents").text
+    assert "Decisions of the last 12 hours" in agents
+    link = agents.partition('href="/agents/')[2].partition('"')[0]
+    assert "Decisions, last 12 hours" in client.get(f"/agents/{link}").text
 
 
 def test_nothing_to_show_says_so(tmp_path: Path) -> None:
