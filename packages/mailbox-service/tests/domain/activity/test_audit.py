@@ -121,10 +121,12 @@ async def test_a_control_character_that_was_typed_stands_as_its_escape(
     services: Services,
 ) -> None:
     """As in the line of the log: PostgreSQL takes no NUL in a text."""
+    old = Access("usr_old", "old\x14name", [], service=["admin"])
     with pytest.raises(BadRequestError):
-        await services.accounts.create(ADMIN, ProviderType.MEMORY, "a\x00\nb")
+        await services.accounts.create(old, ProviderType.MEMORY, "a\x00\nb")
     [record] = kept(services, activity="accounts.connect_failed")
     assert r"could not connect a\x00\nb (memory)" in record.detail
+    assert record.user_name == r"old\x14name"
 
 
 async def test_a_failed_sign_in_keeps_no_name_that_was_typed(

@@ -361,3 +361,18 @@ def test_a_right_held_for_a_while_is_handed_out_for_no_longer(
     assert made(week + timedelta(days=1)) == 403
     assert made(week) == 201
     assert made(week - timedelta(days=1)) == 201
+
+
+def test_an_account_id_of_a_grant_holds_no_control_character(
+    client: TestClient,
+) -> None:
+    """Held to the rule of a folder: a character nobody sees, which a name
+    typed here may not hold, stays allowed."""
+
+    def made(account: str) -> int:
+        grant = {"accounts": [account], "allow": ["mail.read"]}
+        body = {"name": f"u{secrets.token_hex(3)}", "grants": [grant]}
+        return client.post("/v1/users", json=body).status_code
+
+    assert (made("acc_a\nb"), made("acc_a\x14b")) == (400, 400)
+    assert made("acc_a\u00adb") == 201
