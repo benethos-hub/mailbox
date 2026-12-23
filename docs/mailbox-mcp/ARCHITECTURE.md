@@ -76,8 +76,9 @@ packages/mailbox-mcp/
                         #   server hands over where that is set
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
-                        #   where files are attached from, the caller of
-                        #   the request (caller())
+                        #   where files are attached from, the largest
+                        #   file it hands over, the caller of the
+                        #   request (caller())
       rights.py         # Rights: the token's rights asked again while
                         #   it runs in the token program, the tools
                         #   offered changed to match
@@ -114,8 +115,9 @@ packages/mailbox-mcp/
                         #   document of the protected resource
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
-      base.py           # Tool, reads()/changes(), result(): text and
-                        #   images, client(): the one the server set
+      base.py           # Tool, reads()/changes(), result(): text,
+                        #   images and a file (File),
+                        #   client(): the one the server set
                         #   around the call, its own in token, the
                         #   caller's in passthrough and oauth, the
                         #   arguments the kinds share (AccountId,
@@ -185,7 +187,9 @@ packages/mailbox-mcp/
       base.py           # Base: the settings every program shares, the
                         #   address and port, the log, the rights'
                         #   interval, the service, the catalogue, how
-                        #   many files it fetches at once
+                        #   many files it fetches at once, the largest
+                        #   attachment handed over as a file (FILE_BYTES,
+                        #   MAX_FILE_BYTES)
       fields.py         # the kinds of value and their rules: folders
                         #   to attach from, addresses, a token's file
       seen.py           # which settings are set at all, by name, for a
