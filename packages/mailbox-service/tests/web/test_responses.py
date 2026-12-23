@@ -194,7 +194,9 @@ def test_a_failure_after_the_answer_began_sends_nothing_more() -> None:
 def test_the_service_raises_a_late_failure_on_to_the_web_server(
     settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
 ) -> None:
-    client = TestClient(_failing(settings, services))
+    # A streamed answer listens for the caller to leave, which reads the
+    # request, and nobody unknown is read from.
+    client = TestClient(_failing(settings, services), headers=bearer_for(services))
 
     # The web server ends the connection and logs it.
     with pytest.raises(RuntimeError, match="late boom"):
