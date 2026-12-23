@@ -8,21 +8,17 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .compose_helpers import CONTAINERS, block, section, services
+import pytest
+
+from .compose_helpers import CONTAINERS, block, compose_files, section, services
 from .repository_helpers import ROOT
 
 SERVICE, MCP = "2g", "1g"
 GIB = 1024**3
-# The folders the limits hold in. The agents have none yet, and the
-# agents' live setup, the security test and the three test folders run
-# on a machine of their own for a while.
-FOLDERS = (
-    "production/mailbox-service",
-    "production/mailbox-service-with-mcp-connector",
-    "demo/mailbox-service",
-    "demo/mailbox-service-with-mcp-connector",
-    "development/mailbox-service",
-)
+# The folders that run one of the two images without a limit: the agents'
+# live setup and the security test run on a machine of their own for a
+# while. A new folder sets the limits, or is named here.
+WITHOUT = {"live/mailbox-agents", "pentest/mailbox-service"}
 # Every container of one of the two images, and the limit of each.
 EXPECTED = {
     "production/mailbox-service/compose.yaml": {"mailbox-service": SERVICE},
@@ -59,59 +55,83 @@ IMAGES = {
 }
 
 
-def _files() -> list[Path]:
-    return sorted(
-        path
-        for folder in FOLDERS
-        for path in (CONTAINERS / folder).iterdir()
-        if path.name.endswith((".yaml", ".yaml.example"))
-    )
+Resolved = dict[str, str | None]
 
 
-def _key(lines: str, key: str) -> str | None:
-    """The value a service names for ``key``, a key of its own depth."""
-    found = re.search(rf"^    {key}: (.+)$", lines, re.M)
+def _key(lines: str, key: str, depth: int = 4) -> str | None:
+    """The value a mapping names for ``key`` at its depth."""
+    found = re.search(rf"^{' ' * depth}{key}: (.+)$", lines, re.M)
     return found.group(1).strip() if found else None
 
 
-def _extended(text: str, lines: str) -> tuple[str, str] | None:
-    """The file and the service a service extends, named in its block or
-    in the anchor it merges."""
-    named = section(lines, 4, "extends")
-    merged = re.search(r"^    <<: \*([\w-]+)$", lines, re.M)
-    if not named and merged:
-        anchor = re.search(
-            rf"^x-[\w-]+: &{merged.group(1)}\n((?:  .*\n|\n)+)", text, re.M
-        )
-        named = section(anchor.group(1), 2, "extends") if anchor else []
+def _merged(text: str, lines: str) -> str:
+    """The lines of the anchor a service merges, or none."""
+    if not re.search(r"^    <<:", lines, re.M):
+        return ""
+    name = re.search(r"^    <<: \*([\w-]+)$", lines, re.M)
+    assert name, "a merge this reader does not follow"
+    anchor = re.search(rf"^x-[\w-]+: &{name.group(1)}\n((?:  .*\n|\n)+)", text, re.M)
+    assert anchor, f"no anchor {name.group(1)}"
+    return anchor.group(1)
+
+
+def _extended(lines: str, depth: int) -> tuple[str | None, str] | None:
+    """The file, or none for its own, and the service that ``lines``
+    extend at ``depth``."""
+    if not re.search(rf"^{' ' * depth}extends:", lines, re.M):
+        return None
+    named = section(lines, depth, "extends")
     found = dict(line.strip().split(": ", 1) for line in named)
-    return (found["file"], found["service"]) if found else None
+    assert "service" in found, "an extends this reader does not follow"
+    return found.get("file"), found["service"]
 
 
-def _resolved(path: Path, service: str) -> dict[str, str | None]:
-    """The image, the limit and the restart of a service, its own or
-    what it takes over from the service it extends."""
+def _resolved(path: Path, service: str) -> Resolved:
+    """The image, the limit and the restart of a service: its own, those
+    of the anchor it merges, or what it takes over from the service it
+    extends. A form this reader does not follow fails: left out, the
+    service would pass without a limit."""
     text = path.read_text("utf-8")
+    assert service in services(text), f"{path} has no service {service}"
     lines = block(text, service)
-    own = {key: _key(lines, key) for key in ("image", "mem_limit", "restart")}
-    base = _extended(text, lines)
+    merged = _merged(text, lines)
+    found = {
+        key: _key(lines, key) or _key(merged, key, 2)
+        for key in ("image", "mem_limit", "restart")
+    }
+    base = _extended(lines, 4) or _extended(merged, 2)
     if base is None:
-        return own
-    taken = _resolved(path.parent / base[0], base[1])
-    return {key: value or taken[key] for key, value in own.items()}
+        return found
+    taken = _resolved(path.parent / base[0] if base[0] else path, base[1])
+    return {key: value or taken[key] for key, value in found.items()}
 
 
-def _ours() -> dict[str, dict[str, dict[str, str | None]]]:
-    """Every container of the service's or the MCP server's image, by
-    its compose file and its name."""
-    found: dict[str, dict[str, dict[str, str | None]]] = {}
-    for path in _files():
+def _all(root: Path = CONTAINERS) -> dict[str, dict[str, Resolved]]:
+    """Every container of the service's or the MCP server's image under
+    ``root``, by its compose file and its name."""
+    found: dict[str, dict[str, Resolved]] = {}
+    for path in compose_files(root):
         for service in services(path.read_text("utf-8")):
             resolved = _resolved(path, service)
-            if any(name in (resolved["image"] or "") for name in IMAGES):
-                name = path.relative_to(CONTAINERS).as_posix()
+            if not resolved["image"]:
+                # A part that adds to a service of compose.yaml beside it.
+                whole = path.with_name("compose.yaml")
+                assert path != whole, f"{path}: {service} names no image"
+                assert service in services(whole.read_text("utf-8")), (path, service)
+                continue
+            if any(name in resolved["image"] for name in IMAGES):
+                name = path.relative_to(root).as_posix()
                 found.setdefault(name, {})[service] = resolved
     return found
+
+
+def _folder(name: str) -> str:
+    return Path(name).parent.as_posix()
+
+
+def _ours() -> dict[str, dict[str, Resolved]]:
+    """Those of the folders that set limits."""
+    return {name: of for name, of in _all().items() if _folder(name) not in WITHOUT}
 
 
 def test_every_container_of_the_service_and_the_mcp_server_has_its_limit() -> None:
@@ -123,6 +143,71 @@ def test_every_container_of_the_service_and_the_mcp_server_has_its_limit() -> No
     }
 
     assert limits == EXPECTED
+
+
+def test_the_folders_without_a_limit_are_named() -> None:
+    """Each of them runs one of the two images and sets no limit, or it
+    leaves the list."""
+    bare = {
+        _folder(name)
+        for name, found in _all().items()
+        if not any(resolved["mem_limit"] for resolved in found.values())
+    }
+    assert bare == WITHOUT
+
+
+TEMPLATE = """services:
+  mailbox-mcp:
+    image: ghcr.io/example/benethos-mailbox-mcp:1
+    mem_limit: 1g
+    restart: unless-stopped
+"""
+
+
+def test_the_reader_finds_a_new_folder_without_a_limit(tmp_path: Path) -> None:
+    folder = tmp_path / "production/new"
+    folder.mkdir(parents=True)
+    text = TEMPLATE.replace("    mem_limit: 1g\n", "")
+    (folder / "compose.yaml").write_text(text, "utf-8")
+    [found] = _all(tmp_path)["production/new/compose.yaml"].values()
+    assert found["mem_limit"] is None
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        "    extends:\n      file: mcp.yaml\n      service: mailbox-mcp\n",
+        "    <<: *instance\n",
+    ],
+)
+def test_the_reader_follows_a_template(form: str, tmp_path: Path) -> None:
+    (tmp_path / "mcp.yaml").write_text(TEMPLATE, "utf-8")
+    (tmp_path / "compose.yaml").write_text(
+        "x-instance: &instance\n"
+        "  extends:\n    file: mcp.yaml\n    service: mailbox-mcp\n\n"
+        f"services:\n  one:\n{form}",
+        "utf-8",
+    )
+    assert _all(tmp_path)["compose.yaml"]["one"]["mem_limit"] == MCP
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        "    extends: {file: mcp.yaml, service: mailbox-mcp}\n",
+        "    extends:\n      file: mcp.yaml\n      service: another\n",
+        "    <<: [*one, *two]\n",
+        "    <<: *missing\n",
+        "    build: .\n",
+    ],
+)
+def test_the_reader_refuses_what_it_does_not_follow(form: str, tmp_path: Path) -> None:
+    """Compose reads some of them as it reads the others, so the service
+    would be left out of every test here without a word."""
+    (tmp_path / "mcp.yaml").write_text(TEMPLATE, "utf-8")
+    (tmp_path / "compose.yaml").write_text(f"services:\n  one:\n{form}", "utf-8")
+    with pytest.raises(AssertionError):
+        _all(tmp_path)
 
 
 def test_the_limit_follows_the_image() -> None:
@@ -153,7 +238,7 @@ def test_a_container_that_passes_its_limit_starts_again() -> None:
 def test_a_limit_is_written_in_one_form() -> None:
     """One key, mem_limit, which docker compose applies without a swarm,
     and no limit under deploy beside it."""
-    for path in _files():
+    for path in compose_files():
         text = path.read_text("utf-8")
         assert set(re.findall(r"^\s+mem_limit: (.+)$", text, re.M)) <= {SERVICE, MCP}
         assert not re.search(r"^\s+(deploy|mem_reservation|memswap_limit):", text, re.M)
