@@ -875,6 +875,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a setting of an account, a credential, a
+  password and an account id of a webhook with a lone surrogate are
+  refused with `400`, and so are a setting with a NUL and a name of a
+  setting or a credential with a control character. The API answered
+  `500`, and a stored one failed `GET /v1/accounts` for every caller.
 - `benethos-mailbox-service`: a caller that goes on above its rate is
   written to the log and the audit once, when the limit engages. Each
   request that passed in between began a new line and a new record, some

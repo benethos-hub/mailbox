@@ -42,6 +42,7 @@ from .checks import (
     no_secrets_in,
     one_line_name,
     pending,
+    settings_to_store,
     what_changed,
 )
 
@@ -206,6 +207,7 @@ class AccountService:
         the check instead of a refresh."""
         access.require("create_account")
         self.require_offered(provider)
+        settings_to_store(settings)
         no_secrets_in(settings)
         named_to_store(credentials)
         settings = {**settings_defaults(provider, email), **(settings or {})}
@@ -281,6 +283,7 @@ class AccountService:
         create: nothing is stored unless the provider accepts it. Settings
         sent as they are stored change nothing and log in nowhere."""
         access.require("update_account", account_id)
+        settings_to_store(settings)
         no_secrets_in(settings)
         named_to_store(credentials)
         if rename is not None:

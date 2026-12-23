@@ -457,11 +457,13 @@ def _walk_route(
 
 
 async def the_round_of_the_webhooks_goes_on(world: World) -> None:
-    """A webhook may name any account the caller's grant covers, so one
-    with a NUL as well. Its events are asked for in the round that posts
-    those of every webhook."""
-    world.services.webhooks.create_webhook(
-        ADMIN, WebhookCreate(url="https://hooks.example.org/mail", accounts=[NUL])
+    """0.19.0 stored a webhook for an account with a NUL. Its events are
+    asked for in the round that posts those of every webhook."""
+    hook = world.services.webhooks.create_webhook(
+        ADMIN, WebhookCreate(url="https://hooks.example.org/mail")
+    )
+    world.services.repositories.webhooks.change(
+        hook.id, url=hook.url, events=hook.events, accounts=[NUL]
     )
     await world.services.deliveries.deliver_due()
 

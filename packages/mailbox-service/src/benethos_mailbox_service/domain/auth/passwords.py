@@ -15,6 +15,7 @@ from typing import TypeVar
 import anyio
 
 from ...common.clock import utc_now
+from ...common.names import half_character
 from ...data.secrets import PasswordHasher
 from ...data.storage import PasswordRepository, StoredPassword
 from ...errors import BadRequestError
@@ -126,5 +127,7 @@ def check(password: str, name: str) -> None:
         )
     if len(password) > MAX_LENGTH:
         raise BadRequestError(f"a password has at most {MAX_LENGTH} characters", field)
+    if half_character(password):
+        raise BadRequestError("a password must not hold half of a character", field)
     if password.strip().casefold() == name.strip().casefold():
         raise BadRequestError("a password must not be the user name", field)
