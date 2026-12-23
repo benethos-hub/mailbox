@@ -126,7 +126,8 @@ class InMemoryMessageIndexRepository:
         self._entries: dict[str, dict[str, IndexEntry]] = {}  # account -> id ->
         self._states: dict[str, dict[str, str]] = {}
         self._links: dict[str, dict[str, str]] = {}  # account -> header -> thread
-        self._born: dict[str, int] = {}  # thread -> when its first link came
+        # account -> thread -> when its first link came
+        self._born: dict[str, dict[str, int]] = {}
         self._clock = count()
 
     def get(self, account_id: str, message_id: str) -> IndexEntry | None:
@@ -200,6 +201,7 @@ class InMemoryMessageIndexRepository:
         self._entries.pop(account_id, None)
         self._states.pop(account_id, None)
         self._links.pop(account_id, None)
+        self._born.pop(account_id, None)
 
     def thread(
         self,
@@ -220,6 +222,7 @@ class InMemoryMessageIndexRepository:
     ) -> dict[str, str]:
         own = self._entries.get(account_id, {})
         links = self._links.setdefault(account_id, {})
+        born = self._born.setdefault(account_id, {})
         entry = own.get(chain.message_id)
         if entry is None:
             return {}
@@ -227,7 +230,7 @@ class InMemoryMessageIndexRepository:
         if entry.thread_id is not None:
             found.add(entry.thread_id)
         # A thread without links, of a message without headers, last.
-        ordered = sorted(found, key=lambda t: self._born.get(t, sys.maxsize))
+        ordered = sorted(found, key=lambda t: born.get(t, sys.maxsize))
         thread = ordered[0] if ordered else new_thread()
         younger = set(ordered[1:])
         for header, linked in list(links.items()):
@@ -239,7 +242,7 @@ class InMemoryMessageIndexRepository:
         for header in chain.headers:
             links.setdefault(header, thread)
         if chain.headers:
-            self._born.setdefault(thread, next(self._clock))
+            born.setdefault(thread, next(self._clock))
         own[entry.id] = replace(own[entry.id], thread_id=thread)
         return merged
 
