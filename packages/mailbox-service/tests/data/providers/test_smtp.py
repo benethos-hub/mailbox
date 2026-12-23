@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import smtplib
+import socket
 
 import pytest
 from pydantic import SecretStr
 
+from benethos_mailbox_service.data.protocols import smtp
 from benethos_mailbox_service.data.protocols.imap import ImapSession
 from benethos_mailbox_service.data.protocols.smtp import (
     Server,
@@ -23,7 +26,7 @@ from benethos_mailbox_service.errors import (
 )
 
 from ...imap_fake import FakeMailBox
-from ...smtp_fake import FakeSmtpServer
+from ...smtp_fake import FakeSmtpConnection, FakeSmtpServer
 
 SERVER = Server("smtp.example.com", 465, "tls")
 LOGIN = SmtpLogin("me@example.com", "secret")
@@ -73,6 +76,86 @@ def test_a_refused_xoauth2_token_is_a_rejected_login() -> None:
     fake = FakeSmtpServer(password="fresh token")
     with pytest.raises(ProviderAuthError):
         session(fake).verify(SmtpLogin("me@example.com", "stale", "xoauth2"))
+
+
+def test_a_challenge_that_is_no_base64_is_the_servers_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """smtplib decodes what a 334 carries."""
+
+    def auth(self: FakeSmtpConnection, *args: object, **kwargs: object) -> None:
+        base64.decodebytes(b"abc")
+
+    monkeypatch.setattr(FakeSmtpConnection, "auth", auth)
+    with pytest.raises(ProviderError, match="cannot be read"):
+        session(FakeSmtpServer()).verify(SmtpLogin("me@example.com", "t", "xoauth2"))
+
+
+@pytest.mark.parametrize("code", [-1, 200, 354, 999])
+def test_an_answer_to_the_message_that_is_none_is_unclear(code: int) -> None:
+    """The message is on the wire: only a 250 says it was taken, only a
+    4xx or a 5xx that it was not."""
+    fake = FakeSmtpServer(answers={"data": (code, b"age")})
+    with pytest.raises(OutcomeUnknownError):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+
+
+def test_an_answer_longer_than_smtplib_reads_is_unclear() -> None:
+    fake = FakeSmtpServer()
+    fake.data_failure = smtplib.SMTPResponseException(500, "Line too long.")
+    with pytest.raises(OutcomeUnknownError):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+    # Refused before the message was sent: nothing went out.
+    fake.data_failure = smtplib.SMTPDataError(554, b"no")
+    with pytest.raises(ProviderError) as refused:
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+    assert not isinstance(refused.value, OutcomeUnknownError)
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        ((552, b"5.3.4 Message size exceeds 25 MB"), r"\(552\): 5.3.4 Message size"),
+        ((550, b"5.7.1 not\r\nby\x1b policy"), r"\(550\): 5.7.1 not by policy$"),
+        ((530, b"x" * 5000), r"\(530\): x{300}$"),
+        ((553, b"no"), "refused the sender 'me@example.com'"),
+        ((550, b"5.1.8 unknown"), "refused the sender 'me@example.com'"),
+    ],
+)
+def test_a_refusal_at_mail_from_says_what_it_is_about(
+    answer: tuple[int, bytes], said: str
+) -> None:
+    """A server learns the size there, and may refuse by its policy."""
+    fake = FakeSmtpServer(answers={"mail": answer})
+    with pytest.raises(BadRequestError, match=said):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+
+
+def test_the_answer_to_the_message_may_take_longer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Through smtplib itself, over a pair of sockets: how long each answer
+    is waited for."""
+    ours, far = socket.socketpair()
+    ours.settimeout(7)
+    waits: list[tuple[int, float | None]] = []
+    real = smtplib.SMTP.getreply
+
+    def getreply(self: smtplib.SMTP) -> tuple[int, bytes]:
+        waited = self.sock.gettimeout()
+        code, answer = real(self)
+        waits.append((code, waited))
+        return code, answer
+
+    monkeypatch.setattr(smtplib.SMTP, "getreply", getreply)
+    monkeypatch.setattr(socket, "create_connection", lambda *args, **kwargs: ours)
+    with far:
+        far.sendall(b"220 hi\r\n354 go on\r\n250 taken\r\n221 bye\r\n")
+        server = Server("smtp.example.com", 587, "starttls")
+        connection = smtp._Plain(server.line, "smtp.example.com", 587, timeout=7)
+        assert connection.data(b"Subject: Hi\r\n\r\nHi\r\n") == (250, b"taken")
+        connection.quit()
+    assert waits == [(220, 7), (354, 7), (250, smtp.LAST_ANSWER), (221, 7)]
 
 
 def test_xoauth2() -> None:

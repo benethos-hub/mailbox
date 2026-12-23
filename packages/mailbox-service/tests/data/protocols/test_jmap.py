@@ -244,7 +244,12 @@ def test_method_errors(kind: str, error: type[Exception]) -> None:
         ("notFound", NotFoundError),
         ("alreadyExists", ConflictError),
         ("forbiddenToSend", ConflictError),
+        ("forbidden", ConflictError),
         ("invalidProperties", BadRequestError),
+        ("invalidRecipients", BadRequestError),
+        ("noRecipients", BadRequestError),
+        ("tooManyRecipients", BadRequestError),
+        ("invalidEmail", BadRequestError),
         ("somethingNew", ProviderError),
     ],
 )

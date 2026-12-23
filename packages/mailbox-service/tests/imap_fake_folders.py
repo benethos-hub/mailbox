@@ -6,9 +6,13 @@ from __future__ import annotations
 
 import imaplib
 import re
+import time
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
+
+# What a server that takes any keyword reports as PERMANENTFLAGS.
+EVERY_FLAG = ("\\Answered", "\\Flagged", "\\Deleted", "\\Seen", "\\*")
 
 
 @dataclass
@@ -43,7 +47,7 @@ class FolderCommands:
     subscribed: set[str]
     moves_subscriptions: bool
     namespace_prefix: str
-    permanent_flags: list[str]
+    permanent_flags: list[str] | None
     writable: bool
     announced: list[str]
 
@@ -124,15 +128,14 @@ class FolderCommands:
             b"UIDVALIDITY": folder.uidvalidity,
             b"UIDNEXT": folder.uidnext,
             b"EXISTS": len(folder.messages),
-            b"PERMANENTFLAGS": tuple(
-                f.encode()
-                for f in (
-                    self.permanent_flags
-                    if folder.permanent_flags is None
-                    else folder.permanent_flags
-                )
-            ),
         }
+        permanent = (
+            self.permanent_flags
+            if folder.permanent_flags is None
+            else folder.permanent_flags
+        )
+        if permanent is not None:
+            answer[b"PERMANENTFLAGS"] = tuple(f.encode() for f in permanent)
         answer[b"READ-ONLY" if readonly else b"READ-WRITE"] = True
         self.writable = not readonly
         return answer
@@ -148,3 +151,29 @@ class FolderCommands:
         if "CONDSTORE" in self.announced:
             values["HIGHESTMODSEQ"] = folder.highest_modseq
         return {k.encode(): v for k, v in values.items() if k in what}
+
+
+class IdleCommands:
+    """The commands of a connection that waits for changes."""
+
+    calls: list[tuple[Any, ...]]
+    selected: str
+    idle_script: list[list[tuple[Any, ...]]]
+
+    def noop(self) -> tuple[bytes, list[Any]]:
+        self.calls.append(("noop",))
+        return b"NOOP completed", []
+
+    def idle(self) -> None:
+        self.calls.append(("idle", self.selected))
+
+    def idle_check(self, timeout: float | None = None) -> list[tuple[Any, ...]]:
+        if self.idle_script:
+            return self.idle_script.pop(0)
+        # A live connection waits: one that answers at once is gone.
+        time.sleep(min(timeout or 0.0, 0.06))
+        return []
+
+    def idle_done(self) -> tuple[bytes, list[Any]]:
+        self.calls.append(("done",))
+        return (b"Idle completed", [])

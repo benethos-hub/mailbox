@@ -30,6 +30,7 @@ from .base import (
     parse_url,
     pinned_request,
     read_capped,
+    still_open,
     unreachable,
     wire_host,
 )
@@ -155,6 +156,7 @@ class ServerClient:
             content=content,
         )
         request.extensions["timeout"] = httpx.Timeout(self._timeout).as_dict()
+        still_open(self._client)
         return request, host
 
 

@@ -19,7 +19,13 @@ from benethos_mailbox_common.values import pauses
 
 from ...common.ratelimit import Clock, Sleep, TokenBucket, backoff
 from ...common.settable import Settable, value_now
-from ...errors import ProviderAuthError, ProviderError, ProviderUnavailableError
+from ...errors import (
+    AccountChangedError,
+    ProviderAuthError,
+    ProviderError,
+    ProviderUnavailableError,
+)
+from ..protocols import step_over
 from . import rules
 
 T = TypeVar("T")
@@ -165,9 +171,15 @@ class Guard:
                 with self.refused_logins():
                     self.acquire()
                     result = step()
+            except AccountChangedError:
+                # Trying again changes nothing: this adapter is over.
+                drop()
+                raise
             except ProviderUnavailableError as exc:
                 drop()
                 last = exc
+                if step_over():
+                    break  # the time of all attempts together is up
                 continue
             except (ProviderAuthError, ProviderError):
                 # Not a connection problem, so retrying will not help. The

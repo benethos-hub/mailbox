@@ -3,6 +3,8 @@ Message-ID headers and IDLE."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from imapclient.imapclient import _parse_untagged_response
 
@@ -155,6 +157,78 @@ def test_idle_bye_is_a_lost_connection() -> None:
     box.idle_script = [[(b"BYE", b"Server shutting down")]]
     with pytest.raises(ProviderUnavailableError):
         session(box).idle(60, stopped=lambda: False)
+
+
+class Ticking:
+    """A clock that moves ``step`` seconds at each look."""
+
+    def __init__(self, step: float) -> None:
+        self.now, self.step = 0.0, step
+
+    def __call__(self) -> float:
+        self.now += self.step
+        return self.now
+
+
+def _counted(box: FakeMailBox) -> list[int]:
+    """Each ``idle_check``, up to a number no test needs."""
+    asked: list[int] = []
+    real = box.idle_check
+
+    def idle_check(timeout: float | None = None) -> list[tuple[Any, ...]]:
+        asked.append(1)
+        assert len(asked) < 100, "the server is asked without a pause"
+        return real(timeout)
+
+    box.idle_check = idle_check  # type: ignore[method-assign]
+    return asked
+
+
+def test_idle_on_a_connection_that_is_gone_ends() -> None:
+    """Closed without a BYE: the library answers nothing, at once, each
+    time. It was asked again and again for as long as the wait."""
+    box = FakeMailBox()
+    asked = _counted(box)
+    with pytest.raises(ProviderUnavailableError, match="ended the connection"):
+        session(box).idle(1500, stopped=lambda: False, clock=Ticking(0.001))
+    assert len(asked) == 3
+
+
+def test_idle_goes_on_after_half_a_line() -> None:
+    """A live connection answers nothing at once as well, once."""
+    box = FakeMailBox()
+    asked = _counted(box)
+    box.idle_script = [
+        [],
+        [],
+        [(b"OK", b"Still here")],
+        [],
+        [],
+        [(4, b"EXISTS")],
+    ]
+    found = session(box).idle(1500, stopped=lambda: False, clock=Ticking(0.001))
+    assert found is True and len(asked) == 6
+
+
+def test_a_change_between_two_waits_is_told_by_the_next() -> None:
+    """The server tells it with the next command. Told before the answer to
+    IDLE, the library would take it for a failure."""
+    box = FakeMailBox()
+    box.idle_script = [[(4, b"EXISTS")]]
+    waiting = session(box)
+    assert waiting.idle(60, stopped=lambda: False) is True
+    # A fresh connection needs no question, one that waited is asked.
+    assert ("noop",) not in box.calls
+    box.noop = lambda: (b"done", [(5, b"EXISTS")])  # type: ignore[method-assign]
+    before = box.calls.count(("idle", "INBOX"))
+    assert waiting.idle(60, stopped=lambda: False) is True
+    assert box.calls.count(("idle", "INBOX")) == before
+
+
+def test_a_change_told_as_the_wait_ends_counts() -> None:
+    box = FakeMailBox()
+    box.idle_done = lambda: (b"done", [(5, b"EXISTS")])  # type: ignore[method-assign]
+    assert session(box).idle(60, stopped=lambda: True) is True
 
 
 async def test_wait_for_change_uses_a_connection_of_its_own(

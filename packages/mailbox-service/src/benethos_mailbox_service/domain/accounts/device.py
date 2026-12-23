@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from benethos_mailbox_common.values import secret
 
 from ...data.models import Account, ProviderType
-from ...data.protocols import App, DeviceCode, OAuthClient, Waiting
+from ...data.protocols import App, DeviceCode, OAuthClient, Tokens, Waiting
 from ...errors import BadRequestError, ProviderUnavailableError
 from ..rights import Access
 from .signin import UNKNOWN, SignIns, forget_beyond
@@ -60,6 +60,9 @@ class _Device:
     app: App
     # A question to the provider is out, or the account is being connected.
     asking: bool = False
+    # What the provider handed out for the code, which it takes once: kept
+    # until the account is connected.
+    granted: Tokens | None = None
     # The account, once connected: a later poll answers with it again.
     done: Account | None = None
 
@@ -152,18 +155,20 @@ class DeviceSignIns:
         try:
             with failed:
                 client = self._sign_ins.same_app(provider, device.app)
-                answer = await client.poll_device(device.code.device_code)
-                if isinstance(answer, Waiting):
-                    if answer.slow_down:
-                        device.interval += SLOWER
-                    device.next_at = self._clock() + device.interval
-                    return None
+                if device.granted is None:
+                    answer = await client.poll_device(device.code.device_code)
+                    if isinstance(answer, Waiting):
+                        if answer.slow_down:
+                            device.interval += SLOWER
+                        device.next_at = self._clock() + device.interval
+                        return None
+                    device.granted = answer
                 connected = await self._sign_ins.connect(
-                    access, provider, answer, device.account_id
+                    access, provider, device.granted, device.account_id
                 )
         except ProviderUnavailableError:
-            # The provider was not reached. The code still stands: ask
-            # again, more slowly.
+            # The provider was not reached. The code still stands, or what
+            # it brought: ask again, more slowly.
             device.interval += SLOWER
             device.next_at = self._clock() + device.interval
             raise
@@ -173,7 +178,7 @@ class DeviceSignIns:
             raise
         finally:
             device.asking = False
-        device.done = connected.account
+        device.done, device.granted = connected.account, None
         self._sign_ins.finished(access, provider, connected)
         return connected.account
 

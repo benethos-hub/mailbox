@@ -31,7 +31,14 @@ from ....errors import (
     ProviderError,
     ProviderUnavailableError,
 )
-from .base import FAILED, new_client, parse_url, read_capped, unreachable
+from .base import (
+    FAILED,
+    new_client,
+    parse_url,
+    read_capped,
+    still_open,
+    unreachable,
+)
 
 TIMEOUT = 30.0
 # An answer that carries a whole message.
@@ -170,6 +177,7 @@ class ApiClient:
             json=json_body,
             content=content,
         )
+        still_open(self._client)
         try:
             response = await self._client.send(request, stream=True)
             try:

@@ -153,6 +153,10 @@ The service therefore behaves conservatively towards every provider:
   runs `verify`. Repeating a wrong password is exactly what triggers a lock.
   A connection the server drops during the login is not a failed login:
   it is retried like any other dropped connection.
+- **A stored credential stays with its server.** A change of an account
+  that names another server needs every credential again. It is another
+  one by its host, its port or its security, and a port left to its
+  default counts as the one its security stands for (2026-12-23).
 - **Backoff on everything else.** Timeouts, connection errors, `429` and
   `503` are retried with exponential backoff and jitter, `Retry-After` is
   honoured (Graph's as a pause during which nothing is sent), and a

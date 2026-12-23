@@ -56,8 +56,10 @@ class RefreshingTokens:
                 self._current = await self._renew()
             return self._current.access_token
 
-    def reject(self) -> None:
-        self._current = None
+    def reject(self, token: str) -> None:
+        current = self._current
+        if current is not None and current.access_token.get_secret_value() == token:
+            self._current = None
 
     def forget_refusal(self) -> None:
         self._refused = None

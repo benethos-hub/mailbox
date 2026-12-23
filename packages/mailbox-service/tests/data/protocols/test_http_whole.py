@@ -1,6 +1,6 @@
-"""A server an account names that sends its answer drop by drop: one
-request ends all the same, or it would hold up the sync of every account
-after its own."""
+"""An answer that is none. One that comes drop by drop ends all the same, or
+it would hold up the sync of every account after its own, and one that does
+not decode says that the request was done."""
 
 from __future__ import annotations
 
@@ -10,7 +10,11 @@ import anyio
 import httpx
 import pytest
 
-from benethos_mailbox_service.data.protocols.http import ServerClient
+from benethos_mailbox_service.data.protocols.http import (
+    ApiClient,
+    BesideClient,
+    ServerClient,
+)
 from benethos_mailbox_service.errors import OutcomeUnknownError
 
 
@@ -27,3 +31,22 @@ async def test_a_request_ends_though_each_read_is_answered() -> None:
     )
     with anyio.fail_after(2), pytest.raises(OutcomeUnknownError, match="in time"):
         await client.request("GET", "https://jmap.example/")
+
+
+@pytest.mark.parametrize("make", [ApiClient, ServerClient, BesideClient])
+async def test_an_answer_that_does_not_decode_leaves_the_outcome_open(
+    make: type[ApiClient] | type[ServerClient] | type[BesideClient],
+) -> None:
+    """The request was done: a send that is tried again goes out twice."""
+
+    def broken(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-encoding": "gzip"},
+            stream=httpx.ByteStream(b"no gzip at all"),
+        )
+
+    client = make(transport=httpx.MockTransport(broken))
+    with pytest.raises(OutcomeUnknownError, match="DecodingError"):
+        await client.request("POST", "https://mail.example.org/send")
+    await client.close()

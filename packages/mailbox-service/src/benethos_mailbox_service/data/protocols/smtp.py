@@ -25,9 +25,13 @@ from ...errors import (
 )
 from ..mail import fields
 from . import transport
+from .steps import Line
 from .transport import Server, refuse_line_ends, text
 
 DEFAULT_PORTS = {"tls": 465, "starttls": 587}
+# How long the answer to the message may take, in seconds: a server may
+# scan and deliver it first. RFC 5321 4.5.3.2.6 asks for ten minutes.
+LAST_ANSWER = 300.0
 # What no address in MAIL FROM or RCPT TO may hold: a blank, which ends
 # the path, or a control character. smtplib raises a ValueError for CR LF.
 _NOT_IN_ADDRESS = re.compile(r"[\s\x00-\x1f\x7f]")
@@ -42,11 +46,48 @@ class SmtpLogin:
     auth: str = "password"  # or "xoauth2"
 
 
+class _Patient(smtplib.SMTP):
+    """Waits ``LAST_ANSWER`` seconds for the answer to the message, and as
+    long as it was made to for every other."""
+
+    def data(self, msg: Any) -> tuple[int, bytes]:
+        waits = self.sock.gettimeout() if self.sock is not None else None
+        try:
+            return super().data(msg)
+        finally:
+            if self.sock is not None:
+                self.sock.settimeout(waits)
+
+    def getreply(self) -> tuple[int, bytes]:
+        code, answer = super().getreply()
+        if code == 354 and self.sock is not None:
+            # The message follows, and then its answer.
+            self.sock.settimeout(LAST_ANSWER)
+        return code, answer
+
+
+class _Encrypted(_Patient, smtplib.SMTP_SSL):
+    """A connection over TLS. Its socket tells the line itself."""
+
+
+class _Plain(_Patient):
+    """A connection not encrypted yet, whose line hears of the socket
+    before the greeting is read."""
+
+    def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
+        self._line = line
+        super().__init__(*args, **kwargs)
+
+    def _get_socket(self, host: str, port: int, timeout: float) -> Any:
+        made = super()._get_socket(host, port, timeout)  # type: ignore[misc]
+        return self._line.opened(made)
+
+
 def _default_connection(server: Server, timeout: float) -> Any:
     address, context = server.endpoint()
     if server.security == "tls":
-        return smtplib.SMTP_SSL(address, server.port, context=context, timeout=timeout)
-    connection = smtplib.SMTP(address, server.port, timeout=timeout)
+        return _Encrypted(address, server.port, context=context, timeout=timeout)
+    connection = _Plain(server.line, address, server.port, timeout=timeout)
     try:
         connection.starttls(context=context)
     except BaseException:
@@ -62,7 +103,7 @@ class SmtpSession:
         timeout: float = 30.0,
         connection_factory: ConnectionFactory = _default_connection,
     ) -> None:
-        self._server = server
+        self._server = server.own_line()
         self._timeout = timeout
         self._factory = connection_factory
 
@@ -161,7 +202,13 @@ def _not_taken(
     if isinstance(exc, smtplib.SMTPSenderRefused):
         if _for_now(exc.smtp_code):
             return _refused_for_now(exc.smtp_code)
-        return BadRequestError(f"the mail server refused the sender {exc.sender!r}")
+        if _about_the_sender(exc.smtp_code, _said(exc.smtp_error)):
+            return BadRequestError(f"the mail server refused the sender {exc.sender!r}")
+        # Such as a message larger than it takes, which it learns here.
+        return BadRequestError(
+            f"the mail server refused the message ({exc.smtp_code}): "
+            f"{_said(exc.smtp_error)}"
+        )
     for code, _ in exc.recipients.values():
         if _for_now(code):
             return _refused_for_now(code)
@@ -197,16 +244,36 @@ def _sendmail(
     if len(refused) == len(recipients):
         connection.rset()
         raise smtplib.SMTPRecipientsRefused(refused)
+    _hand_over(connection, raw)
+    return refused
+
+
+def _hand_over(connection: Any, raw: bytes) -> None:
+    """DATA and the message. Once it is on the wire, only a clear answer
+    says what became of it."""
     try:
         code, answer = connection.data(raw)
+    except smtplib.SMTPDataError:
+        raise  # refused before the message was sent
     except (smtplib.SMTPServerDisconnected, OSError) as exc:
         raise OutcomeUnknownError(
             f"the mail server dropped the connection while taking the message: {exc}"
         ) from None
+    except smtplib.SMTPResponseException:
+        raise _no_answer() from None  # a line longer than smtplib reads
+    if code != 250 and not 400 <= code < 600:
+        # Only a 250 says it was taken, only a 4xx or 5xx that it was not.
+        connection.close()
+        raise _no_answer()
     if code != 250:
         _reset(connection, code)
         raise smtplib.SMTPDataError(code, answer)
-    return refused
+
+
+def _no_answer() -> OutcomeUnknownError:
+    return OutcomeUnknownError(
+        "the mail server answered the message with what is no answer of SMTP"
+    )
 
 
 def _reset(connection: Any, code: int) -> None:
@@ -248,6 +315,23 @@ def _refused_for_now(code: int) -> ProviderUnavailableError:
     )
 
 
+# As much of a server's own words as an error carries.
+_LONGEST_WORDS = 300
+
+
+def _said(answer: bytes | str) -> str:
+    """The words of a server for an error: on one line, without control
+    characters, and not without end."""
+    line = " ".join(text(answer).split())
+    return "".join(c for c in line if c.isprintable())[:_LONGEST_WORDS]
+
+
+def _about_the_sender(code: int, said: str) -> bool:
+    """Whether a refusal at MAIL FROM is one of the address: by its code,
+    or for a 550 by its enhanced one (RFC 3463, 5.1.x)."""
+    return code in (501, 553) or (code == 550 and said.startswith("5.1."))
+
+
 def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
     if _for_now(exc.smtp_code):
         # 454 4.7.0 and the like: try again later.
@@ -260,9 +344,6 @@ def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
 def _answered(exc: smtplib.SMTPResponseException) -> MailboxServiceError:
     if _for_now(exc.smtp_code):
         return _refused_for_now(exc.smtp_code)
-    said = (
-        text(exc.smtp_error)
-        if isinstance(exc.smtp_error, bytes)
-        else str(exc.smtp_error)
+    return ProviderError(
+        f"the mail server answered {exc.smtp_code}: {_said(exc.smtp_error)}"
     )
-    return ProviderError(f"the mail server answered {exc.smtp_code}: {said}")

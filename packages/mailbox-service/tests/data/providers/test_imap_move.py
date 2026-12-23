@@ -29,8 +29,9 @@ MESSAGE = mappers.message_id("INBOX", 7, 3)
 
 
 def test_uid_sets() -> None:
-    assert uid_set("3:5,9") == [3, 4, 5, 9]
-    assert uid_set("7") == [7]
+    assert uid_set("3:5,9", 4) == [3, 4, 5, 9]
+    assert uid_set("7", 1) == [7]
+    assert uid_set("5:3", 3) == [5, 4, 3]
 
 
 @pytest.mark.parametrize(
@@ -38,11 +39,31 @@ def test_uid_sets() -> None:
     [[b"1 3 12"], [b"[COPYUID 1 2:4 11:13] Copy completed"], [b"1 4,3 13,12"]],
 )
 def test_new_uid_from_copyuid(reported: list[bytes]) -> None:
-    assert new_uids(reported)[3] == 12
+    assert new_uids(reported, [2, 3, 4])[3] == 12
 
 
 def test_no_copyuid() -> None:
-    assert new_uids([b"Move completed"]) == {}
+    assert new_uids([b"Move completed"], [3]) == {}
+
+
+@pytest.mark.parametrize(
+    "sets",
+    [
+        "1:200000 1:200000",
+        "3:4 12:13",
+        "9 12",
+        "3 12:13",
+        "3, 12",
+        "3,,3 12",
+        ": :",
+        f"{'9' * 5000} 12",
+    ],
+)
+def test_a_server_that_names_more_or_nonsense_named_no_new_id(sets: str) -> None:
+    """Asked for one message: what goes beyond is not written out, and the
+    mail is moved already, so nothing is raised."""
+    assert new_uids([f"COPYUID 9 {sets}".encode()], [3]) == {}
+    assert new_uids([b"COPYUID 9 3:4,7 12:13,20"], [3, 4, 7]) == {3: 12, 4: 13, 7: 20}
 
 
 # --- the IMAP adapter ---------------------------------------------------------
@@ -107,6 +128,22 @@ async def test_without_copyuid_found_by_message_id(server: FakeMailBox) -> None:
     assert summary.id == mappers.message_id("Sent", 1, new_uid)
 
 
+async def test_a_copyuid_beyond_what_was_moved_counts_as_none(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = server.move
+
+    def boasting(uids: list[int], target: str) -> bytes:
+        real(uids, target)
+        server._imap.untagged_responses["COPYUID"] = [b"1 1:200000 1:200000"]
+        return b"Done"
+
+    monkeypatch.setattr(server, "move", boasting)
+    summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
+    new_uid = max(server.folders["Sent"].messages)
+    assert summary.id == mappers.message_id("Sent", 1, new_uid)
+
+
 async def test_without_copyuid_a_message_id_with_a_brace_is_found(
     server: FakeMailBox,
 ) -> None:
@@ -134,6 +171,37 @@ async def test_a_message_id_a_search_cannot_carry_is_not_looked_for(
     assert 3 not in server.folders["INBOX"].messages
     assert len(server.folders["Sent"].messages) == 1
     assert not [c for c in server.calls if c[0] == "search"]
+
+
+@pytest.mark.parametrize("by_id", [True, False])
+async def test_a_retried_move_that_went_through_is_done(
+    server: FakeMailBox, by_id: bool
+) -> None:
+    """The answer to the MOVE was lost: the message is in the target, under
+    its new id, or without one where the server cannot find it."""
+    raw, flags = server.folders["INBOX"].messages[3]
+    if not by_id:
+        raw = re.sub(rb"Message-ID: <[^>]*>\r?\n", b"", raw)
+        server.folders["INBOX"].messages[3] = (raw, flags)
+    server.lose_the_reply("move")
+    summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
+    assert summary.folder_ids == [SENT] and summary.subject == "Invoice 3"
+    [new_uid] = server.folders["Sent"].messages
+    if by_id:
+        assert summary.id == mappers.message_id("Sent", 1, new_uid)
+    assert len([c for c in server.calls if c[0] == "move"]) == 1
+
+
+async def test_a_message_that_was_never_there_is_not_moved_by_a_retry(
+    server: FakeMailBox,
+) -> None:
+    server.lose_the_reply("move")
+    missing_id = mappers.message_id("INBOX", 7, 99)
+    outcome = await provider(server).update_messages(
+        [MESSAGE, missing_id], MessageUpdate(folder_ids=[SENT])
+    )
+    assert isinstance(outcome[missing_id], NotFoundError)
+    assert not isinstance(outcome[MESSAGE], Exception)
 
 
 async def test_a_message_expunged_meanwhile_is_answered_as_missing(

@@ -25,6 +25,7 @@ from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
     NotFoundError,
+    ProviderError,
 )
 
 from ...imap_fake import FakeFolder, FakeMailBox, make_message
@@ -396,3 +397,11 @@ def test_a_folder_that_is_gone_is_not_found() -> None:
     session.login("me@example.com", "secret")
     with pytest.raises(NotFoundError):
         session.select("Renamed by someone else")
+
+
+async def test_a_state_without_a_uidvalidity_is_the_servers_failure(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "folder_status", lambda *args: {b"MESSAGES": 1})
+    with pytest.raises(ProviderError, match="UIDVALIDITY"):
+        await provider(server).folder_states()

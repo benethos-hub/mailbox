@@ -70,6 +70,12 @@ def method_error(args: Mapping[str, Any]) -> MailboxServiceError:
     return ProviderError(text)
 
 
+# What is wrong with a mail to send (RFC 8621 7.5), as SMTP refuses it.
+_NOT_SENDABLE = frozenset(
+    {"invalidEmail", "invalidRecipients", "noRecipients", "tooManyRecipients"}
+)
+
+
 def set_error(error: SetError, what: str) -> MailboxServiceError:
     """A SetError (RFC 8620 5.3) for one object as this project's error.
     ``what``: what the object is, e.g. "message"."""
@@ -87,6 +93,8 @@ def set_error(error: SetError, what: str) -> MailboxServiceError:
     ):
         return ConflictError(text)
     if kind in ("invalidProperties", "invalidPatch", "tooLarge", "singleton"):
+        return BadRequestError(text)
+    if kind in _NOT_SENDABLE:
         return BadRequestError(text)
     if kind in ("forbidden", "forbiddenFrom", "forbiddenToSend", "forbiddenMailFrom"):
         return ConflictError(text)

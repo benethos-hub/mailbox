@@ -16,6 +16,9 @@ DEFAULT_PORTS = {"tls": 993, "starttls": 143}
 MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
 # Headers beyond this are cut off: a list reads many at once.
 MAX_HEADER_BYTES = 256 * 1024
+# What the server may send in answer to one call, whatever was asked: the
+# largest message, or the headers of the longest list, with room to spare.
+MAX_ANSWER_BYTES = 2 * MAX_MESSAGE_BYTES
 
 
 def command_folder(name: str) -> str:
@@ -60,10 +63,12 @@ class Namespace:
 @dataclass(frozen=True)
 class Selected:
     """A folder selected read-write: its UIDVALIDITY and the flags the
-    server keeps (``PERMANENTFLAGS``). ``\\*`` means any keyword."""
+    server keeps (``PERMANENTFLAGS``). ``\\*`` means any keyword. None where
+    the server named none, which means every flag, and empty where it keeps
+    no flag at all (RFC 3501 7.1)."""
 
     uidvalidity: int
-    permanent_flags: frozenset[str]
+    permanent_flags: frozenset[str] | None
 
 
 class FetchedMessage(parse.ParsedMessage):

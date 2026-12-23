@@ -318,28 +318,31 @@ def imap_flag(keyword: str) -> str:
     return _IMAP_SPELLING.get(lowered, keyword)
 
 
-def keywords_kept(permanent: frozenset[str]) -> bool:
+def keywords_kept(permanent: frozenset[str] | None) -> bool:
     """Whether the server keeps keywords of its users' own."""
-    return not permanent or "\\*" in permanent
+    return permanent is None or "\\*" in permanent
 
 
-def marks_kept(permanent: frozenset[str]) -> set[Mark]:
+def marks_kept(permanent: frozenset[str] | None) -> set[Mark]:
     """The marks the server keeps."""
     return {mark for mark in Mark if _kept([imap_flag(mark)], permanent)}
 
 
-def _kept(flags: list[str], permanent: frozenset[str]) -> bool:
+def _kept(flags: list[str], permanent: frozenset[str] | None) -> bool:
     """Whether the server keeps these flags: it said so with ``\\*``, it
     lists the flag itself, or it sent no PERMANENTFLAGS at all, which
-    means every flag is permanent (RFC 3501)."""
-    if not permanent or "\\*" in permanent:
+    means every flag is permanent (RFC 3501). An empty list of them keeps
+    none, those of the system included."""
+    if permanent is None or "\\*" in permanent:
         return True
+    if not permanent:
+        return not flags
     listed = {f.lower() for f in permanent}
     return all(f.startswith("\\") or f.lower() in listed for f in flags)
 
 
 def flag_changes(
-    current: Any, changes: MessageUpdate, permanent: frozenset[str]
+    current: Any, changes: MessageUpdate, permanent: frozenset[str] | None
 ) -> tuple[list[str], list[str]]:
     """The IMAP flags to add and to remove for ``changes``, given the
     message's ``current`` flags and what the server keeps (``permanent``)."""

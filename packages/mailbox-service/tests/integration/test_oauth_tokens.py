@@ -224,8 +224,13 @@ async def test_a_rejected_token_is_fetched_anew() -> None:
         current,
     )
     assert (await source.access_token()).get_secret_value() == "at-0"
-    source.reject()
+    source.reject("at-0")
     assert (await source.access_token()).get_secret_value() == "at-1"
+    # Of two requests at once the second hears of its refusal after the
+    # first had a new token fetched: that one was refused by nobody.
+    source.reject("at-0")
+    assert (await source.access_token()).get_secret_value() == "at-1"
+    assert len(endpoint.forms) == 1
 
 
 async def test_a_refused_refresh_is_not_asked_again() -> None:

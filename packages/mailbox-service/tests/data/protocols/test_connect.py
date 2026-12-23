@@ -33,7 +33,9 @@ class Library:
 
     made: list[tuple[str, int, Any]] = []
 
-    def __init__(self, host: str, port: int, **kwargs: Any) -> None:
+    def __init__(self, *place: Any, **kwargs: Any) -> None:
+        # A connection of ours that is made in the clear gets its line first.
+        host, port = place[-2:]
         self.made.append((host, port, kwargs.get("ssl_context", kwargs.get("context"))))
         # IMAPClient's default: times turned into local time without a zone.
         self.normalise_times = True
@@ -45,9 +47,9 @@ class Library:
 @pytest.fixture(autouse=True)
 def library(monkeypatch: pytest.MonkeyPatch) -> type[Library]:
     Library.made = []
-    monkeypatch.setattr(imap, "IMAPClient", Library)
-    monkeypatch.setattr(smtp.smtplib, "SMTP_SSL", Library)
-    monkeypatch.setattr(smtp.smtplib, "SMTP", Library)
+    monkeypatch.setattr(imap, "_Client", Library)
+    monkeypatch.setattr(smtp, "_Encrypted", Library)
+    monkeypatch.setattr(smtp, "_Plain", Library)
     return Library
 
 
@@ -153,7 +155,7 @@ def test_an_imap_client_whose_starttls_fails_is_closed(
         def shutdown(self) -> None:
             self.made.append(("shutdown", 0, None))
 
-    monkeypatch.setattr(imap, "IMAPClient", Refusing)
+    monkeypatch.setattr(imap, "_Client", Refusing)
     with pytest.raises(ssl.SSLError):
         imap.default_client(Server("imap.example.org", 143, "starttls"), 5.0)
     assert Library.made[-1][0] == "shutdown"

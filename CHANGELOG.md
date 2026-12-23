@@ -265,6 +265,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: a send waits 300 seconds for the mail
+  server's answer to the mail, in place of 30. A server that scans it
+  first took it after the service had given up, and the outcome was told
+  as unknown.
+- `benethos-mailbox-service`: a change of an account's `security` or
+  `smtp_security` needs the credentials again, as a change of the host or
+  the port does, and so does a port that was left to its default and
+  moves with it. A port sent as text counts as its number, and a host
+  that is no text answers `400`. A stored password could be sent to
+  another port of the host without being named again.
 - `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
   answers `400`, as every other list does. It answered the first page
   again.
@@ -1011,6 +1021,70 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail that arrives on an IMAP account while
+  the service still handles the one before it is noticed at once. On a
+  server that tells it before it answers the next wait, the wait failed
+  and the mail was seen by the interval.
+- `benethos-mailbox-service`: a folder of a Gmail account whose rename
+  failed half way keeps its name until all folders inside have moved, and
+  the same change again finishes it. The rest stayed under the old name
+  for good.
+- `benethos-mailbox-service`: a mail with large attachments that is sent
+  or saved as a draft on Gmail or Microsoft no longer holds up every
+  other request while it is taken apart.
+- `benethos-mailbox-service`: a JMAP server that refuses the recipients or
+  the mail itself is answered with `400`, as on every other account. It
+  was `502 provider_error`.
+- `benethos-mailbox-service`: an IMAP folder that keeps no flags says so:
+  the account names no marks and no keywords, and a keyword is refused.
+  They were told as kept and were gone with the connection.
+- `benethos-mailbox-service`: a send on Gmail, Microsoft or JMAP whose
+  answer cannot be decoded is not sent again by the outbox. The mail had
+  gone out.
+- `benethos-mailbox-service`: a mail server that refuses a mail for its
+  size or by its policy is quoted. The answer said that it refused the
+  sender's address.
+- `benethos-mailbox-service`: a send a mail server answered with what is
+  no answer of SMTP counts as one whose outcome cannot be told. It
+  counted as refused, and the mail may have gone out.
+- `benethos-mailbox-service`: a mail moved on an IMAP account is answered
+  as moved when the connection dropped before the server's answer. It
+  was answered as not found, with the mail in the new folder.
+- `benethos-mailbox-service`: an answer of a broken mail server that its
+  library cannot read is `502 provider_error`. During autodiscovery such
+  a server ended the whole request with a `500`.
+- `benethos-mailbox-service`: a mail whose structure an IMAP server
+  reports nested without end, or cut short, no longer fails the list of
+  its folder. Such a mail is listed without its attachments.
+- `benethos-mailbox-service`: a sign-in with a code goes on when the
+  provider cannot be reached for a moment right after the person signed
+  in. It ended with "the code has expired" and had to start again.
+- `benethos-mailbox-service`: a JMAP account whose password the server
+  refused does not send it again until it is replaced or the account is
+  verified, as on every other account. Each call sent it once more, which
+  makes a server lock the account.
+- `benethos-mailbox-service`: a folder of an IMAP account whose name the
+  server hands out unencoded, such as `R&D`, no longer fails the list of
+  every folder and the sync with a `400`. It is left out.
+- `benethos-mailbox-service`: a mail on an IMAP account with a keyword of
+  digits alone, such as `2024`, is listed. Every list of its folder and
+  the mail itself answered `500`, also right after the service had set
+  the keyword.
+- `benethos-mailbox-service`: a connection that waits for changes of an
+  IMAP inbox and is closed without a word, as by a proxy, is noticed at
+  once and made anew. It took a processor core for up to 25 minutes, and
+  the account heard of new mail by its interval alone.
+- `benethos-mailbox-service`: a JMAP server that names more changes and
+  no newer state, or lists the same messages again, ends the pass of its
+  account with an error. It held up the sync of every account after it.
+- `benethos-mailbox-service`: a mail server that sends more than an
+  answer may hold no longer takes the memory of the service: an IMAP
+  answer is read up to 80 MiB, one of POP3 up to 41 MiB and 2,000,000
+  lines, whatever size the server states.
+- `benethos-mailbox-service`: a mail server that answers a move with more
+  new ids than messages were moved, or with ids that are none, no longer
+  takes the memory of the service or turns the move into a `500`. The
+  mail is found by its `Message-ID`, as on a server that names none.
 - The configuration UI: a time of Send later that is refused is named in
   the words of the form, and the field is marked.
 - `benethos-mailbox-service`: the file name of an attachment is one line.
@@ -1035,6 +1109,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a draft replaced or deleted while it is
   being sent answers `409`. On IMAP the new version was stored, answered
   as saved and then deleted by the send.
+- `benethos-mailbox-service`: a mail server that sends its answer drop by
+  drop no longer holds an account, the sync of every account after it or
+  a stop of the service. A step towards an IMAP, POP3 or SMTP server ends
+  after 300 seconds in all, a send after 900 and a probe after 10. A
+  POP3 connection that drops during the login no longer counts as a
+  rejected password.
+- `benethos-mailbox-service`: an account moved to another mail server
+  sends its new password to the new server alone. An operation under way
+  on the settings before could log in with it at the old server, and the
+  account was told to need a new sign-in. Such an operation now ends with
+  `502 provider_unavailable`, asked again it goes by the new settings.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It

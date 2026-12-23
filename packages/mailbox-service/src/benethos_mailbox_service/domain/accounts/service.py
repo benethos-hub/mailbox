@@ -225,7 +225,7 @@ class AccountService:
             if problem is not None:
                 raise BadRequestError(problem)
             one_line_name(display_name)
-            await self._checks.hosts(settings)
+            await self._checks.hosts(provider, settings)
             if secrets:
                 self._vault.require_ready()
             # A throwaway adapter that reads the credential from the
@@ -305,13 +305,18 @@ class AccountService:
                 account = account.model_copy(
                     update={"display_name": rename.display_name}
                 )
-            self._store_update(access, account, merged, secrets, what)
-            if found is not None:
-                self._adapters.keep(account_id, found)
-            if changed or secrets:
-                # The live adapter still has the old settings: the next use
-                # builds a new one.
-                await self._adapters.drop(account_id)
+            # The live adapter still has the old settings: the next use builds
+            # a new one. It loses its way to the credential before a new one
+            # is stored, or it could log in with that at the old server.
+            replaced = changed or bool(secrets)
+            left = self._adapters.detach(account_id) if replaced else []
+            try:
+                self._store_update(access, account, merged, secrets, what)
+                if found is not None:
+                    self._adapters.keep(account_id, found)
+            finally:
+                await self._adapters.close_all(left)
+            if replaced:
                 self._adapters.set_status(account_id, AccountStatus.CONNECTED)
                 self._ready(account_id)
             return self._as_seen(access, self._repository.get(account_id))
@@ -333,16 +338,17 @@ class AccountService:
         if secrets or self.signs_in_with_oauth(account.provider):
             self._vault.require_ready()
         if changed:
-            await self._checks.hosts(merged)
+            await self._checks.hosts(account.provider, merged)
         if not changed and not secrets:
             return None
-        moved = moved_to(before, merged)
+        moved = moved_to(account.provider, before, merged)
         if moved is not None:
             stored = [c.field for c in self._vault.info(account.id)]
             for field in stored:
                 if field not in secrets:
                     raise BadRequestError(
-                        f"the server of {moved} is new: name the credential "
+                        f"the server of {moved}, by its host, port or security, "
+                        f"is new: name the credential "
                         f"{field} again, "
                         "a stored one goes to no other server"
                     )
@@ -421,6 +427,14 @@ class AccountService:
     async def delete(self, access: Access, account_id: str) -> None:
         access.require("delete_account", account_id)
         account = self._repository.get(account_id)
+        left = self._adapters.detach(account_id)
+        try:
+            self._remove(access, account)
+        finally:
+            await self._adapters.close_all(left)
+
+    def _remove(self, access: Access, account: Account) -> None:
+        account_id = account.id
         with self._activity.atomic():
             self._vault.delete(account_id)
             if self._on_delete is not None:
@@ -435,7 +449,6 @@ class AccountService:
             self._activity.record(
                 said.AccountRemoved(by=Actor.of(access), account=account)
             )
-        await self._adapters.drop(account_id)
 
     def _ready(self, account_id: str) -> None:
         if self._on_ready is not None:

@@ -8,7 +8,12 @@ from collections.abc import Mapping
 
 import httpx
 
-from ....errors import OutcomeUnknownError, ProviderError, ProviderUnavailableError
+from ....errors import (
+    AccountChangedError,
+    OutcomeUnknownError,
+    ProviderError,
+    ProviderUnavailableError,
+)
 from ..transport import system_context
 
 
@@ -76,12 +81,22 @@ def wire_host(target: httpx.URL) -> str:
     return target.raw_host.decode("ascii").lower()
 
 
+def still_open(client: httpx.AsyncClient) -> None:
+    """Refuse a request on a client that was closed under it: the adapter
+    of an account closes when the account changes, while an operation of
+    several steps may still hold it."""
+    if client.is_closed:
+        raise AccountChangedError
+
+
 # Failures once the request went out: the server may have done what it
 # asked, and whether it did cannot be told.
 AFTER_SENDING = (
     httpx.ReadTimeout,
     httpx.ReadError,
     httpx.RemoteProtocolError,
+    # An answer came, in an encoding that does not decode.
+    httpx.DecodingError,
     httpx.InvalidURL,
 )
 # What a request raises when it fails. httpx reads the address of a

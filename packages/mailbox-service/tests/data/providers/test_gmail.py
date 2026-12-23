@@ -1,5 +1,6 @@
 """The ``gmail`` adapter against a Gmail mailbox in memory: reading,
-changing, folders, drafts and sending."""
+changing, drafts and sending. Its folders are in
+``test_gmail_folders``."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from email.policy import default
 
 import pytest
 
+from benethos_mailbox_service.data.mail import ThreadHeaders, parse
 from benethos_mailbox_service.data.models import (
     FolderRole,
     Mark,
@@ -325,40 +327,6 @@ async def test_a_delete_goes_to_the_trash_then_for_good(gmail: FakeGmail) -> Non
     assert isinstance(missing[message_id], MessageNotFoundError)
 
 
-# --- folders --------------------------------------------------------------------------
-
-
-async def test_a_folder_in_a_folder(gmail: FakeGmail) -> None:
-    provider = adapter(gmail)
-    work = await provider.create_folder("Work", None)
-    year = await provider.create_folder("2026", work.id)
-    assert year.parent_id == work.id
-    assert gmail.labels[year.id]["name"] == "Work/2026"
-    with pytest.raises(BadRequestError):
-        await provider.create_folder("a/b", None)
-    with pytest.raises(BadRequestError):
-        await provider.create_folder("x", "INBOX")
-
-
-async def test_a_rename_takes_the_folders_inside_along(gmail: FakeGmail) -> None:
-    work = gmail.new_label("Work")
-    year = gmail.new_label("Work/2026")
-    other = gmail.new_label("Workshop")
-    provider = adapter(gmail)
-    renamed = await provider.update_folder(work, "Job", None)
-    assert renamed.name == "Job"
-    assert gmail.labels[year]["name"] == "Job/2026"
-    assert gmail.labels[other]["name"] == "Workshop"
-    with pytest.raises(BadRequestError):
-        await provider.update_folder(work, "Job", year)
-    with pytest.raises(BadRequestError):
-        await provider.update_folder("INBOX", "In", None)
-    await provider.delete_folder(year)
-    assert year not in gmail.labels
-    with pytest.raises(NotFoundError):
-        await provider.delete_folder(year)
-
-
 # --- drafts and sending ---------------------------------------------------------------
 
 
@@ -424,6 +392,26 @@ async def test_a_reply_joins_the_thread_it_answers(gmail: FakeGmail) -> None:
     elsewhere = reply.replace(b"<plan@example.com>", b"<other@example.com>")
     alone = await provider.send(elsewhere, "me@gmail.example", ["alice@example.com"])
     assert alone.sent_copy is not None and alone.sent_copy.thread_id != thread
+
+
+async def test_only_the_headers_are_read_for_the_thread(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mail of tens of megabytes would hold up every other request."""
+    original = gmail.add_message(subject="Plan", message_id="<plan@example.com>")
+    head = b"From: me@gmail.example\nIn-Reply-To: <plan@example.com>"
+    read: list[bytes] = []
+    real = parse.thread_headers_of
+
+    def thread_headers_of(block: bytes) -> ThreadHeaders:
+        read.append(block)
+        return real(block)
+
+    monkeypatch.setattr(parse, "thread_headers_of", thread_headers_of)
+    raw = head + b"\n\nYes\n\nIn-Reply-To: <none@example.com>\n" + b"x" * 1000
+    draft = await adapter(gmail).save_draft(raw, None)
+    assert draft.thread_id == gmail.messages[original]["threadId"]
+    assert read == [head]
 
 
 async def test_a_send_names_the_hidden_recipients(gmail: FakeGmail) -> None:

@@ -9,6 +9,7 @@ adapter.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pydantic import SecretStr
@@ -19,7 +20,7 @@ from ...common.hosts import is_server
 from ...common.names import breaks_line, half_character
 from ...data.models import Abilities, Account, ProviderType
 from ...data.protocols import HostCheck, Tokens
-from ...data.providers import CredentialReader, ProviderSettings, hosts_in
+from ...data.providers import CredentialReader, Host, ProviderSettings, hosts_in
 from ...errors import BadRequestError, MailboxServiceError
 from .adapters import REFRESH_TOKEN, Adapters
 
@@ -75,20 +76,26 @@ class AccountChecks:
         finally:
             await probe.close()
 
-    async def hosts(self, settings: Mapping[str, object]) -> None:
+    async def hosts(
+        self, provider: ProviderType, settings: Mapping[str, object]
+    ) -> None:
         """Refuse settings that point the service at a host it may not
         connect to, before any adapter is built: ``host``, ``smtp_host`` and
         any other ``*_host``. A host that is no name and no address is
         refused before it is looked up. Without a check, every other host
         passes."""
-        for named in hosts_in(settings):
+        named_hosts = hosts_in(provider, settings)
+        for named in named_hosts:
+            if not isinstance(settings[named.key], str):
+                # An adapter would take a number for an address.
+                raise BadRequestError(f"settings.{named.key} must be a host name")
             if not is_server(named.host):
                 raise BadRequestError(
                     f"{named.key} is not a host name or an IP address"
                 )
         if self._check_host is None:
             return
-        for named in hosts_in(settings):
+        for named in named_hosts:
             try:
                 address = await self._check_host(named.host, named.port)
             except MailboxServiceError as exc:
@@ -127,15 +134,23 @@ def merge_settings(
     return result
 
 
-def moved_to(before: Mapping[str, object], after: Mapping[str, object]) -> str | None:
+def moved_to(
+    provider: ProviderType, before: Mapping[str, object], after: Mapping[str, object]
+) -> str | None:
     """The key of the first server ``after`` names that ``before`` did
-    not, by host and port, such as ``smtp_host``. None where no server
-    is new: one removed moves nothing."""
-    known = {(n.key, n.host.casefold(), n.port) for n in hosts_in(before)}
-    for named in hosts_in(after):
-        if (named.key, named.host.casefold(), named.port) not in known:
-            return named.key
-    return None
+    not, such as ``smtp_host``: by host, port and security, as the adapter
+    connects, so a port left to its default counts as the one it stands
+    for (decided 2026-12-23). None where no server is new: one removed
+    moves nothing."""
+
+    def places(settings: Mapping[str, object]) -> list[Host]:
+        return [
+            replace(named, host=named.host.casefold())
+            for named in hosts_in(provider, settings)
+        ]
+
+    known = places(before)
+    return next((named.key for named in places(after) if named not in known), None)
 
 
 def what_changed(

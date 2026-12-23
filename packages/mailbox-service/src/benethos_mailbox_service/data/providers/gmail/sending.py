@@ -108,12 +108,18 @@ async def find_sent(api: GmailApi, message_id_header: str) -> bool:
     return bool(found.messages)
 
 
+_EMPTY_LINE = re.compile(rb"\r?\n\r?\n")
+
+
 async def _in_thread(
     api: GmailApi, raw: bytes, message: dict[str, str]
 ) -> dict[str, str]:
     """``message`` with the thread of the mail ``raw`` answers, where
     Gmail has that mail."""
-    answered = _searchable(parse.ParsedMessage(raw).in_reply_to or "")
+    # The header alone: a mail with files takes long to take apart, in
+    # which nobody else is answered.
+    head = _EMPTY_LINE.split(raw, maxsplit=1)[0]
+    answered = _searchable(parse.thread_headers_of(head).in_reply_to or "")
     if answered is None:
         return message
     params = [

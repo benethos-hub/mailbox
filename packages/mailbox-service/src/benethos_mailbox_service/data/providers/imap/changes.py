@@ -126,6 +126,11 @@ def _headers(
     }
 
 
+# How long the end of an adapter waits for its watcher, in seconds: longer
+# than IDLE takes to notice, and than a login usually does.
+LONGEST_LOGIN = 10.0
+
+
 class Idle:
     def __init__(
         self,
@@ -195,7 +200,11 @@ class Idle:
 
     def close(self) -> None:
         """Waits for a running IDLE to notice ``closing``, at most
-        ``IDLE_STEP``."""
+        ``IDLE_STEP``. A login under way is ended after ``LONGEST_LOGIN``."""
+        if self._lock.acquire(timeout=LONGEST_LOGIN):
+            self._lock.release()
+        else:
+            self._session.cut()
         with self._lock:
             self._session.logout()
 

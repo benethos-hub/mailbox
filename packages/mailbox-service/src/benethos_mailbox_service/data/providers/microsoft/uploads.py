@@ -13,7 +13,7 @@ from typing import Any
 from benethos_mailbox_common.values import sizes
 
 from ....errors import MailboxServiceError
-from ...mail import outbound
+from ...mail import apart, outbound
 from ...protocols import path_part
 from . import mappers
 from .api import Graph
@@ -36,7 +36,7 @@ async def create_draft(
     draft back."""
     if len(raw) <= ONE_REQUEST:
         return await _from_mime(graph, raw)
-    detached = outbound.without_attachments(raw)
+    detached = await apart(raw, outbound.without_attachments)
     draft = await _from_mime(graph, detached.message)
     if not detached.attachments:
         return draft

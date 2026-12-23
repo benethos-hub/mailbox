@@ -11,7 +11,12 @@ from datetime import datetime
 
 import anyio
 
-from ....errors import ProviderUnavailableError, missing
+from ....errors import (
+    ChangesExpiredError,
+    ProviderError,
+    ProviderUnavailableError,
+    missing,
+)
 from ...mail import ThreadHeaders
 from ...protocols import jmap
 from .. import rules
@@ -23,6 +28,11 @@ from .api import JmapAccount
 QUERY_PAGE = 500
 # Changes asked for at once (Email/changes).
 MAX_CHANGES = 500
+# How many times the server may name more changes since one state: beyond
+# them the folders are read anew.
+MAX_ROUNDS = 1000
+# The most messages one folder is read to hold.
+MAX_LISTED = 1_000_000
 # The seconds between the pings of the event source, and how long a read
 # waits for the next line before the stream counts as broken.
 PING = 60
@@ -151,8 +161,18 @@ class Changes:
         )
         state = jmap.read(answers, "s", jmap.Got[jmap.Anything]).state or ""
         ids: list[str] = []
+        seen: set[str] = set()
         page = jmap.read(answers, "q", jmap.Queried)
         while True:
+            # The list ends where the server says so: one that repeats a
+            # page, or never ends, would hold up every account after it.
+            if page.ids and seen.issuperset(page.ids):
+                raise ProviderError("the JMAP server lists the same messages again")
+            if len(seen) > MAX_LISTED:
+                raise ProviderError(
+                    f"the folder lists more than {MAX_LISTED:,} messages"
+                )
+            seen.update(page.ids)
             ids += page.ids
             if not page.ids or (len(page.ids) < QUERY_PAGE and page.limit is None):
                 return state, ids
@@ -169,7 +189,7 @@ class Changes:
         updated: set[str] = set()
         destroyed: set[str] = set()
         state = token
-        while True:
+        for _ in range(MAX_ROUNDS):
             found = await self._account.one(
                 "Email/changes",
                 {"sinceState": state, "maxChanges": MAX_CHANGES},
@@ -178,9 +198,15 @@ class Changes:
             created |= set(found.created)
             updated |= set(found.updated)
             destroyed |= set(found.destroyed)
-            state = found.new_state or state
+            before, state = state, found.new_state or state
             if not found.has_more_changes:
                 break
+            if state == before:
+                raise ProviderError(
+                    "the JMAP server names more changes and no newer state"
+                )
+        else:
+            raise ChangesExpiredError("the JMAP server names changes without an end")
         # Created and gone again within the span: nothing to report.
         fleeting = created & destroyed
         destroyed -= fleeting

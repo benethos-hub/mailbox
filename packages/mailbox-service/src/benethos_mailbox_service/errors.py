@@ -222,6 +222,17 @@ class OutcomeUnknownError(ProviderUnavailableError):
     for a provider away. The outbox does not simply send again."""
 
 
+class AccountChangedError(ProviderUnavailableError):
+    """The settings or the credential of the account changed, or it was
+    removed, while this was under way. Asked again, it goes by what the
+    account is now. Says nothing about the server."""
+
+    MESSAGE = "the account was changed meanwhile: ask again"
+
+    def __init__(self) -> None:
+        super().__init__(self.MESSAGE)
+
+
 class ConnectError(MailboxServiceError):
     """The authorization server of connections answered what this service
     does not understand. Its message never holds the server's text."""

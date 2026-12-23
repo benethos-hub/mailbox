@@ -8,7 +8,7 @@ import os
 import ssl
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Any
 
@@ -21,6 +21,7 @@ from ...errors import (
     ProviderError,
     ProviderUnavailableError,
 )
+from .steps import Line
 
 # How a library's exception becomes this project's error: the kinds it
 # covers, and what it becomes.
@@ -56,11 +57,23 @@ def refuse_line_ends(*values: str, what: str) -> None:
         raise BadRequestError(f"{what} must not hold a line break")
 
 
+class _TlsSocket(ssl.SSLSocket):
+    """Tells its connection's line before the handshake, which reads what
+    the server sends as slowly as it likes."""
+
+    def do_handshake(self, block: bool = False) -> None:
+        context = self.context
+        if isinstance(context, _NamedContext):
+            context.line.opened(self)
+        super().do_handshake(block)
+
+
 class _NamedContext(ssl.SSLContext):
     """Verifies the certificate against one host name, whatever address
     the library connected to and hands on as the name."""
 
     name: str
+    line: Line
 
     def wrap_socket(self, sock: Any, *args: Any, **kwargs: Any) -> Any:
         kwargs["server_hostname"] = self.name
@@ -85,12 +98,15 @@ def _system_context(file: str | None, folder: str | None) -> ssl.SSLContext:
     return ssl.create_default_context()
 
 
-def tls_context(host: str) -> ssl.SSLContext:
+def tls_context(host: str, line: Line | None = None) -> ssl.SSLContext:
     """A client context as ``ssl.create_default_context`` makes it, that
-    checks the certificate of ``host`` even on a connection to an address."""
+    checks the certificate of ``host`` even on a connection to an address.
+    ``line`` hears of the socket."""
     context = _NamedContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_default_certs()
     context.name = host
+    context.line = line or Line()
+    context.sslsocket_class = _TlsSocket
     return context
 
 
@@ -109,11 +125,23 @@ class Server:
     security: str  # "tls" or "starttls"
     # Checks the host at each connection. Without: connect by name.
     pick: Pick | None = field(default=None, compare=False)
+    # The connection to it, one for each session (``own_line``).
+    line: Line = field(default_factory=Line, compare=False, repr=False)
+
+    def own_line(self) -> Server:
+        """The same server for a session of its own."""
+        return replace(self, line=Line())
 
     def endpoint(self) -> tuple[str, ssl.SSLContext]:
         """The address to connect to, checked now, and the TLS context
         that verifies the certificate of the host."""
-        return connect_to(self.host, self.port, self.pick), tls_context(self.host)
+        address = connect_to(self.host, self.port, self.pick)
+        return address, tls_context(self.host, self.line)
+
+
+def unreadable() -> ProviderError:
+    """An answer of the server that cannot be read, never quoted."""
+    return ProviderError("the mail server sent an answer that cannot be read")
 
 
 @contextmanager
@@ -149,9 +177,15 @@ def transport_errors() -> Iterator[None]:
         raise ProviderUnavailableError(
             f"the mail server is not reachable: {exc}"
         ) from None
+    except UnicodeDecodeError:
+        raise unreadable() from None
     except UnicodeError:
         # The libraries write commands in ASCII. Never the error's text: it
         # quotes the character, which may be part of a secret.
         raise BadRequestError(
             "a value beyond ASCII cannot go to the mail server"
         ) from None
+    except (ValueError, LookupError):
+        # A library that trips over what the server sent, such as an empty
+        # line or a challenge that is no base64.
+        raise unreadable() from None

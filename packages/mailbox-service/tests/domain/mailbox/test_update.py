@@ -66,9 +66,7 @@ def test_flag_changes() -> None:
 
 
 def test_setting_answered_is_a_system_flag() -> None:
-    add, _ = mappers.flag_changes(
-        (), MessageUpdate(keywords=["$answered"]), frozenset()
-    )
+    add, _ = mappers.flag_changes((), MessageUpdate(keywords=["$answered"]), None)
     assert add == ["\\Answered"]
 
 
@@ -84,15 +82,16 @@ def test_keywords_that_bypass_fields_are_refused(keyword: str) -> None:
 
 
 def test_new_keywords_need_a_server_that_keeps_them() -> None:
-    with pytest.raises(NotSupportedError):
-        mappers.flag_changes(
-            (), MessageUpdate(keywords=["work"]), frozenset({"\\Seen"})
-        )
+    work = MessageUpdate(keywords=["work"])
+    for kept in (frozenset({"\\Seen"}), frozenset[str]()):
+        with pytest.raises(NotSupportedError):
+            mappers.flag_changes((), work, kept)
+        # Taking one off needs no server that keeps new ones.
+        gone = MessageUpdate(remove_keywords=["work"])
+        assert mappers.flag_changes(("Work",), gone, kept) == ([], ["Work"])
     # Kept: the server keeps any flag, lists this one, or said nothing.
-    for permanent in ({"\\*"}, {"\\Seen", "Work"}, set()):
-        add, _ = mappers.flag_changes(
-            (), MessageUpdate(keywords=["work"]), frozenset(permanent)
-        )
+    for permanent in (frozenset({"\\*"}), frozenset({"\\Seen", "Work"}), None):
+        add, _ = mappers.flag_changes((), work, permanent)
         assert add == ["work"]
 
 
@@ -164,7 +163,7 @@ def test_a_new_list_keeps_the_marks_and_replaces_other_dollar_keywords() -> None
 
 def test_a_new_list_keeps_the_marks_on_imap() -> None:
     current = ("\\Seen", "\\Answered", "$Forwarded", "\\Draft", "Old")
-    add, remove = mappers.flag_changes(current, REPLACED, frozenset())
+    add, remove = mappers.flag_changes(current, REPLACED, None)
     assert (add, remove) == (["work"], ["Old"])
 
 

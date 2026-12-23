@@ -27,6 +27,7 @@ from ...errors import (
     ProviderUnavailableError,
 )
 from . import transport
+from .steps import Line, too_much
 from .transport import Server, names, refuse_line_ends, text
 
 ConnectionFactory = Callable[[Server, float], Any]
@@ -35,6 +36,12 @@ DEFAULT_PORTS = {"tls": 995, "starttls": 110}
 
 # A whole message larger than this is refused.
 MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
+
+# What the server may send in answer to one command: the largest message,
+# with room for a server that counts it otherwise, and its lines. A list of
+# unique ids is held to the same.
+MAX_ANSWER_BYTES = MAX_MESSAGE_BYTES + 1024 * 1024
+MAX_ANSWER_LINES = 2_000_000
 
 # poplib refuses a line longer than 2048 bytes. Mail breaks that limit of
 # RFC 5322 often enough, e.g. HTML in one line, and IMAP reads it. A
@@ -45,11 +52,53 @@ _LONGEST_LINE = max(getattr(poplib, "_MAXLINE", 2048), MAX_MESSAGE_BYTES)
 poplib._MAXLINE = _LONGEST_LINE  # type: ignore[attr-defined]
 
 
+class _Capped(poplib.POP3):
+    """Counts the running answer of several lines, and reads no further
+    than a message may be long: poplib collects lines until the server
+    ends them. Short lines cost many times their bytes, so they are
+    counted as well."""
+
+    _lines = _bytes = 0
+
+    def _getlongresp(self) -> Any:
+        self._lines = self._bytes = 0
+        return super()._getlongresp()  # type: ignore[misc]
+
+    def _getline(self) -> tuple[bytes, int]:
+        line, octets = super()._getline()  # type: ignore[misc]
+        self._lines += 1
+        self._bytes += octets
+        if self._lines > MAX_ANSWER_LINES or self._bytes > MAX_ANSWER_BYTES:
+            raise too_much(self.sock)
+        return line, octets
+
+
+class _Encrypted(_Capped, poplib.POP3_SSL):
+    """A connection over TLS. Its socket tells the line itself."""
+
+
+class _Plain(_Capped):
+    """A connection not encrypted yet, whose line hears of the socket
+    before the greeting is read."""
+
+    def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
+        self._line = line
+        super().__init__(*args, **kwargs)
+
+    def _create_socket(self, timeout: float) -> Any:
+        return self._line.opened(super()._create_socket(timeout))  # type: ignore[misc]
+
+
 def _default_connection(server: Server, timeout: float) -> Any:
     address, context = server.endpoint()
-    if server.security == "tls":
-        return poplib.POP3_SSL(address, server.port, timeout=timeout, context=context)
-    connection = poplib.POP3(address, server.port, timeout=timeout)
+    try:
+        if server.security == "tls":
+            return _Encrypted(address, server.port, timeout=timeout, context=context)
+        connection = _Plain(server.line, address, server.port, timeout=timeout)
+    except BaseException:
+        # poplib keeps the socket of a server that sends no greeting.
+        server.line.close()
+        raise
     try:
         connection.stls(context=context)
     except BaseException:
@@ -66,7 +115,7 @@ class Pop3Session:
         connection_factory: ConnectionFactory = _default_connection,
         max_bytes: int = MAX_MESSAGE_BYTES,
     ) -> None:
-        self._server = server
+        self._server = server.own_line()
         self._timeout = timeout
         self._factory = connection_factory
         self._max_bytes = max_bytes
@@ -216,7 +265,10 @@ _FOR_NOW_TEXT = re.compile(r"too many|try again later|locked", re.IGNORECASE)
 
 
 def _for_now(refusal: str) -> bool:
-    """Whether the server's refusal of a login is temporary."""
+    """Whether the server's refusal of a login is temporary. The end of the
+    connection, which poplib words as a refusal, is none of the credential."""
+    if refusal == "-ERR EOF":
+        return True
     upper = refusal.upper()
     if "[AUTH]" in upper or "[SYS/PERM]" in upper:
         return False

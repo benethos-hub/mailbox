@@ -22,7 +22,7 @@ import anyio
 from ...common.settable import Settable, value_now
 from ...errors import BadRequestError, NotSupportedError
 from ..models import MailServer
-from ..protocols import Pick, Server, SmtpSession
+from ..protocols import Pick, Server, SmtpSession, bounded
 from .base import CredentialReader, ProviderSettings
 from .guard import REAL_TIME, Guard, Pace, Timing
 from .sender import SmtpFactory, SmtpSender, smtp_settings
@@ -31,6 +31,11 @@ from .settings import mail_server, rate_of, trust_of
 T = TypeVar("T")
 A = TypeVar("A")
 
+# The longest one step may take in all, its login included, as a request to
+# a JMAP server may. Long enough for the largest mail over a slow line.
+WHOLE = 300.0
+# The same for a send: the server may take minutes after the last byte.
+WHOLE_SEND = 900.0
 # A probe asks a server what it offers before anyone logs in, and does not
 # wait long for the answer.
 PROBE_TIMEOUT = 10.0
@@ -74,7 +79,7 @@ async def capabilities_of(
     session = session_factory(
         Server(host=host, port=port, security=security, pick=pick)
     )
-    return await anyio.to_thread.run_sync(session.read_capabilities)
+    return await bounded(session.read_capabilities, PROBE_TIMEOUT)
 
 
 class MailServerAdapter:
@@ -148,12 +153,15 @@ class MailServerAdapter:
             raise NotSupportedError(
                 "the account has no SMTP server: its settings name no smtp_host"
             )
-        return await anyio.to_thread.run_sync(self._smtp.send, raw, sender, recipients)
+        smtp = self._smtp
+        return await bounded(
+            lambda: smtp.send(raw, sender, recipients), WHOLE_SEND, grace=None
+        )
 
     async def _in_thread(self, step: Callable[[], T]) -> T:
         """``step`` in a worker thread, one of the account at a time."""
         async with self._turn:
-            return await anyio.to_thread.run_sync(step)
+            return await bounded(step, WHOLE)
 
     def _attempted(self, session: Session, step: Callable[[], T]) -> T:
         """``step`` under the lock, through the guard: tried again while
