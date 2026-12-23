@@ -16,7 +16,7 @@ from benethos_mailbox_service.domain.auth.throttle import SignInThrottle
 from benethos_mailbox_service.errors import RateLimitedError, UnauthorizedError
 
 from ...clocks import Clock
-from ...conftest import CHEAP, admin_bearer, browser_admin
+from ...conftest import ADMIN, CHEAP, admin_bearer, browser_admin
 from ...ui_helpers import try_sign_in
 
 
@@ -249,6 +249,21 @@ def test_the_throttle_comes_from_the_settings() -> None:
     with pytest.raises(RateLimitedError) as caught:
         asyncio.run(services.auth.sign_in(name, password, source="10.0.0.3"))
     assert caught.value.retry_after == 5
+
+
+@pytest.mark.parametrize("typed", ["Rene\u0301", "Ren\u00e9", "\uff32en\u00e9"])
+async def test_every_spelling_of_a_name_counts_for_it(typed: str) -> None:
+    """Each of them signs the same user in, so none has a count of its own."""
+    settings = Settings(storage="memory", sign_in_failures=2, sign_in_name_wait=5)
+    services = build_services(settings, password_hasher=CHEAP)
+    services.users.create_user(ADMIN, "Ren\u00e9", [], [], ui_sign_in=True)
+    for number, spelling in enumerate(("Rene\u0301", "Ren\u00e9")):
+        with pytest.raises(UnauthorizedError):
+            await services.auth.sign_in(
+                spelling, "not the passphrase", source=f"10.0.0.{number}"
+            )
+    with pytest.raises(RateLimitedError):
+        await services.auth.sign_in(typed, "not the passphrase", source="10.0.0.9")
 
 
 # --- through the UI, the same throttle ------------------------------------------

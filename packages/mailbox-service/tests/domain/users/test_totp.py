@@ -197,6 +197,25 @@ async def test_names_are_unique_whatever_the_case(
         )
 
 
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Rene\u0301", "Ren\u00e9"),
+        ("My\u00a0phone", "my phone"),
+        ("\uff30hone 2", "Phone 2"),
+    ],
+)
+async def test_two_spellings_of_one_device_are_one_name(
+    factor_services: Services, factor_clock: Clock, one: str, other: str
+) -> None:
+    user, _, codes = await with_factor(factor_services, factor_clock)
+    await add_device(factor_services, user, factor_clock, one, codes[0])
+    with pytest.raises(ConflictError, match="named"):
+        await factor_services.totp.begin(
+            access_of(factor_services, user), other, SECRET, codes[1]
+        )
+
+
 async def test_at_most_ten_devices(
     factor_services: Services, factor_clock: Clock
 ) -> None:
