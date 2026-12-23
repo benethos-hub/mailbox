@@ -21,7 +21,13 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import Address, Message, ProviderType
+from benethos_mailbox_service.data.models import (
+    Address,
+    Folder,
+    FolderRole,
+    Message,
+    ProviderType,
+)
 from benethos_mailbox_service.data.providers import (
     CredentialReader,
     ProviderSettings,
@@ -107,7 +113,9 @@ def signed_in() -> tuple[TestClient, str]:
         kind: ProviderType, settings: ProviderSettings, credentials: CredentialReader
     ) -> Reads:
         if kind is ProviderType.MEMORY:
-            return MemoryProvider(messages=[message])
+            held = MemoryProvider(messages=[message])
+            held.folders.append(Folder(id="trash", name="T", role=FolderRole.TRASH))
+            return held
         return build_provider(kind, settings, credentials)
 
     settings = Settings(storage="memory")
@@ -154,6 +162,22 @@ def test_the_live_check_finds_a_message_in_a_list_the_service_renders(
         assert found is not None, asked
         assert (found["path"], found["id"]) == (f"{base}/mail/{MESSAGE}", MESSAGE)
         assert browser.get(found["path"]).status_code == 200
+
+
+def test_the_live_check_works_on_a_mail_it_received(
+    signed_in: tuple[TestClient, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its steps from the star to the deletion for good, with the words
+    the pages answer, every check passed."""
+    from common.admin import csrf_of
+    from common.run import Run
+
+    browser, base = signed_in
+    run = Run()
+    csrf = csrf_of(browser.get(f"{base}/compose").text)
+    _ui_mail().check_received_mail(run, browser, csrf, f"{base}/mail/{MESSAGE}")
+    assert run.failures == 0, capsys.readouterr().out
+    assert browser.get(f"{base}/mail/{MESSAGE}").status_code == 404
 
 
 def test_the_live_checks_find_a_user_on_the_pages_the_service_renders(
