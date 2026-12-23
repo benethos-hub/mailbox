@@ -123,8 +123,11 @@ async def test_polling_for_the_tokens() -> None:
     assert await client.poll_device(device_code) == Waiting(slow_down=False)
     assert await client.poll_device(device_code) == Waiting(slow_down=True)
     tokens = await client.poll_device(device_code)
-    assert isinstance(tokens, Tokens) and tokens.identity is not None
-    assert tokens.identity.email == "me@example.org"
+    # Who signed in is a question of its own: the code is taken by now.
+    assert isinstance(tokens, Tokens) and endpoint.profile_bearers == []
+    endpoint.profile = (200, {"mail": "box@example.org"})
+    who = (await client.identified(tokens)).identity
+    assert who is not None and who.email == "box@example.org"
     form = endpoint.forms[0]
     assert form["grant_type"] == "urn:ietf:params:oauth:grant-type:device_code"
     assert form["device_code"] == "dc-secret"
@@ -232,6 +235,27 @@ async def test_what_the_code_brought_is_kept_until_the_account_connects(
     asked = len(endpoint.forms)
     clock.now += timedelta(seconds=10)
     account = await services.oauth.poll_device(ADMIN, MS, started.id)
+    assert account is not None and account.email == "me@example.org"
+    assert len(endpoint.forms) == asked
+
+
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+async def test_a_mailbox_away_as_it_is_asked_whose_it_is_keeps_the_tokens(
+    status: int,
+) -> None:
+    clock = Clock(NOW)
+    endpoint = TokenEndpoint(code(), signed_in("claimed@example.org"))
+    endpoint.profile = (status, {})
+    services = services_with(endpoint, clock)
+    started = await services.oauth.start_device(ADMIN, MS)
+    clock.now += timedelta(seconds=5)
+    with pytest.raises(ProviderUnavailableError):
+        await services.oauth.poll_device(ADMIN, MS, started.id)
+    asked = len(endpoint.forms)
+    endpoint.profile = (200, {"mail": "me@example.org"})
+    clock.now += timedelta(seconds=10)
+    account = await services.oauth.poll_device(ADMIN, MS, started.id)
+    # As the mailbox says, not as the ID token claims.
     assert account is not None and account.email == "me@example.org"
     assert len(endpoint.forms) == asked
 

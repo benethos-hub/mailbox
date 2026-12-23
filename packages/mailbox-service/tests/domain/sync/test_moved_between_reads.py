@@ -21,6 +21,7 @@ from benethos_mailbox_service.data.providers.base import (
     ChangedMessage,
     FolderChanges,
 )
+from benethos_mailbox_service.data.providers.gmail import reading
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.domain.sync.passes import DeltaPass, DeltaState
 
@@ -105,6 +106,25 @@ async def test_gmail_a_mail_archived_during_the_pass_is_changed() -> None:
     await services.sync.sync_account(account)
     told = {(kind, message) for kind, message, _ in recorded(services, account)}
     assert told == {("message.updated", archived)}
+
+
+async def test_gmail_every_change_between_two_passes_is_told(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """More than one page of the history holds."""
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    gmail = FakeGmail()
+    services, account, clock = await asyncio.to_thread(
+        _world, lambda: gmail_adapter.adapter(gmail)
+    )
+    gmail.add_message()
+    await services.sync.sync_account(account)
+    clock.tick(minutes=2)
+    new = [gmail.add_message() for _ in range(5)]
+    clock.tick(minutes=3)
+    await services.sync.sync_account(account)
+    told = [(kind, message) for kind, message, _ in recorded(services, account)]
+    assert sorted(told) == [("message.created", message) for message in new]
 
 
 @pytest.mark.parametrize("change", ["nothing", "read", "label", "moved", "trash"])

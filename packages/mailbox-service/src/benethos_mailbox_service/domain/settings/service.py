@@ -20,9 +20,9 @@ from ...config import Settings
 from ...data.models import ProviderType
 from ...data.storage import Source
 from ...errors import ForbiddenError
-from ..auth import AuthService
+from ..auth import AuthService, Proof
 from ..rights import Access
-from .changes import CHANGE, AppChanged, AppTaken, Changes, Changing, Proof
+from .changes import CHANGE, AppChanged, AppTaken, Changes, Changing
 from .kinds import Kind, bounds_of, choices_of, rule_words, setting_kind
 from .live import LiveSettings
 from .probe import SecretProbe, Tried

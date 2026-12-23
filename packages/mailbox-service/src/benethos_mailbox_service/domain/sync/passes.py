@@ -12,7 +12,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from ...common.clock import iso, parse_iso
-from ...data.providers import FolderChanges, ThreadHeaders
+from ...data.mail import ThreadHeaders
+from ...data.providers import FolderChanges
 from ...data.storage import IndexChanges, IndexEntry, ThreadChain
 from ..changes import (
     MailboxChange,

@@ -10,6 +10,7 @@ import pytest
 from pydantic import SecretStr
 
 from benethos_mailbox_service.data.models import (
+    Capability,
     CredentialKind,
     FolderRole,
     MailServer,
@@ -20,7 +21,6 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.data.protocols import pop3 as pop3_protocol
 from benethos_mailbox_service.data.protocols.pop3 import Pop3Session
 from benethos_mailbox_service.data.providers import (
-    Capability,
     Deletes,
     Deltas,
     Drafts,

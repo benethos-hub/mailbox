@@ -10,7 +10,7 @@ from contextlib import AbstractContextManager, suppress
 from datetime import datetime
 from typing import Any
 
-from ....errors import ProviderError, ProviderUnavailableError
+from ....errors import ProviderError, ProviderUnavailableError, Refusal
 from ...mail import parse
 from .. import transport
 from ..transport import names, text
@@ -27,9 +27,26 @@ def translated() -> AbstractContextManager[None]:
         ),
         (
             imaplib.IMAP4.error,
-            lambda exc: ProviderError(f"the mail server answered with an error: {exc}"),
+            lambda exc: ProviderError(
+                f"the mail server answered with an error: {exc}",
+                refusal=refusal_of(str(exc)),
+            ),
         ),
     )
+
+
+# A refusal as the library words it: "<command> failed: [CODE] text", the
+# response code in brackets and optional (RFC 3501 7.1).
+_REFUSED = re.compile(r"\b[a-z]+ failed: (?:\[(?P<code>[A-Za-z0-9-]+)[\] ])?")
+
+
+def refusal_of(words: str) -> Refusal | None:
+    """The server's refusal in an error of the library, None where the
+    library itself failed."""
+    found = _REFUSED.search(words)
+    if found is None:
+        return None
+    return Refusal(found["code"].upper() if found["code"] else None)
 
 
 def capabilities(client: Any) -> frozenset[str]:

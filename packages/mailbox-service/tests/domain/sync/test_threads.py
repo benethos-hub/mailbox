@@ -9,8 +9,8 @@ from dataclasses import replace
 import pytest
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import MessageUpdate
-from benethos_mailbox_service.data.providers import ThreadHeaders
 from benethos_mailbox_service.data.providers.imap import ImapProvider, mappers
 from benethos_mailbox_service.data.storage import InMemoryMessageIndexRepository
 from benethos_mailbox_service.domain.activity import HOST

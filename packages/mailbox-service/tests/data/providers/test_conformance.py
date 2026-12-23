@@ -8,10 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-from benethos_mailbox_service.data.models import FolderRole, MessageUpdate
+from benethos_mailbox_service.data.models import Capability, FolderRole, MessageUpdate
 from benethos_mailbox_service.data.providers import (
     PROTOCOLS,
-    Capability,
     Deletes,
     Reads,
     Writes,

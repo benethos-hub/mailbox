@@ -8,8 +8,9 @@ from typing import Any
 
 import pytest
 
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import MessageUpdate
-from benethos_mailbox_service.data.providers import FlagChanges, ThreadHeaders
+from benethos_mailbox_service.data.providers import FlagChanges
 from benethos_mailbox_service.data.providers.jmap import JmapProvider, changes
 from benethos_mailbox_service.errors import (
     BadRequestError,

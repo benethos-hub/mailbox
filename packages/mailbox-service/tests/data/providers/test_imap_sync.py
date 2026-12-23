@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from imapclient.imapclient import _parse_untagged_response
 
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.protocols.imap import ImapSession, Server
-from benethos_mailbox_service.data.providers import ThreadHeaders
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.errors import (
     NotSupportedError,

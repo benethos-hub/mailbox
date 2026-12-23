@@ -10,9 +10,9 @@ from typing import Any
 
 from ....errors import (
     BadRequestError,
-    ConflictError,
     MailboxServiceError,
     NotFoundError,
+    NotSupportedError,
     missing,
     missing_message,
 )
@@ -166,7 +166,7 @@ async def delete_messages(
 ) -> dict[str, MessageSummary | None | MailboxServiceError]:
     try:
         trash = await graph.role_id(FolderRole.TRASH)
-    except ConflictError as exc:
+    except NotSupportedError as exc:
         return dict.fromkeys(message_ids, exc)
 
     async def one(message_id: str) -> MessageSummary | None:

@@ -25,7 +25,7 @@ from benethos_mailbox_common.values import secret
 
 from ...common.clock import utc_now
 from ...common.settable import Settable
-from ...data.providers import ThreadHeaders
+from ...data.mail import ThreadHeaders
 from ...data.storage import IndexEntry, MessageIndexRepository
 from ...errors import MailboxServiceError
 from ..accounts import Adapters

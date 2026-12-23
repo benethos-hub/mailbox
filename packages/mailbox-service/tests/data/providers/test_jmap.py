@@ -466,3 +466,13 @@ def test_an_odd_or_shared_sender_check_stays_unknown() -> None:
         }
     )
     assert mappers.summary(shared, trust).sender_check.reason == "unreadable"
+
+
+def test_the_fake_filters_by_a_key_it_knows_or_refuses() -> None:
+    server = FakeJmap()
+    server.add_email(make_message("Hello"))
+    for condition in ({"hasKeywords": "x"}, {"inMailbox": "inbox", "form": "a"}):
+        both = {"operator": "AND", "conditions": [condition]}
+        for asked in (condition, both):
+            answer = server.email_query({"filter": asked}, [])
+            assert answer == [("error", {"type": "unsupportedFilter"})]

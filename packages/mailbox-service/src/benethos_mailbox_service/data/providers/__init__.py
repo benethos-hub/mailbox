@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from .base import (
     PROTOCOLS,
-    Capability,
     CredentialReader,
     Deletes,
     Deltas,
@@ -31,7 +30,6 @@ from .base import (
     Reads,
     Sends,
     ServerNames,
-    ThreadHeaders,
     ThreadMessages,
     Threads,
     TokenSource,
@@ -55,7 +53,6 @@ from .settings import AUTHSERV_ID, Host, hosts_in
 
 __all__ = [
     "AUTHSERV_ID",
-    "Capability",
     "CredentialReader",
     "FolderChanges",
     "Reads",
@@ -76,7 +73,6 @@ __all__ = [
     "ProviderSettings",
     "ServerProbe",
     "ServerNames",
-    "ThreadHeaders",
     "ThreadMessages",
     "Threads",
     "TokenSource",

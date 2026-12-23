@@ -15,6 +15,7 @@ from pydantic import SecretStr, ValidationError
 
 from benethos_mailbox_service.assembly.providers import build_oauth
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.mail import ThreadHeaders
 from benethos_mailbox_service.data.models import MessageUpdate, ProviderType
 from benethos_mailbox_service.data.protocols.http import ApiClient
 from benethos_mailbox_service.data.protocols.oauth import (
@@ -24,11 +25,10 @@ from benethos_mailbox_service.data.protocols.oauth import (
     new_pkce,
 )
 from benethos_mailbox_service.data.providers import (
-    ThreadHeaders,
     build_provider,
     sign_in,
 )
-from benethos_mailbox_service.data.providers.gmail import GmailProvider
+from benethos_mailbox_service.data.providers.gmail import GmailProvider, reading
 from benethos_mailbox_service.data.providers.microsoft import (
     endpoints as microsoft_endpoints,
 )
@@ -84,6 +84,22 @@ async def test_what_arrived_moved_and_went(gmail: FakeGmail) -> None:
     assert inbox.token == all_mail.token == str(gmail.history_id)
 
 
+async def test_a_mail_filed_since_it_arrived_is_new_where_it_is(
+    gmail: FakeGmail,
+) -> None:
+    """The label's folder is asked alone: All Mail, which names the
+    arrival as well, would hide what it says."""
+    label = gmail.new_label("Work")
+    provider = adapter(gmail)
+    token = (await provider.folder_changes(label, None)).token
+    new = gmail.add_message()
+    await provider.update_messages([new], MessageUpdate(folder_ids=[label]))
+    work = await provider.folder_changes(label, token)
+    assert [(m.id, m.created) for m in work.changed] == [(new, NOW)]
+    inbox = await provider.folder_changes("INBOX", token)
+    assert inbox.changed == [] and inbox.removed == [new]
+
+
 async def test_a_flag_changes_the_message_where_it_is(gmail: FakeGmail) -> None:
     message_id = gmail.add_message()
     provider = adapter(gmail)
@@ -110,6 +126,29 @@ async def test_after_a_forgotten_history_the_new_ones_say_so(gmail: FakeGmail) -
     found = await adapter(gmail).folder_changes("INBOX", None, since)
     created = {m.id: m.created for m in found.changed}
     assert created[older] is None and created[newer] is not None
+
+
+async def test_a_folder_is_read_to_its_last_page(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    ids = {gmail.add_message() for _ in range(5)}
+    assert set(await adapter(gmail).folder_contents("INBOX")) == ids
+
+
+async def test_the_history_is_read_to_its_last_page(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What lies beyond the first page would never be told: the token
+    moves on to the newest."""
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    provider = adapter(gmail)
+    token = (await provider.folder_changes("INBOX", None)).token
+    new = [gmail.add_message() for _ in range(5)]
+    found = await provider.folder_changes("INBOX", token)
+    assert [m.id for m in found.changed] == new
+    after = await provider.folder_changes("INBOX", found.token)
+    assert after.changed == [] and after.removed == []
 
 
 async def test_a_history_gmail_no_longer_keeps(gmail: FakeGmail) -> None:
@@ -266,6 +305,19 @@ async def test_the_address_comes_from_gmails_profile() -> None:
     client = OAuthClient(app, ApiClient(transport=httpx.MockTransport(endpoint)))
     tokens = await client.exchange("code", "https://x/cb", "verifier")
     assert tokens.identity is not None and tokens.identity.email == "me@gmail.example"
+
+
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+async def test_a_gmail_away_as_it_is_asked_whose_mailbox_it_is(status: int) -> None:
+    def endpoint(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "gmail.googleapis.com":
+            return httpx.Response(status)
+        return httpx.Response(200, json={"access_token": "at", "expires_in": 60})
+
+    app = App(sign_in(ProviderType.GMAIL), "client-1", SecretStr("s"))
+    client = OAuthClient(app, ApiClient(transport=httpx.MockTransport(endpoint)))
+    with pytest.raises(ProviderUnavailableError):
+        await client.exchange("code", "https://x/cb", "verifier")
 
 
 # --- the client in the settings -------------------------------------------------------

@@ -1039,6 +1039,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a sign-in with a code whose mailbox was away
+  for a moment, as the service asked whose it is, goes on with the next
+  poll. It ended there, and the person had to start again. The API
+  answers such a sign-in with a 503, as for any provider away, and no
+  longer with a 502.
 - `benethos-mailbox-service`: a mail that arrives on an IMAP account while
   the service still handles the one before it is noticed at once. On a
   server that tells it before it answers the next wait, the wait failed

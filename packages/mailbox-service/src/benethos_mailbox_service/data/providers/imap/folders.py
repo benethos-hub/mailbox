@@ -5,7 +5,6 @@ done then counts as done."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -81,7 +80,7 @@ def delete_folder(box: Mailbox, folder_id: str, retried: bool = False) -> None:
 
 
 # The response code of a server that refuses a name as taken (RFC 5530).
-ALREADY_EXISTS = "[ALREADYEXISTS]"
+ALREADY_EXISTS = "ALREADYEXISTS"
 
 
 @contextmanager
@@ -97,14 +96,11 @@ def exists_as(name: str, alike: bool = False) -> Iterator[None]:
     except ProviderUnavailableError:
         raise
     except ProviderError as exc:
-        if alike or ALREADY_EXISTS in exc.message.upper():
+        if alike or (exc.refusal and exc.refusal.code == ALREADY_EXISTS):
             raise rules.folder_exists(name) from exc
         raise
 
 
-# A refusal as imapclient words it: "<command> failed: [CODE] text", the
-# response code in brackets and optional (RFC 3501 7.1).
-_REFUSAL = re.compile(r"\b[a-z]+ failed: (?:\[(?P<code>[A-Za-z0-9-]+)[\] ])?")
 # The code of a server that cannot take a name as it is (RFC 5530).
 CANNOT = "CANNOT"
 
@@ -121,8 +117,7 @@ def name_refused() -> Iterator[None]:
     except ProviderUnavailableError:
         raise
     except ProviderError as exc:
-        found = _REFUSAL.search(exc.message)
-        if found and (found["code"] or CANNOT).upper() == CANNOT:
+        if exc.refusal and exc.refusal.code in (None, CANNOT):
             raise BadRequestError(exc.message) from exc
         raise
 

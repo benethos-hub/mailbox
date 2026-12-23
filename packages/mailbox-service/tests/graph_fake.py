@@ -18,6 +18,7 @@ import httpx
 
 from .graph_fake_files import REQUEST_LIMIT, UPLOADS, FileCalls
 from .graph_fake_files import json_answer as _json
+from .graph_fake_filter import filtered
 
 TOKEN = "good-token"
 # How the fake marks an id that is not immutable.
@@ -297,15 +298,13 @@ class FakeGraph(FileCalls):
     def _page(
         self, found: list[dict[str, Any]], query: dict[str, str], path: str
     ) -> httpx.Response:
-        if "$filter" in query and "isRead eq false" in query["$filter"]:
-            found = [m for m in found if not m["isRead"]]
-        if "$filter" in query and query["$filter"].startswith("internetMessageId eq '"):
-            header = query["$filter"].split("'", 1)[1][:-1].replace("''", "'")
-            found = [m for m in found if m["internetMessageId"] == header]
-        if "$filter" in query and query["$filter"].startswith("conversationId eq '"):
-            conversation = query["$filter"].split("'", 1)[1][:-1].replace("''", "'")
-            found = [m for m in found if m["conversationId"] == conversation]
-            assert "$orderby" not in query, "Graph refuses an order beside it"
+        asked = query.get("$filter")
+        order = query.get("$orderby", "receivedDateTime desc")
+        assert order == "receivedDateTime desc", order
+        if asked is not None:
+            found = filtered(found, asked)
+            if asked.startswith("conversationId"):
+                assert "$orderby" not in query, "Graph refuses an order beside it"
         if "$search" in query:
             words = query["$search"].strip('"').lower()
             found = [
@@ -324,12 +323,7 @@ class FakeGraph(FileCalls):
             page = [{**m, "id": REST + m["id"]} for m in page]
         body: dict[str, Any] = {"value": page}
         if skip + top < len(found):
-            more = (
-                {"$filter": query["$filter"]}
-                if "conversationId" in str(query.get("$filter"))
-                else {}
-            )
-            rest = f"&{urlencode(more)}" if more else ""
+            rest = f"&{urlencode({'$filter': asked})}" if asked is not None else ""
             body["@odata.nextLink"] = (
                 f"https://graph.microsoft.com{path}?%24top={top}&%24skip={skip + top}"
                 + rest

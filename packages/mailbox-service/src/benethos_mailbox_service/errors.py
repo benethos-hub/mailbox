@@ -7,6 +7,8 @@ each class onto one, so the domain and the data layer stay free of HTTP.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from benethos_mailbox_common.storage import errors as storage_errors
 
 
@@ -199,10 +201,25 @@ class ProviderAuthError(MailboxServiceError):
     code = "provider_auth_failed"
 
 
+@dataclass(frozen=True, slots=True)
+class Refusal:
+    """A command a mail server refused. ``code``: the response code it
+    named (RFC 5530), in capitals, None where it named none."""
+
+    code: str | None
+
+
 class ProviderError(MailboxServiceError):
-    """The provider failed or was unreachable."""
+    """The provider failed or was unreachable. ``refusal`` where a mail
+    server refused the command, so no adapter reads it from the words."""
 
     code = "provider_error"
+
+    def __init__(
+        self, message: str, field: str | None = None, refusal: Refusal | None = None
+    ) -> None:
+        super().__init__(message, field)
+        self.refusal = refusal
 
 
 class AppRefusedError(ProviderError):

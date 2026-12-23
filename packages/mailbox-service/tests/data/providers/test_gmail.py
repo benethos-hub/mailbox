@@ -23,6 +23,7 @@ from benethos_mailbox_service.data.providers.base import Capability
 from benethos_mailbox_service.data.providers.gmail import (
     GmailProvider,
     mappers,
+    reading,
     sending,
 )
 from benethos_mailbox_service.data.providers.gmail.shapes import Label
@@ -348,6 +349,20 @@ async def test_a_draft_replaced_gets_a_new_id(gmail: FakeGmail) -> None:
     assert gmail.drafts == {}
     with pytest.raises(NotFoundError):
         await provider.delete_draft(second.id)
+
+
+async def test_a_draft_on_a_later_page_is_replaced_and_deleted(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    provider = adapter(gmail)
+    for subject in (b"One", b"Two"):
+        await provider.save_draft(b"Subject: " + subject + b"\r\n\r\nx", None)
+    third = await provider.save_draft(b"Subject: Three\r\n\r\nx", None)
+    changed = await provider.save_draft(b"Subject: Third\r\n\r\nx", third.id)
+    assert changed.subject == "Third" and third.id not in gmail.messages
+    await provider.delete_draft(changed.id)
+    assert len(gmail.drafts) == 2
 
 
 async def test_a_draft_stored_but_not_found_again_is_the_servers_fault(
