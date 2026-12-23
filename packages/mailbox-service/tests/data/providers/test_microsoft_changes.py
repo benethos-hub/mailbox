@@ -176,6 +176,16 @@ async def test_trash_then_for_good(graph: FakeGraph) -> None:
     assert gone is None and message_id not in graph.messages
 
 
+async def test_without_a_trash_each_mail_says_so(graph: FakeGraph) -> None:
+    del graph.well_known["deleteditems"]
+    ids = [graph.add_message(), graph.add_message()]
+    for permanent in (False, True):
+        answered = await adapter(graph).delete_messages(ids, permanent=permanent)
+        assert list(answered) == ids
+        assert all(isinstance(a, NotSupportedError) for a in answered.values())
+    assert set(graph.messages) == set(ids)
+
+
 async def test_a_delete_for_good_that_stops_says_where_it_is(
     graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
 ) -> None:
