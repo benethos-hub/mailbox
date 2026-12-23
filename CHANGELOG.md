@@ -851,7 +851,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   whose PDFium 8216 draws the pages of a PDF. The image installs 5.16.0.
 - The images of the service and of the agents install fastapi 0.168.4 from
   the lockfile, the image of the service publicsuffixlist
-  1.1.2.20261223.
+  1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
