@@ -872,6 +872,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: at `MAILBOX_SERVICE_LOG_LEVEL=trace` the
+  log no longer holds the path and the query of each request as they
+  came, with the secret of an attachment link or the code of a sign-in
+  in them. uvicorn's loggers stay at `debug`.
 - REST API: the token is checked before the body of a request is read. A
   request without a token, with a wrong one or past a limit is answered
   without its body, where up to 40 MiB of it were held in memory first.

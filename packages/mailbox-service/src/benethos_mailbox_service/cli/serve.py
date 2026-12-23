@@ -65,7 +65,7 @@ def run(args: argparse.Namespace) -> None:
     from .. import assembly
     from ..data.logbook import LogBook
     from ..errors import MailboxServiceError
-    from ..logs import log_config, set_level, source_of
+    from ..logs import log_config, server_level, set_level, source_of
 
     settings = load_settings(args.env_file)
     if settings.connect_server and not settings.on_server:
@@ -113,7 +113,7 @@ def run(args: argparse.Namespace) -> None:
                 host=args.host or settings.host,
                 port=args.port or settings.port,
                 log_config=config,
-                log_level=level,
+                log_level=server_level(level),
                 forwarded_allow_ips=settings.forwarded_allow_ips,
             )
         )
