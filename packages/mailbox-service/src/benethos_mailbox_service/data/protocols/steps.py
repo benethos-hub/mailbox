@@ -13,6 +13,7 @@ one such timeout after it. ``too_much`` ends an answer that is too long.
 
 from __future__ import annotations
 
+import math
 import socket
 import threading
 import time
@@ -35,6 +36,8 @@ T = TypeVar("T")
 S = TypeVar("S", bound=socket.socket)
 
 TOO_SLOW = "the mail server did not finish in time"
+# How long a cancelled step may go on.
+GRACE = 5.0
 
 
 class Line:
@@ -128,34 +131,66 @@ def step_over() -> bool:
     return step is not None and step.over
 
 
-async def bounded(step: Callable[[], T], seconds: float) -> T:
+async def _watch(
+    step: _Step, finished: anyio.Event, seconds: float, grace: float | None
+) -> None:
+    """End ``step`` at its bound, or ``grace`` seconds after a cancel."""
+
+    async def passes() -> None:
+        """Until the bound, or until the step is done."""
+        while not finished.is_set() and (left := step.left(seconds)) > 0:
+            with anyio.move_on_after(left):
+                await finished.wait()
+
+    try:
+        await passes()
+    except anyio.get_cancelled_exc_class():
+        with (
+            anyio.CancelScope(shield=True),
+            anyio.move_on_after(math.inf if grace is None else grace),
+        ):
+            await passes()
+        raise
+    finally:
+        if not finished.is_set():
+            step.end()
+
+
+async def bounded(
+    step: Callable[[], T], seconds: float, *, grace: float | None = GRACE
+) -> T:
     """``step`` in a worker thread, ended when it takes longer than
     ``seconds`` in all: a ``ProviderUnavailableError``, or for a send that
-    may have gone out what the send says. A cancel waits for the step, so
-    at most as long."""
-    mine = _Step()
+    may have gone out what the send says. A cancel, as at a stop of the
+    service, waits ``grace`` seconds for the step and then ends it: long
+    enough for a server that answers to finish what it began, such as a
+    move. Without a grace it waits for the bound, for a send."""
+    mine, finished = _Step(), anyio.Event()
+    answers: list[T] = []
 
     def run() -> T:
         _STEP.set(mine)
         return step()
 
-    async def watch() -> None:
-        while (left := mine.left(seconds)) > 0:
-            await anyio.sleep(left)
-        mine.end()
-
-    await anyio.lowlevel.checkpoint_if_cancelled()
     try:
-        with anyio.CancelScope(shield=True):
-            async with anyio.create_task_group() as group:
-                group.start_soon(watch)
-                try:
-                    return await anyio.to_thread.run_sync(run)
-                finally:
-                    group.cancel_scope.cancel()
+        async with anyio.create_task_group() as group:
+            group.start_soon(_watch, mine, finished, seconds, grace)
+            try:
+                # Waits for the thread, cancelled or not.
+                answers.append(await anyio.to_thread.run_sync(run))
+            finally:
+                finished.set()
     except ExceptionGroup as raised:
         # The group wraps what the step raised, and nothing else raises.
         [failure] = raised.exceptions
-    if mine.over and not isinstance(failure, OutcomeUnknownError | AccountChangedError):
-        raise ProviderUnavailableError(TOO_SLOW)
-    raise failure
+        if mine.over and not isinstance(
+            failure, OutcomeUnknownError | AccountChangedError
+        ):
+            raise ProviderUnavailableError(TOO_SLOW) from None
+        raise failure from None
+    except anyio.get_cancelled_exc_class():
+        if not answers:
+            raise
+        # The step is done, and what it did is told. The cancel reaches the
+        # caller at its next await.
+    return answers[0]

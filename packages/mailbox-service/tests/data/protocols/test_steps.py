@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import suppress
 from typing import Any
 
 import anyio
@@ -158,13 +159,43 @@ async def test_what_a_step_answers_or_raises_comes_back() -> None:
         assert caught.value is exc
 
 
-async def test_a_cancel_waits_for_the_step_and_no_longer(peer: Peer) -> None:
-    """A stop of the service: the step ends at its bound, not with the
-    server."""
+async def _cancelled(step: Callable[[], Any], grace: float | None) -> float:
+    """How long a step under a bound of a second goes on once its task was
+    cancelled."""
     began = time.monotonic()
-    with anyio.move_on_after(0.05), pytest.raises(ProviderUnavailableError):
-        await bounded(STEPS["imap"]("starttls"), BOUND)
-    assert BOUND * 0.8 < time.monotonic() - began < BOUND + MARGIN
+    with anyio.move_on_after(0.05) as scope:
+        with suppress(ProviderUnavailableError):
+            await bounded(step, 1.0, grace=grace)
+        await anyio.sleep(0)
+    assert scope.cancelled_caught
+    return time.monotonic() - began
+
+
+async def test_a_cancel_ends_a_step_after_its_grace(peer: Peer) -> None:
+    """A stop of the service waits for no server that drips."""
+    assert await _cancelled(STEPS["imap"]("starttls"), 0.1) < 0.8
+
+
+async def test_a_cancel_lets_a_send_go_on_to_its_bound(peer: Peer) -> None:
+    """One that comes to its end is better than one nobody knows of."""
+    assert 0.9 < await _cancelled(STEPS["smtp"]("starttls"), None) < 1.0 + MARGIN
+
+
+async def test_what_a_step_did_is_told_after_a_cancel() -> None:
+    """The server answers, as it does nearly always: the step is done, and
+    its caller learns what came of it."""
+    done = []
+    with anyio.move_on_after(0.05) as scope:
+        done.append(await bounded(lambda: time.sleep(0.2) or 7, MARGIN))
+        await anyio.sleep(1)
+    assert done == [7] and scope.cancelled_caught
+
+    def fails() -> None:
+        time.sleep(0.2)
+        raise OutcomeUnknownError("lost")
+
+    with anyio.move_on_after(0.05), pytest.raises(OutcomeUnknownError):
+        await bounded(fails, MARGIN)
 
 
 async def test_a_probe_and_an_account_end_with_their_steps(

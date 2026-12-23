@@ -154,7 +154,9 @@ class MailServerAdapter:
                 "the account has no SMTP server: its settings name no smtp_host"
             )
         smtp = self._smtp
-        return await bounded(lambda: smtp.send(raw, sender, recipients), WHOLE_SEND)
+        return await bounded(
+            lambda: smtp.send(raw, sender, recipients), WHOLE_SEND, grace=None
+        )
 
     async def _in_thread(self, step: Callable[[], T]) -> T:
         """``step`` in a worker thread, one of the account at a time."""
