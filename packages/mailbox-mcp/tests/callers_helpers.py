@@ -100,12 +100,19 @@ def app_of(
     way: Way | None = None,
     protected: Protected | None = None,
     fetching: httpx.AsyncBaseTransport | None = None,
+    as_file_bytes: int | None = None,
 ) -> Any:
     """The app of a server whose callers bring their own token, in
     pass-through, or in the program oauth with ``way`` and ``protected``. A
-    file to attach is fetched through ``fetching``."""
+    file to attach is fetched through ``fetching``, and ``as_file_bytes``
+    is the largest file handed over."""
     built = server.build_passthrough(
-        service.connect, every, way=way, clock=clock, fetching=fetching
+        service.connect,
+        every,
+        way=way,
+        clock=clock,
+        fetching=fetching,
+        as_file_bytes=as_file_bytes,
     )
     return http_serving.http_app(
         built,

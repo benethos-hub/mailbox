@@ -4,7 +4,8 @@
 It knows the service through the REST API alone: it neither depends on
 nor imports the service or the MCP server. Each module imports only the
 lines below its own, a package counting as one, and httpx is imported
-where a request is made or read or an address is checked, nowhere else:
+where a request is made or read, an address is checked or the TLS
+context is made, nowhere else:
 the endpoints, the records and the errors know no HTTP library.
 """
 
@@ -41,6 +42,20 @@ HTTPX_HOMES = {
 # Every library the package imports beside the standard library, each with
 # its homes above.
 LIBRARIES = {"httpx"}
+
+
+def test_the_document_draws_the_lines_the_code_keeps() -> None:
+    """The block of docs/mailbox-client/ARCHITECTURE.md 3.2 names the
+    modules of LINES, line for line."""
+    document = PROJECT.parents[1] / "docs/mailbox-client/ARCHITECTURE.md"
+    text = document.read_text(encoding="utf-8")
+    block = text.split("each importing only lines below:", 1)[1].split("```", 2)[1]
+    drawn = tuple(
+        {name.strip() for name in row.split("·")}
+        for row in block.splitlines()
+        if row.strip()
+    )
+    assert drawn == LINES
 
 
 def _modules() -> list[tuple[str, str, ast.Module]]:

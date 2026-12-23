@@ -6,5 +6,5 @@ MIB = 1024 * 1024
 
 
 def megabytes(size: int) -> str:
-    """``size`` bytes in whole megabytes, for a message: ``25 MB``."""
-    return f"{size // MIB} MB"
+    """``size`` bytes in whole MiB, for a message: ``25 MiB``."""
+    return f"{size // MIB} MiB"

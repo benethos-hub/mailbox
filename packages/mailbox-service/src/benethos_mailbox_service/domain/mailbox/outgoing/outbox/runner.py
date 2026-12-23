@@ -16,9 +16,9 @@ from datetime import datetime, timedelta
 
 import anyio
 
-from ....common.clock import utc_now
-from ....data.models import OutboxJob, OutboxState, SendOutcome
-from ....errors import (
+from .....common.clock import utc_now
+from .....data.models import OutboxJob, OutboxState, SendOutcome
+from .....errors import (
     MailboxServiceError,
     NotFoundError,
     NotSupportedError,
@@ -28,14 +28,14 @@ from ....errors import (
     SendLimitError,
     StorageError,
 )
-from ...activity import OUTBOX, ActivityLog, system
-from ...activity import mailbox as said
-from ...rights import Access
-from ...rounds import rounds
+from ....activity import OUTBOX, ActivityLog, system
+from ....activity import mailbox as said
+from ....rights import Access
+from ....rounds import rounds
+from ..sending import INTERRUPTED, SendControl
 from .jobs import CANCELLED
-from .outbox import UNCLEAR, Outbox
 from .queued import DraftChangedError, Prepared, QueuedSend
-from .sending import INTERRUPTED, SendControl
+from .queueing import UNCLEAR, Outbox
 
 # Seconds between two rounds.
 POLL = 5.0
@@ -133,14 +133,27 @@ class OutboxRunner:
     async def _due(self, job: OutboxJob, now: datetime) -> None:
         if job.state == "copying":
             await self._copy(job, now)
-        elif job.state == "queued" and now > job.expires_at:
-            # The service was away past the job's time: not sent late.
-            if job.unclear_since is None:
-                self._end(job, "failed", EXPIRED, note=True)
-            else:
-                await self._last_look(job, now)
-        elif job.state == "queued":
+            return
+        hold = self._queued.hold(job)
+        if hold.locked():
+            # A direct send has the draft now, and ends or marks its job, or
+            # a caller changes it: the next round looks again.
+            return
+        async with hold:
+            await self._taken_up(self._jobs.get(job.id), now)
+
+    async def _taken_up(self, job: OutboxJob, now: datetime) -> None:
+        """A job as it stands once its draft is held: a direct send may
+        have ended it, or put its time off, since the round read it."""
+        if job.state != "queued" or job.due_at > now:
+            return
+        if now <= job.expires_at:
             await self._attempt(job, now)
+        elif job.unclear_since is None:
+            # The service was away past the job's time: not sent late.
+            self._end(job, "failed", EXPIRED, note=True)
+        else:
+            await self._last_look(job, now)
 
     async def _attempt(self, job: OutboxJob, now: datetime) -> None:
         access = self._access_for(job)
@@ -162,10 +175,8 @@ class OutboxRunner:
             # Not in the sent folder, and it may still have gone out.
             self._end(taken, "unknown", "forbidden", note=True)
             return
-        async with self._queued.hold(taken):
-            prepared = await self._prepared(taken, now)
-            if prepared is None:
-                return
+        prepared = await self._prepared(taken, now)
+        if prepared is not None:
             await self._deliver(access, taken, prepared, now)
 
     async def _deliver(

@@ -64,7 +64,11 @@ names.
    exception or response.
 4. **Two exceptions:** pydantic, which is how this project writes its
    types, and anyio, which is how it writes concurrency. No `asyncio`
-   beside it, and a thread only where a blocking library is wrapped.
+   beside it, and a thread only where a blocking library is wrapped. The
+   one hand-off on asyncio is `mail.beside` of the common package, which
+   reads a long mail in a worker thread: that package stands on the
+   standard library alone. So the service, the MCP server and the agents
+   run on asyncio.
 5. **The standard library is a library too.** `sqlite3`, `smtplib`,
    `poplib`, `imaplib`, `ssl` and `email` have homes as httpx does.
 

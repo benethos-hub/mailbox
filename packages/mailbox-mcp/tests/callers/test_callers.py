@@ -303,6 +303,26 @@ async def test_a_caller_at_work_is_not_idle_however_long_its_rights_hold(
     assert store.known(ALICE) is alice and alice.client is not None
 
 
+async def test_a_caller_with_an_open_request_is_not_idle(
+    store: Callers, service: Service, clock: Seconds
+) -> None:
+    """Such as the stream of its session, which runs no request of the
+    protocol. From its end it is idle."""
+    alice = await store.ask(ALICE)
+    with store.holding(alice):
+        clock.now += store_module.IDLE + 1
+        await store.ask(BOB)
+        assert (len(store), service.closed) == (2, 0)
+        clock.now += store_module.IDLE + 1
+    for name in ("carol", "dave"):
+        service.answers[f"token-of-{name}"] = service.answers[ALICE]
+    await store.ask("token-of-carol")
+    assert (len(store), service.closed) == (2, 1)
+    clock.now += store_module.IDLE
+    await store.ask("token-of-dave")
+    assert (len(store), service.closed) == (1, 3)
+
+
 async def test_a_caller_asked_for_now_is_not_forgotten(
     store: Callers,
     service: Service,

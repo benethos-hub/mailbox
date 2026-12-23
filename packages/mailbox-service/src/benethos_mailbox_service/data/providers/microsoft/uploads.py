@@ -13,7 +13,7 @@ from typing import Any
 from benethos_mailbox_common.values import sizes
 
 from ....errors import MailboxServiceError
-from ...mail import compose
+from ...mail import outbound
 from ...protocols import path_part
 from . import mappers
 from .api import Graph
@@ -36,7 +36,7 @@ async def create_draft(
     draft back."""
     if len(raw) <= ONE_REQUEST:
         return await _from_mime(graph, raw)
-    detached = compose.without_attachments(raw)
+    detached = outbound.without_attachments(raw)
     draft = await _from_mime(graph, detached.message)
     if not detached.attachments:
         return draft
@@ -70,7 +70,7 @@ async def _from_mime(graph: Graph, raw: bytes) -> GraphMessage:
     )
 
 
-async def _attach(graph: Graph, draft_id: str, file: compose.Attached) -> None:
+async def _attach(graph: Graph, draft_id: str, file: outbound.Attached) -> None:
     path = f"/me/messages/{path_part(draft_id)}/attachments"
     item: dict[str, Any] = {
         "name": file.filename or "attachment",

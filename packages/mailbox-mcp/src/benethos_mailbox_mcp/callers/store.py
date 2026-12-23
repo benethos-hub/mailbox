@@ -17,7 +17,8 @@ import logging
 import re
 import time
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 
 import anyio
 
@@ -42,8 +43,10 @@ MOST_CALLERS = 1_000
 MOST_REFUSED = 10_000
 AT_ONCE = 8
 # A caller without a request this long is forgotten when the next one comes:
-# longer than the 30 minutes an idle MCP session is kept. An app's token
-# renewed every hour is a new caller, and the old one would stay.
+# longer than the 30 minutes an idle MCP session is kept. A session whose
+# stream is open never ends for being idle, and that stream is a request
+# of its caller (``holding``). An app's token renewed every hour is a new
+# caller, and the old one would stay.
 IDLE = 3600.0
 # The first service that knows connected apps, by the start of its
 # version.
@@ -321,8 +324,20 @@ class Callers:
         self._keys[caller.id] = key
         return caller
 
+    @contextmanager
+    def holding(self, caller: Caller) -> Iterator[None]:
+        """``caller`` with an HTTP request open inside. It is idle from the
+        end of the last one."""
+        caller.open += 1
+        try:
+            yield
+        finally:
+            caller.open -= 1
+            caller.used_at = self._clock()
+
     def _idle(self, key: str) -> bool:
-        return key not in self._asking and not self._known[key].busy
+        caller = self._known[key]
+        return key not in self._asking and not caller.busy and not caller.open
 
     async def _forget(self, key: str) -> None:
         caller = self._known.pop(key, None)

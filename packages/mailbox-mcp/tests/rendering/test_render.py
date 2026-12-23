@@ -111,7 +111,7 @@ def test_a_text_body_of_white_space_shows_the_html() -> None:
 
 def test_a_long_body_is_cut() -> None:
     text = render.message("acc_1", mail(text_body="x" * 5000), 1000)
-    assert "note: body cut to 1000 characters" in text
+    assert "note: body cut to 1000 of 5000 characters\n" in text
     assert "x" * 1000 in text and "x" * 1001 not in text
 
 
@@ -139,6 +139,29 @@ def test_a_header_of_the_sender_is_cut() -> None:
     assert render.message("acc_1", found, 10).count(cut) == 4
     draft = render.draft(found)
     assert draft["subject"] == cut and cut in draft["to"]
+
+
+def test_the_sender_does_not_decide_the_size_of_an_answer() -> None:
+    """However many addresses and attachments a mail names, a fixed
+    number is shown, and the notes of ours count the rest."""
+    many = [Address(f"a{n}@example.com", "Someone") for n in range(5000)]
+    files = [AttachedFile(f"att_{n}", f"{n}.pdf", "x/y", 1) for n in range(500)]
+    given = {"cc": many, "bcc": many[:51], "reply_to": many[:50]}
+    text = render.message(
+        "acc_1", mail(to=many, **given, attachments=files, text_body="body"), 200
+    )
+    assert len(text) < 20_000
+    ours, _, theirs = text.partition("<mail-content")
+    notes = [line for line in ours.splitlines() if line.startswith("note:")]
+    assert notes == [
+        "note: 4950 of the 5000 addresses in to left out",
+        "note: 4950 of the 5000 addresses in cc left out",
+        "note: 1 of the 51 addresses in bcc left out",
+        "note: 450 of the 500 attachments left out, att_50 the first of them",
+    ]
+    assert theirs.count("Someone") == 4 * render.MOST_LISTED
+    assert "a49@example.com" in theirs and "a50@example.com" not in theirs
+    assert "att_49 " in theirs and "att_50 " not in theirs
 
 
 def test_addresses() -> None:

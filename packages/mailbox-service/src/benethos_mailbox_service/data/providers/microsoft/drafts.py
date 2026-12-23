@@ -14,7 +14,7 @@ from ....errors import (
     OutcomeUnknownError,
     missing,
 )
-from ...mail import compose
+from ...mail import outbound
 from ...models import FolderRole, MessageSummary, Page, SentMessage
 from ...protocols import path_part
 from .. import rules
@@ -36,7 +36,7 @@ async def send(graph: Graph, raw: bytes, recipients: list[str]) -> SentMessage:
     for_good = partial(messages.delete_for_good, graph)
     with rules.before_the_send():
         draft = await uploads.create_draft(
-            graph, compose.with_bcc(raw, recipients), for_good
+            graph, outbound.with_bcc(raw, recipients), for_good
         )
     try:
         await graph.call("POST", f"/me/messages/{path_part(draft.id)}/send", sends=True)

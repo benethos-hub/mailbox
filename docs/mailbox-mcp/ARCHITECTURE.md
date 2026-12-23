@@ -76,8 +76,9 @@ packages/mailbox-mcp/
                         #   server hands over where that is set
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
-                        #   where files are attached from, the caller of
-                        #   the request (caller())
+                        #   where files are attached from, the largest
+                        #   file it hands over, the caller of the
+                        #   request (caller())
       rights.py         # Rights: the token's rights asked again while
                         #   it runs in the token program, the tools
                         #   offered changed to match
@@ -92,6 +93,9 @@ packages/mailbox-mcp/
                         #   a program may serve on, the
                         #   Host and Origin checks, the bearer guard of
                         #   the token program
+      writing.py        # in_pieces: an answer written piece by piece,
+                        #   as fast as its client takes it and only for
+                        #   so long. answered: the tools told of its end
       door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
       sessions.py       # how many MCP sessions a user keeps open there,
@@ -111,13 +115,18 @@ packages/mailbox-mcp/
                         #   document of the protected resource
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
-      base.py           # Tool, reads()/changes(), result(): text and
-                        #   images, client(): the one the server set
+      base.py           # Tool, reads()/changes(), result(): text,
+                        #   images and a file (File),
+                        #   client(): the one the server set
                         #   around the call, its own in token, the
                         #   caller's in passthrough and oauth, the
                         #   arguments the kinds share (AccountId,
                         #   MessageId, AttachmentId, DraftId, FolderId,
                         #   Limit, Cursor)
+      answered.py       # the end of the answer a call is part of
+                        #   (Answer), for what is held until then
+      turns.py          # one turn at a time, shared out by caller
+                        #   (Turns), as handover gives them out
       compose.py        # what drafts and sending share: addresses, the
                         #   message a tool's arguments describe, and
                         #   those arguments (Addresses ... AttachFrom)
@@ -128,8 +137,9 @@ packages/mailbox-mcp/
                         #   service
       handover.py       # how an attachment leaves beyond its text: the
                         #   pages of a PDF within their time, the file
-                        #   itself one at a time, under a name and a
-                        #   type of the server's. No tool of its own
+                        #   itself one at a time until its client took
+                        #   it, under a name and a type of the
+                        #   server's. No tool of its own
       writing.py        # change messages, create, rename or move a
                         #   folder
       drafts.py         # list, write, replace, delete drafts
@@ -177,7 +187,9 @@ packages/mailbox-mcp/
       base.py           # Base: the settings every program shares, the
                         #   address and port, the log, the rights'
                         #   interval, the service, the catalogue, how
-                        #   many files it fetches at once
+                        #   many files it fetches at once, the largest
+                        #   attachment handed over as a file (FILE_BYTES,
+                        #   MAX_FILE_BYTES)
       fields.py         # the kinds of value and their rules: folders
                         #   to attach from, addresses, a token's file
       seen.py           # which settings are set at all, by name, for a

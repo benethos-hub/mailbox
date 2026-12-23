@@ -30,7 +30,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   resource, up to 20 MiB, for a model whose client can open files.
   Without it the tool answers as before. The name and the type of the
   file are the server's, the sender's stay inside the marker for
-  foreign content. One file is handed over at a time.
+  foreign content. One file is handed over at a time, the next once the
+  client took it. In `passthrough` and `oauth` the turns go round by
+  user.
   `MAILBOX_MCP_AS_FILE_BYTES` names another bound, 50 MiB at most, for
   a client that takes less in one result or more, and the description
   of the tool names the bound in force. The Claude Desktop extension
@@ -263,6 +265,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
+  answers `400`, as every other list does. It answered the first page
+  again.
+- `benethos-mailbox-service`: a forward passes on no more than the
+  caller may read. It needs `get_attachment` where the original has
+  attachments, and `get_message_raw` with `forward_as: attachment`, each
+  in a folder the grants reach. Without the right it answers `403`. A
+  caller with all of `mail.read` notices nothing, nor does a forward of a
+  mail without attachments, or a reply.
 - `benethos-mailbox-service` and `benethos-mailbox-client`: every HTTP
   client of a process shares one TLS context, where each made its own of
   some hundred KiB. The service needs less memory per Gmail, Microsoft
@@ -873,6 +884,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service and of the agents install fastapi 0.168.4 from
   the lockfile, the image of the service publicsuffixlist
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
+- `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
+  answer. Then the connection is closed. A stream that stays open is held
+  to it for each message, not for the time between two.
+- `benethos-mailbox-mcp`: the note on a cut body or text says how long
+  the whole is, such as "body cut to 4000 of 81234 characters", and at
+  the top value of `max_chars` that the rest is not read by this tool.
+  The description of `get_message` names that value, 50000.
+- `benethos-mailbox-service`: a request and attachments that are too
+  large are refused in MiB, the unit the limit is counted in, such as
+  "25 MiB". The text said MB. The status and the code stay.
 
 ### Fixed
 - UI: a form without a known session may hold 64 KiB, as one of a sign-in.
@@ -967,6 +988,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- The configuration UI: a time of Send later that is refused is named in
+  the words of the form, and the field is marked.
+- `benethos-mailbox-service`: the file name of an attachment is one line.
+  An encoded name could hold line breaks, which the API handed on.
+- `benethos-mailbox-service`: a draft replaced by one without `text` and
+  `html` loses its text, as `PUT` replaces the whole draft. It kept the
+  old text and was answered as replaced.
+- `benethos-mailbox-service`: a draft or a send of the outbox to an
+  address with a local part beyond ASCII goes out with the subject and
+  the names it was written with. They went out in encoded words of an
+  unknown charset, to every recipient. A direct send was right.
+- `benethos-mailbox-service`: an attachment without a file name is listed
+  when the sender marked it as an attachment, with `filename` null, and
+  counts for `has_attachments`. It was in no list and had no id. A text
+  marked so is an attachment and no longer joined to the body.
+- `benethos-mailbox-service`: the attachments a draft keeps count toward
+  its 25 MiB, so a draft no longer grows beyond them over several saves.
+  A send or a draft that is larger than 40 MiB as a whole answers `400`:
+  such a draft was stored and could then be neither opened nor sent. The
+  attachments of an original that is forwarded come on top of the 25 MiB
+  and count toward the 40.
+- `benethos-mailbox-service`: a draft replaced or deleted while it is
+  being sent answers `409`. On IMAP the new version was stored, answered
+  as saved and then deleted by the send.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It
@@ -1511,7 +1556,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `message.updated` alone, so a webhook or an agent never heard of it.
 - `benethos-mailbox-service`: a draft that waits in the outbox and is sent
   by hand is not sent a second time when the answer of the server was
-  lost: its job looks into the sent folder first.
+  lost: its job looks into the sent folder first. The same holds when
+  the send is cut off, or the job comes due meanwhile. Once the mail
+  went out, the job ends as `cancelled` with the code `sent_directly`,
+  also when the draft stays, as on a mail server without UIDPLUS.
 - `benethos-mailbox-service`: a draft with an empty `Message-ID` of
   another mail client is sent. One that cannot be written anew answers
   `400`, and a queued one changed into such a draft is cancelled. On
@@ -1531,6 +1579,60 @@ adheres to [Semantic Versioning](https://semver.org/).
   passkey takes the question back, and works when it is opened again.
 - `benethos-mailbox-service`: a grant added in the editor reads an account
   whose address holds `__i__` as it is called.
+- `benethos-mailbox-mcp`: a mail no text can be made of no longer fails
+  `get_message` and the whole conversation in `get_thread`. Its headers
+  are shown, a note says that the body is left out, and the other mails
+  of the thread read as before. `get_attachment` answers the name of
+  such an HTML file and points to `as_file`. The log has a warning with
+  the ids and the kind of the failure, and no word of the mail.
+- `benethos-mailbox-common`: `plaintext.from_html` and
+  `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
+  for whatever goes wrong while they read a body.
+- Logs and error texts: a secret is masked too where a writer encodes
+  characters a URL needs not encode, such as `~` as `%7E`, and in JSON
+  that escapes the slash. A provider that repeats a request in its
+  error may write it so.
+- `benethos-mailbox-service`: a log line in JSON writes control
+  characters, line breaks beyond ASCII and the marks that turn a text
+  around as JSON escapes, as the other lines write them as escapes. A
+  text of a stranger no longer looks like two lines to a collector.
+- The text of an HTML mail: a style is read in ASCII alone, as a
+  browser reads it. `font-size` with digits of another script hid a text
+  a person sees, or showed one a person does not see.
+- `MAILBOX_SERVICE_DATABASE_URL` takes a server by its IPv6 address
+  without a port, such as `postgresql://mailbox@[::1]/mailbox`. Port 0
+  is refused. It was taken as 5432 without a word.
+- A migration of the database that fails says so: from which schema to
+  which it went, at which one the database is now, and what stopped it.
+  It named the cause alone.
+- `benethos-mailbox-client`: `send_message` refuses a message with
+  `outbox` or `send_at` with a `ValueError` that names `queue_message`.
+  It answered `Sent` for a mail that waits in the outbox.
+- `benethos-mailbox-client`: a call that reads and whose connection
+  broke says that the service ended it, and one that got no connection
+  of the client says that all are in use. The first said to start a
+  service that runs, the second to narrow the request.
+- `benethos-mailbox-client`: a request too long for a URL and an
+  idempotency key no header can carry are a `ValueError` before
+  anything is sent, as every wrong argument is. The first was an error
+  of the HTTP library, the second said that the service is not
+  reachable.
+- `benethos-mailbox-mcp`, program `passthrough`: a client that kept only the stream
+  of its session open for an hour got `404` for its next call once
+  another caller had come in. Its session goes on now.
+- `benethos-mailbox-mcp`: `server_status` reads `available: no` while the
+  authorization server of connected apps fails (`502 connect_error`),
+  and leaves `token_valid` as it was. It said the service took the token
+  and could work. Its description names the authorization server beside
+  the database.
+- `benethos-mailbox-mcp`: `get_message` and `get_thread` show at most 50 addresses of
+  a header and 50 attachments of a mail, and a note counts the rest. A
+  mail with thousands of recipients made an answer of any size, whatever
+  `max_chars` said.
+- `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
+  read, for an image over 5 MiB and for a file over 10 MiB name the way
+  on: `as_file` where the server hands over a file so large, else
+  `share_attachment`.
 
 ## [0.19.0] - 2026-12-20
 

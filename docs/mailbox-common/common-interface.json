@@ -206,6 +206,11 @@
     }
   },
   "benethos_mailbox_common.mail.plaintext": {
+    "UnreadableError": {
+      "bases": [
+        "builtins.Exception"
+      ]
+    },
     "from_html": {
       "signature": "(html: 'str') -> 'str'"
     },
@@ -303,7 +308,7 @@
       "signature": "(settings: 'type[S]', env_file: 'Path | None', **given: 'Any') -> 'S'"
     },
     "problems": {
-      "signature": "(settings: 'type[FileSettings]', exc: 'Exception') -> 'list[str]'"
+      "signature": "(settings: 'type[FileSettings]', exc: 'ValidationError') -> 'list[str]'"
     },
     "secret_file": {
       "signature": "(path: 'Path') -> 'str'"
@@ -454,6 +459,9 @@
     },
     "reading_fixed": {
       "signature": "(connection: 'sa.Connection') -> 'sa.Connection'"
+    },
+    "storable": {
+      "signature": "(value: 'str') -> 'bool'"
     }
   },
   "benethos_mailbox_common.storage.errors": {

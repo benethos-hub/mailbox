@@ -37,8 +37,10 @@ class Caller:
     attach from for it, as ``/v1/me`` named them in pass-through and the
     program oauth, taken apart, and ``left_out`` how many of those named this
     server does not take. ``asked_at`` is when it was last asked what the
-    token may do, ``used_at`` when it last came with a request, and
-    ``busy`` the requests it is served now."""
+    token may do, ``used_at`` when it last came with a request, ``busy``
+    the requests it is served now, and ``open`` its HTTP requests the
+    door holds, the stream of a session among them, which runs no
+    request of the protocol."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     client: MailboxClient | None = None
@@ -51,6 +53,7 @@ class Caller:
     asked_at: float | None = None
     used_at: float | None = None
     busy: int = 0
+    open: int = 0
 
     @property
     def subject(self) -> str:

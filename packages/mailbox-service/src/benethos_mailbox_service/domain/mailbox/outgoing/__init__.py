@@ -9,9 +9,8 @@ It reads the provider through ``..calls`` and the grants through
 from __future__ import annotations
 
 from .idempotency import Idempotency
-from .outbox import RETRY_HOURS
+from .outbox import RETRY_HOURS, OutboxRunner
 from .replies import Answer, answer_of
-from .runner import OutboxRunner
 from .sending import SendControl
 from .service import Outgoing
 

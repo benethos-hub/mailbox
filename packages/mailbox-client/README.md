@@ -191,15 +191,15 @@ client = MailboxClient(found.url, found.token, allow_http=found.allow_http)
 ## Errors
 
 Everything the client raises is a `MailboxError`, but for a wrong
-argument, such as an empty id or a limit below 0, which is a
+argument, such as an empty id or a `max_bytes` below 0, which is a
 `ValueError` before anything is sent:
 
 | Error | When |
 |---|---|
 | `ConfigurationError` | no token or one with a character no token has, an address it refuses, or a path for `request` that does not start with one `/` or holds a control character |
 | `ServiceUnavailableError` | the service cannot be reached, or the connection ended before it answered |
-| `ServiceTimeoutError` | the service took the request but did not answer in time: 30 seconds for a call that reads, 120 for one that writes and for an attachment |
-| `ApiError` | the API answered with an error: `status`, `code`, `message`, and `retry_after`, the seconds a limit asks to wait, or the service while it is not available for now (`503`, `service_unavailable`), or a gateway in front of it, else `None`. A request the API cannot validate (`422`) has the code `validation_error`, and its message names each field and what is wrong with it. Any other answer of another shape has the code `unexpected_response`, a redirect among them, which the client never follows. So has one that cannot be read, with the status `502` |
+| `ServiceTimeoutError` | the service took the request but did not answer in time: 30 seconds for a call that reads, 120 for one that writes and for an attachment. Or every connection of the client was in use for as long |
+| `ApiError` | the API answered with an error: `status`, `code`, `message`, and `retry_after`, the seconds a limit asks to wait, or the service while it cannot reach its database or its authorization server (`503`, `service_unavailable`), or a gateway in front of it, else `None`. A request the API cannot validate (`422`) has the code `validation_error`, and its message names each field and what is wrong with it. Any other answer of another shape has the code `unexpected_response`, a redirect among them, which the client never follows. So has one that cannot be read, with the status `502` |
 
 Each of them has `may_be_done`. It is true where the request changes
 something and may have, though no answer of the service says so: the time

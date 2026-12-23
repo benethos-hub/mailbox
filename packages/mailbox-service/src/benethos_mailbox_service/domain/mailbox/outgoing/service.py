@@ -9,14 +9,15 @@ it.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 
+import anyio
 from pydantic import BaseModel
 
 from ....common.clock import utc_now
 from ....common.settable import Settable
-from ....data.mail import compose, convert
+from ....data.mail import compose, convert, outbound
 from ....data.models import (
     DraftMessage,
     MessageSummary,
@@ -28,7 +29,7 @@ from ....data.models import (
     SendResult,
 )
 from ....data.storage import OutboxRepository
-from ....errors import ConflictError, NotFoundError, OutcomeUnknownError
+from ....errors import ConflictError, NotFoundError
 from ...accounts import NEEDS, drafts
 from ...activity import ActivityLog
 from ...rights import Access
@@ -40,9 +41,7 @@ from . import checks
 from .composing import Composer
 from .delivering import Delivery
 from .idempotency import Idempotency
-from .jobs import OutboxJobs
-from .outbox import RETRY_HOURS, DraftsInHand, Outbox
-from .queued import QueuedSend
+from .outbox import RETRY_HOURS, DraftsInHand, Outbox, OutboxJobs, QueuedSend
 from .sending import Keep, SendControl
 
 
@@ -258,20 +257,39 @@ class Outgoing:
         the same where the domain maps ids (IMAP), else the provider's new
         one (Microsoft, JMAP). ``keep_attachments``: ids of attachments of
         the stored draft that go into the new one, before those the draft
-        brings."""
+        brings. Refused while a send has the draft: it would delete the new
+        version as the one it sent."""
         checks.require(access, "update_draft", account_id, draft)
         await self._calls.require(account_id, NEEDS["update_draft"])
+        async with self._held(account_id, draft_id):
+            return await self._replaced(
+                access, account_id, draft_id, draft, keep_attachments
+            )
+
+    async def _replaced(
+        self,
+        access: Access,
+        account_id: str,
+        draft_id: str,
+        draft: DraftMessage,
+        keep_attachments: list[str] | None,
+    ) -> MessageSummary:
         # The draft, before anything of it is read: whoever may write
         # drafts may not read other mail this way.
         raw = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
-        if checks.unchanged(convert.stored_draft(raw), draft, keep_attachments):
+        before = convert.stored_draft(raw)
+        if checks.unchanged(before, draft, keep_attachments):
             # Stored as it is: the provider is left alone.
             stored = await self._reading.message(account_id, draft_id)
             return await self._calls.published_one(account_id, stored)
         draft = await self._composer.with_sources(access, account_id, draft)
         if keep_attachments:
+            sizes = before.attachment_sizes
+            checks.sized(
+                draft.attachments, sum(sizes.get(each, 0) for each in keep_attachments)
+            )
             kept = [
                 await self._composer.attachment(account_id, draft_id, attachment_id)
                 for attachment_id in keep_attachments
@@ -306,19 +324,18 @@ class Outgoing:
     async def _send_draft_once(
         self, access: Access, account_id: str, draft_id: str, keep: Keep | None
     ) -> SendResult:
-        """A draft another send holds now is refused, not waited for: when
-        that one's outcome is not known, it must not go out again."""
+        async with self._held(account_id, draft_id):
+            job = self.outbox.waiting(account_id, draft_id)
+            return await self._send_draft(access, account_id, draft_id, keep, job)
+
+    def _held(self, account_id: str, draft_id: str) -> anyio.Lock:
+        """The draft for one request alone. One that has it now is not
+        waited for: a send whose outcome is not known must not be followed
+        by another."""
         hold = self._in_hand.get((account_id, draft_id))
         if hold.locked():
-            raise ConflictError("this draft is being sent already")
-        async with hold:
-            job = self.outbox.waiting(account_id, draft_id)
-            try:
-                return await self._send_draft(access, account_id, draft_id, keep, job)
-            except OutcomeUnknownError as exc:
-                if job is not None:
-                    self.outbox.may_be_out(job, exc.code)
-                raise
+            raise ConflictError("this draft is being sent or changed now")
+        return hold
 
     async def _send_draft(
         self,
@@ -328,22 +345,34 @@ class Outgoing:
         keep: Keep | None,
         job: OutboxJob | None,
     ) -> SendResult:
-        """``job``: the one the draft waits with. The mail goes out under
-        its Message-ID, by which the job finds it."""
+        """``job``: the one the draft waits with, ended by this send. The
+        mail goes out under its Message-ID, by which the job finds it."""
         account = self._calls.record(account_id)
         stored = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
         message_id = job.message_id_header if job is not None else None
-        out = compose.outgoing(
+        out = outbound.outgoing(
             stored,
             self._composer.date(),
             message_id or compose.new_message_id(account.email),
         )
         recipients = checks.addressed(out.recipients)
-        result = await self._delivery.deliver(
-            access, "send_draft", account, out.raw, recipients, out.message_id, keep
-        )
+
+        def send() -> Awaitable[SendResult]:
+            return self._delivery.deliver(
+                access, "send_draft", account, out.raw, recipients, out.message_id, keep
+            )
+
+        if job is None:
+            result = await send()
+        else:
+            result = await self.outbox.send_directly(job, send)
+            # Before the draft goes: it may outlive the send.
+            with self._delivery.after_sending(
+                access, account, "its job in the outbox is not ended"
+            ):
+                self.outbox.sent_directly(job)
         # Sent: from here on nothing may fail, or a client would send again.
         with self._delivery.after_sending(access, account, "the draft is still there"):
             await self._calls.delete_draft(account_id, draft_id)
@@ -361,9 +390,11 @@ class Outgoing:
     async def delete_draft(
         self, access: Access, account_id: str, draft_id: str
     ) -> None:
-        """For good: a draft is not kept in the trash."""
+        """For good: a draft is not kept in the trash. Refused while a send
+        has the draft."""
         await permitted(self._calls, access, "delete_draft", account_id)
-        await self._calls.delete_draft(account_id, draft_id)
+        async with self._held(account_id, draft_id):
+            await self._calls.delete_draft(account_id, draft_id)
 
 
 class _DraftToSend(BaseModel):

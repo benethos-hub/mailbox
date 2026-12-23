@@ -41,11 +41,14 @@ highlighttext linktext visitedtext window windowtext
 """.split()
 )
 _HEX = re.compile(r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})")
+# In ASCII alone, as all below: a digit of another script is none to a
+# browser, which drops the colour.
 _COLOUR_CALL = re.compile(
-    r"(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\([^;]*\)"
+    r"(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)"
+    r"\([^;\x80-\U0010ffff]*\)"
 )
 _RGB = re.compile(
-    r"rgba?\((\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})(?:[ ,/]+([\d.]+%?))?\)"
+    r"rgba?\((\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})(?:[ ,/]+([\d.]+%?))?\)", re.ASCII
 )
 _NO_ALPHA = re.compile(r"[,/] ?(?:0+(?:\.0*)?|\.0+)%? ?\)$")
 # What a background may name beside a colour. Only that it can be read
@@ -54,7 +57,8 @@ _GROUND_WORD = re.compile(
     r"(?:url|(?:repeating-)?(?:linear|radial|conic)-gradient|image-set)\(.*"
     r"|none|(?:no-)?repeat(?:-[xy])?|space|round|top|left|right|bottom|center"
     r"|cover|contain|auto|scroll|fixed|local|(?:border|padding|content)-box|/"
-    r"|[+-]?[\d.]+(?:[a-z]+|%)?"
+    r"|[+-]?[\d.]+(?:[a-z]+|%)?",
+    re.ASCII,
 )
 
 

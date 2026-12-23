@@ -39,7 +39,10 @@ are, before the message's own, and need `get_attachment` in a folder the
 grants reach (decided 2026-10-12: by reference, so that a file does not
 pass through the model). A `reference` needs `get_message` besides `send_message`:
 a reply quotes the original and a forward passes it on, so a user who may
-only send cannot get at mail this way. When the flag on the original
+only send cannot get at mail this way. A forward that carries more than
+the text needs the right that reads it, in a folder the grants reach:
+`get_attachment` for the original's attachments, `get_message_raw` for
+the whole original with `forward_as: attachment` (2026-12-23). When the flag on the original
 cannot be set, the send still counts as done.
 
 Rules of the implementation for drafts (phase 2):
@@ -53,6 +56,9 @@ Rules of the implementation for drafts (phase 2):
 - `PUT` replaces the whole draft. IMAP cannot change a stored message, so
   the new one is appended and the old one deleted. The id follows through
   the id mapping (4.1).
+- A draft that a send has in hand is neither replaced nor deleted: `PUT`
+  and `DELETE` answer `409` until the send is over (2026-12-23). The send
+  deletes the draft it sent, and with it a version stored meanwhile.
 - A draft keeps its Bcc recipients, and its `reference` in the header
   `X-Mailbox-Service-Reference`, until it is sent. Both are removed before it
   goes out. The quote of a reply or forward is written when the draft is
@@ -132,7 +138,11 @@ the background. Without either, sending stays synchronous as above.
 - A draft goes out once: a second send of it while one is under way, or
   while its job may have handed it to the server, answers `409`. One
   that only waits may be sent at once, its job then ends cancelled
-  (2026-12-22). A draft that waits in the outbox answers `409` when it
+  (2026-12-22), with the code `sent_directly` and whatever becomes of
+  the draft: a mail server without UIDPLUS deletes none. A direct send
+  that is cut off or whose outcome cannot be told leaves its job
+  waiting, which looks into the sent folder before it sends
+  (2026-12-23). A draft that waits in the outbox answers `409` when it
   is put there again, and so does the cancelling of a send that is
   being sent or has ended.
 - The send goes with the rights of the user who queued it, read anew for

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 import sqlalchemy as sa
 
+from . import dialect
+
 if TYPE_CHECKING:
     from .database import Database
 
@@ -45,11 +47,8 @@ class SqlRows(Generic[T]):
 
     def row(self, row_id: str) -> sa.RowMapping:
         """The row itself, for a column the record does not carry. The
-        error of a missing record when it is not there, and for an id that
-        holds a NUL: no row has one, and PostgreSQL would refuse the
-        question, since it takes none in a text."""
-        if "\x00" in row_id:
-            raise self._db.errors.missing(self._what, row_id)
+        error of a missing record when it is not there."""
+        self._must_be_one(row_id)
         with self._db.connected() as conn:
             row = (
                 conn.execute(sa.select(self._table).where(self._id == row_id))
@@ -61,6 +60,8 @@ class SqlRows(Generic[T]):
         return row
 
     def exists(self, row_id: str) -> bool:
+        if not dialect.storable(row_id):
+            return False
         with self._db.connected() as conn:
             found = conn.execute(
                 sa.select(sa.literal(1)).where(self._id == row_id)
@@ -73,7 +74,14 @@ class SqlRows(Generic[T]):
     def must_change(self, statement: sa.Executable, row_id: str) -> None:
         """``statement`` about the row ``row_id``: the error of a missing
         record when it changed none."""
+        self._must_be_one(row_id)
         if not rows_changed(self._db, statement):
+            raise self._db.errors.missing(self._what, row_id)
+
+    def _must_be_one(self, row_id: str) -> None:
+        """An id no row may hold (``dialect.storable``) is one of a
+        missing record, and the database is not asked."""
+        if not dialect.storable(row_id):
             raise self._db.errors.missing(self._what, row_id)
 
     @property

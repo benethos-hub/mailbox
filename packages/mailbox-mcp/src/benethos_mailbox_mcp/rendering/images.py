@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import struct
 from dataclasses import dataclass
+from enum import Enum, auto
 
 from benethos_mailbox_common.values import sizes
 
@@ -13,8 +14,9 @@ __all__ = [
     "IMAGE_TYPES",
     "MAX_IMAGE_BYTES",
     "MAX_IMAGE_SIDE",
+    "Refusal",
     "dimensions",
-    "taken",
+    "refusal",
 ]
 
 # Image types Claude takes as images.
@@ -56,14 +58,26 @@ def dimensions(data: bytes, kind: str) -> Size | None:
     return Size(*found)
 
 
-def taken(data: bytes, kind: str) -> bool:
-    """Whether a model takes ``data`` as an image of media type ``kind``:
-    a type it knows, within the bytes and the side handed over, and a
-    header that reads as that type."""
-    if kind not in IMAGE_TYPES or len(data) > MAX_IMAGE_BYTES:
-        return False
-    seen = dimensions(data, kind)
-    return seen is not None and max(seen.width, seen.height) <= MAX_IMAGE_SIDE
+class Refusal(Enum):
+    """Why a model takes some bytes not as an image."""
+
+    # More bytes than are handed over.
+    BYTES = auto()
+    # A type it does not know, a header that does not read as that type,
+    # or a side too long.
+    PICTURE = auto()
+
+
+def refusal(data: bytes, kind: str) -> Refusal | None:
+    """Why a model does not take ``data`` as an image of media type
+    ``kind``, None where it does. The one rule for an image handed over
+    as one and for the type a file is stated with."""
+    if len(data) > MAX_IMAGE_BYTES:
+        return Refusal.BYTES
+    seen = dimensions(data, kind) if kind in IMAGE_TYPES else None
+    if seen is None or max(seen.width, seen.height) > MAX_IMAGE_SIDE:
+        return Refusal.PICTURE
+    return None
 
 
 def _png(data: bytes) -> tuple[int, int] | None:

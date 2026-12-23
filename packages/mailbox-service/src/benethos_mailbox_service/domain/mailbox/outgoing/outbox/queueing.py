@@ -8,22 +8,30 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from typing import TypeVar
 
 from benethos_mailbox_common.values import secret
 
-from ....common.clock import utc_now
-from ....common.locks import KeyedLocks
-from ....common.settable import Settable, value_now
-from ....data.mail import compose
-from ....data.models import OutboxJob, OutgoingMessage
-from ....data.storage import OutboxRepository
-from ....errors import BadRequestError, ConflictError, MailboxServiceError
-from ...accounts import NEEDS, drafts
-from ...rights import Access
-from ..calls import Calls
-from . import checks
-from .composing import Composer
-from .sending import Operation, SendControl
+from .....common.clock import utc_now
+from .....common.locks import KeyedLocks
+from .....common.settable import Settable, value_now
+from .....data.mail import compose, outbound
+from .....data.models import OutboxJob, OutgoingMessage
+from .....data.storage import OutboxRepository
+from .....errors import (
+    BadRequestError,
+    ConflictError,
+    MailboxServiceError,
+    OutcomeUnknownError,
+    StorageError,
+)
+from .... import changes
+from ....accounts import NEEDS, drafts
+from ....rights import Access
+from ...calls import Calls
+from .. import checks
+from ..composing import Composer
+from ..sending import Operation, SendControl
 
 # How far ahead a send may be asked for.
 FURTHEST = timedelta(days=30)
@@ -34,6 +42,10 @@ SLACK = timedelta(minutes=1)
 UNCLEAR = timedelta(minutes=15)
 # How long attempts go on, unless the settings say otherwise.
 RETRY_HOURS = 48
+# The code of a job whose draft a direct send took.
+SENT_DIRECTLY = "sent_directly"
+
+T = TypeVar("T")
 
 
 def draft_digest(raw: bytes) -> str:
@@ -41,8 +53,9 @@ def draft_digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-# The drafts a send works on now, by account and draft: one queued, one
-# sent at once, one of a job. Read, sent and deleted is one step.
+# The drafts worked on now, by account and draft: one queued, one sent at
+# once, one of a job, one replaced or deleted. Read, sent and deleted is
+# one step.
 DraftsInHand = KeyedLocks[tuple[str, str]]
 
 
@@ -135,7 +148,7 @@ class Outbox:
                 raise ConflictError("this draft waits in the outbox already")
             account = self._calls.record(account_id)
             stored = await self._stored(account_id, draft_id)
-            out = compose.outgoing(stored, now, compose.new_message_id(account.email))
+            out = outbound.outgoing(stored, now, compose.new_message_id(account.email))
             recipients = checks.addressed(out.recipients)
 
             async def place() -> tuple[str, bytes]:
@@ -153,8 +166,8 @@ class Outbox:
 
     def waiting(self, account_id: str, draft_id: str) -> OutboxJob | None:
         """The job a draft about to be sent at once only waits with, None
-        without one: it then finds no draft and ends. Refused for a draft
-        whose job handed it to the mail server already, or may have."""
+        without one. Refused for a draft whose job handed it to the mail
+        server already, or may have."""
         found = None
         for job in self._jobs.open():
             if (job.account_id, job.draft_id) != (account_id, draft_id):
@@ -164,22 +177,49 @@ class Outbox:
             found = job
         return found
 
-    def may_be_out(self, job: OutboxJob, code: str) -> None:
-        """The draft of a waiting job was sent at once, and whether it went
-        out is not known: the job looks into the sent folder before it
-        sends, as after an attempt of its own, so it does not go out
-        twice."""
+    async def send_directly(
+        self, job: OutboxJob, send: Callable[[], Awaitable[T]]
+    ) -> T:
+        """``send`` hands the draft of the waiting ``job`` to the provider.
+        The job counts as one that may have gone out before the provider is
+        called, so whatever ends the send early, the job looks into the
+        sent folder before it sends, and the mail does not go out twice. A
+        send that failed for certain leaves the job as it was. One that
+        went out is ended by ``sent_directly``."""
         now = self._clock()
-        self._jobs.update(
-            job.model_copy(
-                update={
-                    "unclear_since": now,
-                    "due_at": max(job.due_at, now + UNCLEAR),
-                    "last_error": code,
-                }
-            ),
-            was="queued",
+        marked = job.model_copy(
+            update={"unclear_since": now, "due_at": max(job.due_at, now + UNCLEAR)}
         )
+        if not self._jobs.update(marked, was="queued"):
+            # Refused when it was taken since. When it ended, none waits.
+            self.waiting(job.account_id, job.draft_id)
+            return await send()
+        try:
+            return await send()
+        except OutcomeUnknownError as exc:
+            self._jobs.update(
+                marked.model_copy(update={"last_error": exc.code}), was="queued"
+            )
+            raise
+        except StorageError:
+            raise  # the database failed, not the send: it may be out
+        except MailboxServiceError:
+            self._jobs.update(job, was="queued")
+            raise
+
+    def sent_directly(self, job: OutboxJob) -> None:
+        """The draft of the waiting ``job`` went out by a direct send: the
+        job ends as cancelled, whatever becomes of the draft."""
+        ended = job.model_copy(
+            update={
+                "state": "cancelled",
+                "last_error": SENT_DIRECTLY,
+                "finished_at": self._clock(),
+            }
+        )
+        if self._jobs.update(ended, was="queued"):
+            self._sends.note(ended, "cancelled", SENT_DIRECTLY)
+            self._calls.changed(changes.SendCancelled(job.account_id, job.id))
 
     async def stored(self, account_id: str, draft_id: str) -> bytes:
         """The draft as the provider holds it now."""
@@ -241,7 +281,9 @@ class Outbox:
         if send_at.tzinfo is None:
             raise BadRequestError("send_at needs a time zone")
         if send_at < now - SLACK:
-            raise BadRequestError("send_at lies in the past")
+            raise BadRequestError("send_at lies in the past", "send_at")
         if send_at > now + FURTHEST:
-            raise BadRequestError(f"send_at lies more than {FURTHEST.days} days ahead")
+            raise BadRequestError(
+                f"send_at lies more than {FURTHEST.days} days ahead", "send_at"
+            )
         return max(send_at, now)

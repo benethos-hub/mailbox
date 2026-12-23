@@ -23,7 +23,7 @@ import re
 
 from ....common.opaque import to_base64
 from ....errors import MailboxServiceError, NotSupportedError, missing
-from ...mail import compose, parse
+from ...mail import outbound, parse
 from ...models import MessageSummary, Page, SentMessage
 from ...protocols import path_part
 from .. import rules
@@ -41,7 +41,7 @@ async def send(
     out before delivery and keeps in the copy."""
     with rules.before_the_send():
         body = await _in_thread(
-            api, raw, {"raw": to_base64(compose.with_bcc(raw, recipients))}
+            api, raw, {"raw": to_base64(outbound.with_bcc(raw, recipients))}
         )
     sent = await api.read(
         GmailMessage, "POST", "/messages/send", json_body=body, sends=True

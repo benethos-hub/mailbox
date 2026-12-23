@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from benethos_mailbox_common.mail import plaintext
 from benethos_mailbox_common.mail.plaintext import from_html, hides, mail_text
 
 HTML = """
@@ -348,3 +349,21 @@ def test_a_stray_end_tag_does_not_end_a_hidden_element() -> None:
 def test_the_text_of_a_mail(text: str | None, html: str | None, shown: str) -> None:
     """The text part as it is, else the visible text of the HTML part."""
     assert mail_text(text, html) == shown
+
+
+def test_a_body_no_text_can_be_made_of_is_one_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whatever goes wrong inside, a caller has one error to take, and
+    it repeats nothing of the mail."""
+
+    def fails(self: plaintext._Text, data: str) -> None:
+        raise KeyError(data)
+
+    monkeypatch.setattr(plaintext._Text, "handle_data", fails)
+    for read in (from_html, lambda html: mail_text(None, html)):
+        with pytest.raises(plaintext.UnreadableError) as raised:
+            read("<p>private words</p>")
+        assert str(raised.value) == "no text can be made of the HTML (KeyError)"
+        assert raised.value.__suppress_context__
+    assert mail_text("a text part", "<p>x</p>") == "a text part"

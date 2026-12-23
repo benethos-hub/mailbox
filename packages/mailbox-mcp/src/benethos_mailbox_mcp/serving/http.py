@@ -25,6 +25,7 @@ from .guards import (
     refusal,
     transport_security,
 )
+from .writing import in_pieces
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +42,16 @@ def http_app(
 ) -> ASGIApp:
     """The app of ``server``: behind the door of its ``callers`` in
     pass-through and in the program oauth (``protected``), else behind the
-    guard of ``token`` where one is set."""
+    guard of ``token`` where one is set. Its answers are written in
+    pieces, each for so long (``writing``)."""
     app: ASGIApp = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
     if callers is not None:
-        return caller_door(app, callers, protected, security=security)
-    return app if token is None else bearer_middleware(app, token)
+        app = caller_door(app, callers, protected, security=security)
+    elif token is not None:
+        app = bearer_middleware(app, token)
+    return in_pieces(app)
 
 
 def run_http(app: ASGIApp, *, host: str, port: int, log_level: str) -> None:

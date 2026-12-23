@@ -146,8 +146,8 @@ A few requests it handles today, across every account it was given:
   official MCP Registry.
 - **A status tool.** `server_status` tells what runs, whether the
   service answers, whether it can work (`available: no` while it
-  cannot reach its database) and whether the two versions match. It is
-  offered always.
+  cannot reach its database or its authorization server) and whether
+  the two versions match. It is offered always.
 
 ## Getting started
 
@@ -538,9 +538,9 @@ Desktop took 4 MiB in one result in December 2026, a file of just under
 3 MiB since Base64 makes it a third larger, and over stdio it ended the
 connection of the server on an answer above 32 MiB, a file of about
 24 MiB. Set the bound lower for such a client, `3000000` for one that
-takes 4 MiB, and higher only for a client known to take more. A larger
-PDF is still read as pages, and `share_attachment` makes a link for
-another service.
+takes 4 MiB, and higher only for a client known to take more. Above the
+bound a PDF or a text is still read up to 10 MiB and an image up to
+5 MiB, and `share_attachment` makes a link for another service.
 
 In `passthrough` and `oauth` a file to attach comes by its content or
 by a URL, never by a path, since the server reads no file from its
@@ -822,15 +822,15 @@ beside `server_status`, and it lists no account. The tools:
 | `send_draft` | `send` | sends a stored draft, and answers the same as `send_message`. It takes `outbox` and `send_at` as well |
 | `list_outbox` | `send` | the sends of the outbox, newest first, with their state: `queued`, `sending`, `copying` (sent, its copy in the sent folder follows), `sent`, `failed`, `cancelled`, or `unknown` when whether it went out cannot be told |
 | `cancel_send` | `send` | cancels a send of the outbox that still waits. Its draft stays |
-| `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database away for now), and every tool offered, `server_status` among them. Offered always, also when the service refuses the token, and asks the service nothing |
+| `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database or its authorization server away for now), and every tool offered, `server_status` among them. Offered always, also when the service refuses the token, and asks the service nothing |
 
 Every client loads these definitions in every session. Each program
 lists its own, here with the tokens
 by an estimate, the characters divided by four:
 
-- `token`: 20 tool definitions, 50,467 characters, about 12,617 tokens
-- `passthrough`: 20 tool definitions, 50,140 characters, about 12,535 tokens
-- `oauth`: 20 tool definitions, 50,140 characters, about 12,535 tokens
+- `token`: 20 tool definitions, 50,510 characters, about 12,628 tokens
+- `passthrough`: 20 tool definitions, 50,183 characters, about 12,546 tokens
+- `oauth`: 20 tool definitions, 50,183 characters, about 12,546 tokens
 
 Their sizes one by one stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).

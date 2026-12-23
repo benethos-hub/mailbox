@@ -3,6 +3,7 @@ before a client is made, and sent with every request."""
 
 from __future__ import annotations
 
+import inspect
 import ssl
 from collections.abc import Callable
 from pathlib import Path
@@ -99,22 +100,26 @@ def test_only_http_and_https(kind: type, url: str) -> None:
 @pytest.mark.parametrize(
     "url", ["http//user:s3cret@host", "https:user:s3cret@host", "user:s3cret@host"]
 )
-def test_a_url_of_another_kind_is_not_repeated(url: str) -> None:
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_url_of_another_kind_is_not_repeated(kind: type, url: str) -> None:
     """httpx reads them, but not their password as one."""
     with pytest.raises(ConfigurationError, match="http or https") as refused:
-        SyncMailboxClient(base_url=url, token="tok", allow_http=True)
+        kind(base_url=url, token="tok", allow_http=True)
     assert "s3cret" not in str(refused.value)
 
 
-def test_a_url_that_is_not_one() -> None:
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_url_that_is_not_one(kind: type) -> None:
     with pytest.raises(ConfigurationError, match="not a URL"):
-        SyncMailboxClient(base_url="http://[::1", token="tok")
+        kind(base_url="http://[::1", token="tok")
 
 
-async def test_defaults_without_environment() -> None:
+@pytest.mark.parametrize("kind", KINDS)
+async def test_defaults_without_environment(kind: type) -> None:
     seen: list[httpx.Request] = []
-    async with MailboxClient(token="tok", transport=recording(seen)) as client:
-        await client.request("GET", "/v1/accounts")
+    answer = kind(token="tok", transport=recording(seen)).request("GET", "/v1/accounts")
+    if inspect.isawaitable(answer):
+        await answer
     assert str(seen[0].url).startswith(DEFAULT_URL)
 
 
@@ -125,8 +130,9 @@ def test_no_token_names_the_variable(kind: type, token: str | None) -> None:
         kind(token=token)
 
 
+@pytest.mark.parametrize("kind", KINDS)
 def test_the_environment_is_read_at_one_moment(
-    monkeypatch: pytest.MonkeyPatch,
+    kind: type, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A program that makes clients for a long time reads it once: what
     changes later reaches none of them."""
@@ -136,7 +142,7 @@ def test_the_environment_is_read_at_one_moment(
     found = from_environment()
     assert found == Environment("http://mailbox-service:8080", "tok", True)
     monkeypatch.delenv("MAILBOX_SERVICE_ALLOW_HTTP")
-    client = MailboxClient(found.url, found.token, allow_http=found.allow_http)
+    client = kind(found.url, found.token, allow_http=found.allow_http)
     assert client.base_url == "http://mailbox-service:8080"
 
 
@@ -220,10 +226,11 @@ def test_a_token_of_blanks_is_none(kind: type) -> None:
         kind(token=" \n ")
 
 
+@pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("end", ["?token=s3cret", "#s3cret", "/base?", "/base#"])
-def test_a_url_with_a_query_or_fragment_is_not_repeated(end: str) -> None:
+def test_a_url_with_a_query_or_fragment_is_not_repeated(kind: type, end: str) -> None:
     with pytest.raises(ConfigurationError, match="query or fragment") as refused:
-        SyncMailboxClient(base_url=f"https://mail.test{end}", token="tok")
+        kind(base_url=f"https://mail.test{end}", token="tok")
     assert "s3cret" not in str(refused.value)
 
 

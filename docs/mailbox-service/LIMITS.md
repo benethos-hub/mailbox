@@ -34,7 +34,8 @@ Towards the callers of the service:
 | Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
 | Text of a record | per record of the audit, and per line kept for the log page | 8,000 characters, the start and the end of a longer one | the rest is left out, the log on stderr has it | fixed |
 | Recipients of a mail | per send and per draft, each address once | 100 | `400 bad_request` | fixed |
-| Attachments of a mail | per send and per draft, together | 25 MiB | `400 bad_request` | fixed |
+| Attachments of a mail | per send and per draft, together, those a draft keeps among them. The attachments of an original that is forwarded come on top | 25 MiB | `400 bad_request` | fixed |
+| A mail as a whole | per send and per draft, as it is written, with everything a forward carries | 40 MiB | `400 bad_request` | fixed |
 | Lifetime of an API token | per token, `expires_at` | 3650 days ahead | `400 bad_request` | fixed |
 | A send at a set time | per send, `send_at` | at most 30 days ahead, a minute in the past at most, with a time zone | `400 bad_request` | fixed |
 | Failed sign-ins per address | wrong API tokens, wrong UI passwords, wrong codes of a second factor, the password or code asked again before a step such as the recovery key, and links to attachments that do not hold, alike | 10 in 15 minutes lock the address for 15 minutes | `429 rate_limited` for a wrong credential, the UI names the minutes. A valid token passes. A link answers `404`, a valid one too | `MAILBOX_SERVICE_SIGN_IN_FAILURES`, `MAILBOX_SERVICE_SIGN_IN_LOCKOUT_MINUTES` |
@@ -75,12 +76,14 @@ The MCP server's own, towards the model:
 |---|---|---|---|---|
 | An attachment | per `get_attachment` | 10 MiB for an image, a PDF or text | refused | fixed |
 | An attachment as the file itself | per `get_attachment` with `as_file` | 20 MiB, any type. A client may take less in one result | refused | `MAILBOX_MCP_AS_FILE_BYTES`, 50 MiB at most |
-| Files handed over as themselves | for the whole MCP server | one at a time, the next waits 30 seconds for its turn | refused | fixed |
+| Files handed over as themselves | for the whole MCP server | one at a time, until its client took the answer. The next waits 30 seconds for its turn. With `passthrough` and `oauth` the turns go round by user, so a user's further files wait behind the others' first | refused | fixed |
+| Writing an answer | per answer of the MCP server over HTTP | 60 seconds until the client took it. A stream that stays open is held to it for each message, not for the time between | the connection is closed | fixed |
 | An image | per `get_attachment` | 5 MiB as an image | named only | fixed |
 | PDF pages | per `get_attachment` | 10 pages, 4 megapixels a page and 12 together | refused above 10, smaller images | fixed |
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |
 | A side of an image or a PDF page | per `get_attachment` | 8,000 pixels | an image is named only, a page comes smaller | fixed |
 | A subject, a name and a file name of a mail | each | 1,000 characters | cut | fixed |
+| The addresses of a header and the attachments of a mail | per mail, each header by itself | 50 | the rest counted in a note | fixed |
 | Files fetched to attach | for the whole MCP server, and with `passthrough` and `oauth` per caller as well | 8 at once, 2 of them for one caller | one more is refused at once | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE`, `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` |
 | Open MCP sessions with `passthrough` and `oauth` | per user of the service | 50 at once, one without a request for 30 minutes ends | `429` with `Retry-After` for one more, the open ones go on | fixed |
 | Mails in one change | per `update_messages` | 100 | refused | fixed |

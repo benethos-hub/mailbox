@@ -17,6 +17,7 @@ not written. Style sheets are not read.
 from __future__ import annotations
 
 import re
+import string
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -34,7 +35,9 @@ _FAR_OFF_PX = -500.0
 _POSITIONED = {"absolute", "fixed", "relative"}
 
 _LARGEST = 1e6
-_LENGTH = re.compile(r"([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?)([a-z]*|%)")
+_LENGTH = re.compile(
+    r"([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?)([a-z]*|%)", re.ASCII
+)
 # The units of a length in px, those of the window for a window of 600 px.
 _IN_PX = {
     "": 1.0, "px": 1.0, "pt": 4 / 3, "pc": 16.0, "in": 96.0, "cm": 37.8,
@@ -81,8 +84,12 @@ _KEYWORDS: dict[str, frozenset[str]] = {
 }
 _BEFORE_THE_SIZE = re.compile(
     r"normal|italic|oblique|small-caps|bold(?:er)?|lighter|[1-9]\d\d"
-    r"|(?:ultra-|extra-|semi-)?(?:condensed|expanded)"
+    r"|(?:ultra-|extra-|semi-)?(?:condensed|expanded)",
+    re.ASCII,
 )
+# A browser lowers these letters alone: other alphabets have signs that
+# would turn into one of them, such as the Kelvin sign into a k.
+_IN_LOWER_CASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _FONTS_OF_THE_SYSTEM = {
     "caption", "icon", "menu", "message-box", "small-caption", "status-bar",
 }  # fmt: skip
@@ -290,7 +297,7 @@ def _declarations(style: str) -> list[tuple[str, str]]:
     depth = 0
 
     def text() -> str:
-        return " ".join("".join(parts).lower().split())
+        return " ".join("".join(parts).translate(_IN_LOWER_CASE).split())
 
     for piece in _PIECES.finditer(style):
         token = piece.group()

@@ -7,13 +7,15 @@ import json
 import logging
 import re
 import sys
+from collections.abc import Iterator
 from datetime import datetime
 
 import pytest
 
-from benethos_mailbox_common.log import redact
+from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.log.lines import (
     FORMAT,
+    LEVELS,
     SOURCE_WIDTH,
     Console,
     Json,
@@ -23,6 +25,7 @@ from benethos_mailbox_common.log.lines import (
     short_source,
     to_stream,
 )
+from benethos_mailbox_common.values import text
 
 PACKAGE = "benethos_x"
 
@@ -189,8 +192,33 @@ def test_a_json_line_is_one_line_with_its_fields() -> None:
     assert found["traceback"].endswith("RuntimeError: boom")
 
 
+def test_a_json_line_holds_no_character_a_line_must_not() -> None:
+    """For a reader that breaks lines where Unicode does, for a terminal,
+    and for a stream that takes no half of a surrogate pair."""
+    strange = "a\x9b2J\u202egnp.exe\u2028NEXT\x85LINE \x7f\ud83d end"
+    line = Json(lambda _: {"path": strange}).format(_record(message=strange))
+    assert len(line.splitlines()) == 1
+    assert not set("\x9b\u202e\u2028\x85\x7f\ud83d") & set(line)
+    found = json.loads(line)
+    assert (found["message"], found["path"]) == (strange, strange)
+    assert line.encode("utf-8")
+
+
+def test_a_line_escapes_what_the_group_values_escapes() -> None:
+    """The class stands twice, since a group imports no other but
+    ``times``. ``escaped`` is held to Unicode's own categories."""
+    assert lines._UNSAFE.pattern == text._UNSAFE.pattern
+
+
 def test_a_json_line_without_a_traceback_has_no_such_field() -> None:
     assert "traceback" not in json.loads(Json().format(_record()))
+
+
+def test_a_json_line_holds_the_stack_of_a_record() -> None:
+    record = _record()
+    record.stack_info = "Stack (most recent call last):\n  File x"
+    assert json.loads(Json().format(record))["stack"] == record.stack_info
+    assert "stack" not in json.loads(Json().format(_record()))
 
 
 def test_a_program_adds_fields_but_replaces_none() -> None:
@@ -227,22 +255,45 @@ def test_a_json_line_masks_a_secret_in_the_arguments() -> None:
     assert json.loads(Json().format(record))["message"] == "sent ***"
 
 
-def test_to_stream_holds_a_library_at_warning_and_replaces_itself() -> None:
+@pytest.fixture
+def log_as_before() -> Iterator[list[logging.Handler]]:
+    """The handlers before the test, put back after it with the levels."""
+    root, own = logging.getLogger(), logging.getLogger(PACKAGE)
+    handlers, levels = list(root.handlers), (root.level, own.level)
+    yield handlers
+    root.handlers[:] = handlers
+    root.setLevel(levels[0])
+    own.setLevel(levels[1])
+
+
+@pytest.mark.parametrize("name", [*LEVELS, *map(str.upper, LEVELS)])
+def test_to_stream_takes_every_level_by_its_name(
+    name: str, log_as_before: list[logging.Handler]
+) -> None:
+    to_stream(PACKAGE, name, stream=io.StringIO())
+    assert logging.getLogger(PACKAGE).level == LEVELS[name.lower()]
+
+
+def test_to_stream_names_the_levels_it_knows(
+    log_as_before: list[logging.Handler],
+) -> None:
+    with pytest.raises(ValueError, match="'loud': one of critical, .*, trace"):
+        to_stream(PACKAGE, "loud", stream=io.StringIO())
+    assert logging.getLogger().handlers == log_as_before
+
+
+def test_to_stream_holds_a_library_at_warning_and_replaces_itself(
+    log_as_before: list[logging.Handler],
+) -> None:
     root = logging.getLogger()
-    kept = (list(root.handlers), root.level, logging.getLogger(PACKAGE).level)
     first, second = io.StringIO(), io.StringIO()
-    try:
-        to_stream(PACKAGE, "debug", stream=first, colours=False)
-        handler = to_stream(PACKAGE, "debug", stream=second, colours=False)
-        logging.getLogger(f"{PACKAGE}.server").debug("own line")
-        logging.getLogger("some_library").info("library line")
-        logging.getLogger("some_library").warning("library warning")
-        assert [h for h in root.handlers if h not in kept[0]] == [handler]
-        assert root.level == logging.WARNING
-    finally:
-        root.handlers[:] = kept[0]
-        root.setLevel(kept[1])
-        logging.getLogger(PACKAGE).setLevel(kept[2])
+    to_stream(PACKAGE, "debug", stream=first, colours=False)
+    handler = to_stream(PACKAGE, "debug", stream=second, colours=False)
+    logging.getLogger(f"{PACKAGE}.server").debug("own line")
+    logging.getLogger("some_library").info("library line")
+    logging.getLogger("some_library").warning("library warning")
+    assert [h for h in root.handlers if h not in log_as_before] == [handler]
+    assert root.level == logging.WARNING
     assert first.getvalue() == ""
     written = second.getvalue()
     assert "own line" in written and "library warning" in written

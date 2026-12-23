@@ -109,7 +109,7 @@
       <div class="field">
         <label for="f-attachments">Attach files</label>
         <input id="f-attachments" name="attachments" type="file" multiple />
-        <span class="hint">Up to 25 MB together.{% if refused and not saved %} Files chosen before must be chosen again.{% endif %}</span>
+        <span class="hint">Up to 25 MiB together.{% if refused and not saved %} Files chosen before must be chosen again.{% endif %}</span>
       </div>
       {% if can_queue %}
       <details class="fold"{% if values.get('send_at') %} open{% endif %}>

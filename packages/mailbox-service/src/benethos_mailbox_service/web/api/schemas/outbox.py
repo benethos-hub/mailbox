@@ -8,6 +8,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from ....data.models import OutboxJob, OutgoingMessage
+from .mail import narrowed
 
 
 class SendRequest(OutgoingMessage):
@@ -35,9 +36,7 @@ class SendRequest(OutgoingMessage):
 
     def message(self) -> OutgoingMessage:
         """The message alone, without how it is sent."""
-        return OutgoingMessage.model_validate(
-            self.model_dump(exclude={"outbox", "send_at"})
-        )
+        return narrowed(OutgoingMessage, self)
 
 
 class DraftSendOptions(BaseModel):
@@ -93,7 +92,7 @@ class OutboxEntry(BaseModel):
         description=(
             "The code of the last failure, or why it ended: such as "
             "`provider_unavailable`, `draft_changed`, `draft_gone`, "
-            "`cancelled_by_user`, `no_sent_copy`."
+            "`sent_directly`, `cancelled_by_user`, `no_sent_copy`."
         )
     )
     created_at: datetime

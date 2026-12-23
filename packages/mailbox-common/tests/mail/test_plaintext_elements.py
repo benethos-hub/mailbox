@@ -3,6 +3,8 @@ the text of a table reads: held to what a browser shows."""
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from benethos_mailbox_common.mail.plaintext import from_html
@@ -139,3 +141,42 @@ def test_a_table_ends_a_paragraph_where_the_doctype_says_so(
 def test_a_tag_within_raw_text_closes_nothing(tag: str) -> None:
     html = f"seen<div hidden><{tag}></div></{tag}>x</div>"
     assert from_html(html) == "seen"
+
+
+@pytest.mark.parametrize("drawing", ["svg", "math"])
+@pytest.mark.parametrize(
+    "part", ["tr", "td", "tbody", "thead", "tfoot", "caption", "colgroup"]
+)
+def test_a_table_after_a_part_of_one_in_a_drawing(drawing: str, part: str) -> None:
+    html = f"<p>Hello</p><{drawing}><{part}><table><tr><td>x</td></tr></table>"
+    assert from_html(html) == "Hello\n\nx"
+    assert from_html(f"<{drawing}><{part}/><table><tr><td>x") == "x"
+    assert from_html(f"<{drawing}><{part}></{drawing}><table><tr><td>x") == "x"
+
+
+def test_a_part_of_a_table_in_a_drawing_ends_nothing_hidden() -> None:
+    assert from_html('seen<svg><tr><g style="display:none">x<td>x') == "seen"
+
+
+def test_no_order_of_tags_raises() -> None:
+    """Tags in an order nobody would write, opened and closed at random:
+    a stranger chooses it, and the text of every mail is read."""
+    dice = random.Random(18)
+    tags = (
+        "a b body button caption col colgroup dd desc div dl dt font "
+        "foreignobject form g h1 head html li math mi nobr object option p "
+        "rb rp rt ruby script select span style svg table tbody td template "
+        "textarea tfoot th thead title tr ul"
+    ).split()
+    rest = ("", "", "", "/", " hidden", ' style="display:none"', ' href="//x.example"')
+    for _ in range(4_000):
+        html = "".join(
+            dice.choice(
+                (f"<{(tag := dice.choice(tags))}{dice.choice(rest)}>", f"</{tag}>", "x")
+            )
+            for _ in range(dice.randint(2, 25))
+        )
+        try:
+            from_html(html)
+        except Exception as exc:  # The document is what one needs to know.
+            pytest.fail(f"{html!r} raised {exc!r}")

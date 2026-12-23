@@ -37,9 +37,6 @@ _known: OrderedDict[str, frozenset[str]] = OrderedDict()
 _forms: tuple[list[str], list[str]] | None = None
 _lock = threading.Lock()
 
-# What a URL holds as it is. Which of the others a writer encodes, and
-# with digits of which case, differs from one to the next.
-_UNRESERVED = re.compile(r"[A-Za-z0-9._~-]")
 _ENCODED = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
 
 
@@ -58,11 +55,13 @@ def note(secret: str) -> None:
 
 
 def _forms_of(secret: str) -> frozenset[str]:
-    """``secret`` as it is, in the query of a URL, in JSON and in Python's
-    ``repr``. With characters encoded it is looked for in ``redact``."""
+    """``secret`` as it is, in the query of a URL, in JSON, whose writers
+    may escape the slash too, and in Python's ``repr``. With characters
+    encoded it is looked for in ``redact``."""
     return _in_a_query(secret) | frozenset(
         {
             json.dumps(secret)[1:-1],
+            json.dumps(secret)[1:-1].replace("/", "\\/"),
             json.dumps(secret, ensure_ascii=False)[1:-1],
             repr(secret)[1:-1],
         }
@@ -86,8 +85,9 @@ def _longest_first(forms: Iterable[frozenset[str]]) -> list[str]:
 
 
 def _encoded_or_not(char: str) -> str:
-    if _UNRESERVED.fullmatch(char):
-        return re.escape(char)
+    """Any character may stand encoded: which ones a writer encodes, and
+    with digits of which case, differs from one to the next. Some encode
+    ``~``, which no URL needs."""
     encoded = "".join(
         "%" + "".join(f"[{digit}{digit.lower()}]" for digit in f"{byte:02X}")
         for byte in char.encode("utf-8", errors="replace")

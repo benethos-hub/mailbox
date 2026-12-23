@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from benethos_mailbox_service.data.mail import compose, convert
+from benethos_mailbox_service.data.mail import compose, convert, outbound
 from benethos_mailbox_service.data.mail.parse import ParsedMessage
 from benethos_mailbox_service.data.models import Message
 from benethos_mailbox_service.errors import BadRequestError
@@ -134,7 +134,7 @@ def _used(raw: bytes) -> None:
             assert convert.attachment_of(raw, each.id).data is not None
     now = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
     with suppress(BadRequestError):
-        out = compose.outgoing(raw, now, "<new@example.org>")
+        out = outbound.outgoing(raw, now, "<new@example.org>")
         assert out.message_id and out.raw
     with suppress(BadRequestError):
-        compose.without_attachments(raw)
+        outbound.without_attachments(raw)

@@ -42,10 +42,15 @@ def url_problem(url: str, setting: str = "database_url") -> str | None:
         port = None
     role = parts.username or ""
     database = parts.path.removeprefix("/")
+    # What follows the host: an address of IPv6 holds colons of its own,
+    # within brackets.
+    after = parts.netloc.rsplit("@", 1)[-1].rsplit("]", 1)[-1]
     if not (role and parts.hostname and database and "/" not in database) or (
-        port is None and ":" in parts.netloc.rsplit("@", 1)[-1]
+        port is None and ":" in after
     ):
         return f"{setting} must have the form {URL_FORM}"
+    if port == 0:
+        return f"the port in {setting} is 1 to 65535"
     if not names.is_plain_name(role):
         return (
             f"the role in {setting} names the schema too: lower case"

@@ -3,6 +3,7 @@ attachments one by one."""
 
 from __future__ import annotations
 
+import re
 from base64 import b64encode
 from datetime import UTC, datetime
 from email import message_from_bytes
@@ -11,7 +12,7 @@ from email.policy import default
 
 import pytest
 
-from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.mail import compose, outbound
 from benethos_mailbox_service.data.mail.parse import ParsedMessage
 from benethos_mailbox_service.data.models import (
     Address,
@@ -33,7 +34,7 @@ def test_the_files_come_off_and_the_rest_stays() -> None:
     forwarded["Subject"] = "Earlier"
     forwarded.set_content("Before")
     mail.add_attachment(forwarded, filename="forwarded.eml")
-    detached = compose.without_attachments(mail.as_bytes())
+    detached = outbound.without_attachments(mail.as_bytes())
     left = message_from_bytes(detached.message, policy=default)
     assert left["Message-ID"] == "<plan@example.com>"
     assert list(left.iter_attachments()) == []
@@ -56,7 +57,7 @@ def test_a_body_left_alone_is_the_whole_message() -> None:
     mail["Subject"] = "Plan"
     mail.set_content("Hello")
     mail.add_attachment(b"%PDF", "application", "pdf", filename="offer.pdf")
-    detached = compose.without_attachments(mail.as_bytes())
+    detached = outbound.without_attachments(mail.as_bytes())
     [pdf] = detached.attachments
     left = message_from_bytes(detached.message, policy=default)
     assert left.get_content_type() == "text/plain"
@@ -74,7 +75,7 @@ def test_a_body_of_eight_bits_left_alone_is_kept() -> None:
         b"Content-Transfer-Encoding: 8bit\r\n\r\n" + "Grüße\r\n".encode() + b"--b\r\n"
         b'Content-Disposition: attachment; filename="a.pdf"\r\n\r\n%PDF\r\n--b--\r\n'
     )
-    detached = compose.without_attachments(raw)
+    detached = outbound.without_attachments(raw)
     left = message_from_bytes(detached.message, policy=default)
     assert left.get_content_type() == "text/plain"
     assert left.get_content().strip() == "Grüße"
@@ -83,7 +84,7 @@ def test_a_body_of_eight_bits_left_alone_is_kept() -> None:
 
 def test_a_message_without_files_stays_as_it_is() -> None:
     raw = b"Subject: Plan\r\nContent-Type: text/plain\r\n\r\nHello\r\n"
-    assert compose.without_attachments(raw) == compose.Detached(raw)
+    assert outbound.without_attachments(raw) == outbound.Detached(raw)
 
 
 def test_a_reference_names_an_id_of_any_provider_and_no_free_text() -> None:
@@ -192,12 +193,12 @@ def test_only_who_no_header_names_goes_into_a_bcc() -> None:
     )
     raw = compose.message(draft, SENDER, DATE, "<n@example.com>")
     everyone = draft.recipients()
-    named = message_from_bytes(compose.with_bcc(raw, everyone), policy=default)
+    named = message_from_bytes(outbound.with_bcc(raw, everyone), policy=default)
     assert named["To"] == "x@xn--bcher-kva.example, Y@example.com"
     assert named["Bcc"] == "eve@example.com"
-    assert compose.with_bcc(raw, everyone[:2]) == raw
+    assert outbound.with_bcc(raw, everyone[:2]) == raw
     quoted = b'To: "a:b"@partner.example\r\n\r\nHi\r\n'
-    assert compose.with_bcc(quoted, ["a:b@partner.example"]) == quoted
+    assert outbound.with_bcc(quoted, ["a:b@partner.example"]) == quoted
 
 
 def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:
@@ -216,3 +217,61 @@ def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:
     found = compose.references(answered)
     assert found.in_reply_to == "<own@example.org>"
     assert found.references[-1] == "<own@example.org>"
+
+
+def _headers(raw: bytes) -> dict[bytes, bytes]:
+    """The headers as they are written, but for those of the content: the
+    boundary is each mail's own."""
+    fields = re.split(rb"\r\n(?=\S)", raw.partition(b"\r\n\r\n")[0])
+    found = {name: rest for name, _, rest in (f.partition(b": ") for f in fields)}
+    return {n: rest for n, rest in found.items() if not n.startswith(b"Content-")}
+
+
+@pytest.mark.parametrize(
+    "subject",
+    ["Grüße aus Köln", "Grüße aus Köln und mehr " * 8],
+    ids=["short", "folded"],
+)
+@pytest.mark.parametrize("others", [1, 6])
+def test_a_draft_for_smtputf8_goes_out_as_a_direct_send(
+    subject: str, others: int
+) -> None:
+    """A local part beyond ASCII makes every header raw UTF-8. Read back
+    from the draft, they are what the direct send writes."""
+    named = [Recipient(email="jörg@example.org", name="Jörg")]
+    named += [
+        Recipient(email=f"b{n}@example.org", name=f"Zoë {n}") for n in range(others)
+    ]
+    file = OutgoingAttachment(
+        filename="Übersicht.pdf", content_type="application/pdf", data=b"eA=="
+    )
+    message = DraftMessage(to=named, subject=subject, text="Hi", attachments=[file])
+    sender = Recipient(email="me@example.org", name="Jürgen")
+    sent = compose.message(message, sender, DATE, "<n@example.com>")
+    draft = compose.message(message, sender, DATE, "<n@example.com>", draft=True)
+    out = outbound.outgoing(draft, DATE, "<other@example.com>")
+    assert _headers(out.raw) == _headers(sent)
+    assert out.recipients == message.recipients()
+    apart = outbound.without_attachments(out.raw)
+    assert _headers(apart.message) == _headers(sent)
+    assert [each.filename for each in apart.attachments] == ["Übersicht.pdf"]
+    for raw in (out.raw, apart.message):
+        assert b"unknown-8bit" not in raw
+
+
+def test_a_foreign_draft_with_a_raw_subject_is_written_for_every_server() -> None:
+    """Its addresses are ASCII, so no server needs SMTPUTF8 for it."""
+
+    def subject(raw: bytes) -> bytes:
+        draft = b"To: bob@example.org\r\nSubject: " + raw + b"\r\n\r\nHi\r\n"
+        return _subject(outbound.outgoing(draft, DATE, "<n@example.com>").raw)
+
+    assert subject("Grüße".encode()) == b"=?utf-8?q?Gr=C3=BC=C3=9Fe?="
+    # No UTF-8: nobody can tell what it stands for.
+    assert subject(b"Gr\xfc\xdfe") == b"=?unknown-8bit?q?Gr=FC=DFe?="
+    assert subject(b"=?iso-8859-1?q?Gr=FC=DFe?=") == b"=?iso-8859-1?q?Gr=FC=DFe?="
+
+
+def _subject(raw: bytes) -> bytes:
+    [found] = re.findall(rb"^Subject: (.*)\r$", raw, re.M)
+    return bytes(found)

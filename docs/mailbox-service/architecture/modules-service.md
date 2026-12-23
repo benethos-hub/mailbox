@@ -289,13 +289,13 @@ packages/mailbox-service/
                         #   (service, with composing, delivering and
                         #   checks, replies), grant limits and the send
                         #   audit (sending), the Idempotency-Key
-                        #   (idempotency), a send put into the drafts
-                        #   folder to go out later (outbox), its jobs
-                        #   as callers list, read and cancel them
-                        #   (jobs), how a job
-                        #   of it is sent (queued) and the rounds that
-                        #   send what is due (runner, OutboxRunner).
+                        #   (idempotency).
                         #   Reads through ..calls and ..reach
+          outbox/       # a send put into the drafts folder to go out
+                        #   later (queueing), its jobs as callers list,
+                        #   read and cancel them (jobs), how a job of
+                        #   it is sent (queued) and the rounds that
+                        #   send what is due (runner, OutboxRunner)
       sync/             # SyncService (stable message ids), the sync pass
                         #   and how the passes went (runner, SyncRunner),
                         #   what a pass finds (passes), the threads the
@@ -354,6 +354,9 @@ packages/mailbox-service/
       mail/             # messages in RFC 5322, whatever protocol carries
                         #   them. __init__.py offers the modules
         compose.py      # outgoing messages as bytes (email)
+        outbound.py     # a stored draft made ready to go out, the Bcc
+                        #   written for a provider that reads it from
+                        #   the message, the attachments apart
         parse.py        # incoming bytes parsed (imap-tools' mail parser),
                         #   a block of header lines alone (email)
         parts.py        # the parts of a mail walked and their bytes, a
