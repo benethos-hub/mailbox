@@ -838,6 +838,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   (`%00`) in its path or query answers `400 bad_request`, whatever the
   storage. On SQLite it answered `404` or an empty list, on PostgreSQL
   mostly `500 storage_error`.
+- The audit keeps a record also when what a caller typed holds a NUL
+  character, on PostgreSQL as on SQLite. Every control character in a
+  record stands as its escape, as in the log: an address `a` NUL `b` as
+  `a\x00b`.
 - REST API: `GET /v1/users/{user_id}/connections` and `DELETE
   /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
   without the right also while the service names no authorization

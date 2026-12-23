@@ -56,7 +56,7 @@ nothing secret, and sends, which have their own audit.
 | `record` | the id of the record touched: `usr_`, `acc_`, `tok_`, `whk_`, `lnk_`, a role id |
 | `source` | the client address, null without a request |
 | `outcome` | `done`, `refused`, `failed` |
-| `detail` | the log line without who and from where: what was done and why, masked, never a secret, never content |
+| `detail` | the log line without who and from where: what was done and why, masked, never a secret, never content. A control character stands as its escape, as in the log |
 
 The record keeps no reference to user or account, so it outlives both,
 as the send audit does. `user_name` is written for that reason.
