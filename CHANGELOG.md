@@ -1574,6 +1574,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `summarizing` with the unit `thread` no
   longer takes later mails for earlier ones, for a mail older than the 500
   newest the service lists of a thread.
+- `benethos-mailbox-agents`: for `awaiting_reply` a mail that names no
+  sender is no answer, in whatever order the mail of a thread is read.
 
 ## [0.19.0] - 2026-12-20
 

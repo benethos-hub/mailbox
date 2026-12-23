@@ -296,6 +296,20 @@ async def test_a_reply_in_the_thread_closes_it_and_takes_the_keyword_off(
     assert awaiting_world.keywords("s1") == []
 
 
+async def test_a_mail_that_names_no_sender_does_not_close_it(
+    awaiting_world: World,
+) -> None:
+    """Read before the sent mail it is no answer, so it is none after."""
+    awaiting_world.add(sent("s1", ASK), "message.sent")
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    await awaiting_world.run()
+    awaiting_world.add({**received("r1"), "from": None})
+
+    await awaiting_world.run()
+
+    assert awaiting_world.item("s1").is_open
+
+
 async def test_an_automatic_answer_does_not_close_it(awaiting_world: World) -> None:
     awaiting_world.add(sent("s1", ASK), "message.sent")
     awaiting_world.w.fake_gateway.answer(expects(QUESTION))
