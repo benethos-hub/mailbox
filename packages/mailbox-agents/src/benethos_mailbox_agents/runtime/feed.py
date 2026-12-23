@@ -14,6 +14,11 @@ own mail alone: the others are taken up and the feed
 is read on, while the cursor in the state file stays at the expired place
 until the last account has caught up, so a restart in between loses
 nothing.
+
+An account the user is not granted for the moment is left out of the feed
+without a word, and the place the service answers moves past its changes.
+So the accounts are asked after each read, and one that is missing is
+owed its mail in the same way.
 See docs/mailbox-agents/concept/runtime.md.
 """
 
@@ -95,15 +100,22 @@ class Upstream(Reader, Writer, Protocol):
 @dataclass(slots=True)
 class _Gap:
     """What the feed cannot name any more. ``behind``: the cursor it
-    expired at, in the state file still. ``fresh``: the place the feed is
-    read from since. ``owed``: the accounts whose mail of the last days is
-    still to be taken up. ``followed``: the messages the agent follows,
-    whose updates may lie in the gap, None until they are named."""
+    expired at or left an account out behind, in the state file still.
+    ``fresh``: the place the feed is read from since. ``owed``: the
+    accounts whose mail of the last days is still to be taken up.
+    ``followed``: the messages the agent follows, whose updates may lie in
+    the gap, None until they are named."""
 
     behind: str
     fresh: str
     owed: set[str]
     followed: Counter[MessageRef] | None = None
+
+
+def _not_granted(account_id: str) -> AccountUnavailableError:
+    return AccountUnavailableError(
+        "the account is not granted to the agent's user now", account_id
+    )
 
 
 class Feed:
@@ -147,6 +159,8 @@ class Feed:
         # account answered.
         self._failed: Counter[MessageRef] = Counter()
         self._gap: _Gap | None = None
+        # The accounts the feed was read for, None until the state is asked.
+        self._known: frozenset[str] | None = None
         # Of the command ``backfill``: it is one pass with no later one, so
         # a mail that cannot be read is left at once, and counted.
         self._at_once = False
@@ -155,6 +169,11 @@ class Feed:
     @property
     def accounts(self) -> list[str] | None:
         return self.settings.accounts or None
+
+    @property
+    def stands_for(self) -> frozenset[str]:
+        """The accounts the place :meth:`settle` answers was read for."""
+        return self._known or frozenset()
 
     async def take(self) -> None:
         """Read the feed, record and observe what it names. What an account
@@ -206,7 +225,9 @@ class Feed:
         how many of its events the feed holds."""
         stored = self._store.cursor()
         if stored is None:
-            return await self._mailbox.start(self.accounts), Counter()
+            fresh = await self._mailbox.start(self.accounts)
+            await self._left_out()
+            return fresh, Counter()
         if self._gap is not None and self._gap.behind != stored:
             self._gap = None
         if self._gap is None:
@@ -216,8 +237,32 @@ class Feed:
             except ChangesExpiredError:
                 self._gap = await self._expired(stored)
             else:
+                if missing := await self._left_out():
+                    # Read from here on again until this read is worked.
+                    self._gap = _Gap(stored, stored, set(), Counter())
+                    self._owe(self._gap, missing)
                 return fresh, self.record(events)
         return await self._beyond(self._gap)
+
+    async def _left_out(self) -> frozenset[str]:
+        """The accounts the feed stands for that are not granted now: those
+        the settings name, else those granted at a read before. Asked after
+        the feed was read, so a grant taken away in between is seen."""
+        granted = frozenset(await self._mailbox.accounts())
+        if self.settings.accounts:
+            self._known = frozenset(self.settings.accounts)
+        else:
+            if self._known is None:
+                self._known = self._store.cursor_accounts()
+            self._known |= granted
+        return self._known - granted
+
+    def _owe(self, gap: _Gap, missing: frozenset[str]) -> None:
+        """Each account of ``missing`` is away, and owed its mail."""
+        for account_id in sorted(missing - gap.owed):
+            gap.owed.add(account_id)
+            self._watched.gone(account_id, _not_granted(account_id))
+            logged(feed.AccountLeftOut(agent=self.agent.label, account_id=account_id))
 
     def _read_from(self, state: str) -> None:
         """What was done since another place says nothing of this one. What
@@ -242,6 +287,7 @@ class Feed:
         last days."""
         fresh = await self._mailbox.start(self.accounts)
         owed = set(await accounts_of(self.settings, self._mailbox))
+        self._known = frozenset(owed)
         logged(feed.Expired(agent=self.agent.label))
         return _Gap(stored, fresh, owed)
 
@@ -252,7 +298,7 @@ class Feed:
         self._read_from(gap.fresh)
         await self._catch_up(gap)
         if gap.followed is None:
-            gap.followed = Counter(item.ref for item in self._store.open_items())
+            gap.followed = Counter(self._followed())
         try:
             events, fresh = await self._mailbox.changes(gap.fresh, self.accounts)
         except ChangesExpiredError:
@@ -260,7 +306,14 @@ class Feed:
             # pass starts anew from there.
             self._gap = None
             return gap.fresh, gap.followed
+        self._owe(gap, await self._left_out())
         return fresh, gap.followed + self.record(events)
+
+    def _followed(self, accounts: set[str] | None = None) -> list[MessageRef]:
+        """The messages the agent follows, those of ``accounts`` alone where
+        they are named."""
+        refs = [item.ref for item in self._store.open_items()]
+        return [r for r in refs if accounts is None or r.account_id in accounts]
 
     async def _catch_up(self, gap: _Gap) -> None:
         """New messages of the last days of each account owed them, and
@@ -275,16 +328,15 @@ class Feed:
                 continue
             try:
                 if account_id not in granted:
-                    raise AccountUnavailableError(
-                        "the account is not granted to the agent's user now",
-                        account_id,
-                    )
+                    raise _not_granted(account_id)
                 added += await self._take_up([account_id], days, skipped=True)
             except AccountUnavailableError as exc:
                 self._watched.gone(account_id, exc)
                 continue
             self._watched.answered(account_id)
             gap.owed.discard(account_id)
+            if gap.followed is not None:
+                gap.followed.update(self._followed({account_id}))
             self._told(added, days)
             added = 0
 

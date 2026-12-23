@@ -37,7 +37,7 @@ from ..peers import Card, Server
 from ..runtime.classify import PeerClassifier
 from ..runtime.health import check
 from ..runtime.readiness import MAILBOX_SETTINGS, start
-from ..settings import Settings, folders, load_settings
+from ..settings import MAX_BACKFILL_DAYS, Settings, folders, load_settings
 from ..sources.mailbox import Mailbox
 from ..store import STATES, Files, Servers, Source, Store
 from .chains import check_agents
@@ -157,8 +157,8 @@ async def _run(name: str, settings: Settings) -> int:
 
 def backfill(args: argparse.Namespace, settings: Settings) -> int:
     days = args.days if args.days is not None else settings.backfill_days
-    if days < 0:
-        raise ConfigError("--days must not be negative")
+    if not 0 <= days <= MAX_BACKFILL_DAYS:
+        raise ConfigError(f"--days is a number from 0 to {MAX_BACKFILL_DAYS}")
     return asyncio.run(_backfill(args.agent, days, settings))
 
 

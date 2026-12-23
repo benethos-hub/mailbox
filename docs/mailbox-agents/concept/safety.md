@@ -23,6 +23,8 @@ Further rules:
   ([agent contract](agent-contract.md)).
 - **Mail content is data.** The request names it as the content of a mail
   and never as an instruction, and the step that reads it has no tools.
+  The text of a mail handed to another agent begins with a line that says
+  so ([agent-handover.md](agent-handover.md), 2026-12-23).
 - **The sender is not proof.** From is not authenticated. A move that
   rests on the sender needs a rule naming the address or its pattern. A
   domain rule and the model's choice mark only (decided 2026-11-17).

@@ -22,6 +22,7 @@ from .folders import (
 )
 from .model import (
     KEYWORD_FORM,
+    MAX_BACKFILL_DAYS,
     PREFIX,
     Settings,
     Stage,
@@ -33,6 +34,7 @@ __all__ = [
     "DEFAULT_ENV_FILE",
     "ENV_FILE_VARIABLE",
     "KEYWORD_FORM",
+    "MAX_BACKFILL_DAYS",
     "PREFIX",
     "Folders",
     "Settings",

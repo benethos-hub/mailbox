@@ -57,6 +57,7 @@ __all__ = [
     "before",
     "ensure_narrowed",
     "follow",
+    "judged",
     "key",
     "plan",
     "send",
@@ -94,6 +95,15 @@ class Rights(Protocol):
 def _granted(everything: dict[str, SendRights], account: str) -> SendRights:
     """The rights to send from ``account``: none where it is not granted."""
     return everything.get(account) or SendRights(account, frozenset(), (), frozenset())
+
+
+def judged(agent: Agent, everything: dict[str, SendRights]) -> list[str]:
+    """The accounts of ``agent`` whose rights are judged before a pass:
+    those it works on that are granted now. One the settings name and the
+    user is not granted for the moment has no rights to judge: the loop
+    finds it away and goes on with the others."""
+    named = agent.settings.accounts or list(everything)
+    return [account for account in named if account in everything]
 
 
 class NotSentError(Exception):
@@ -217,15 +227,15 @@ async def ensure_narrowed(agent: Agent, mailbox: Rights, warned: set[str]) -> No
     allowed by one, and every such grant names a number a day. The account
     keeps drafts and keywords. Otherwise a :class:`SendGrantError` names the
     account and what is missing, never an address: the command ends with
-    exit code 2. An account that cannot check a sender is said once per
-    account in ``warned``: nothing is sent from it, as no mail passes."""
+    exit code 2. An account not granted for the moment is left to the loop,
+    see :func:`judged`. An account that cannot check a sender is said once
+    per account in ``warned``: nothing is sent from it, as no mail passes."""
     allowed = agent.sends_to()
     if not allowed or agent.settings.stage != "full":
         return
     everything = await mailbox.sending_all()
-    accounts = agent.settings.accounts or list(everything)
-    for account in accounts:
-        rights = _granted(everything, account)
+    for account in judged(agent, everything):
+        rights = everything[account]
         lack = lacks(rights, allowed)
         if lack:
             raise SendGrantError(f"{agent.label} may not send from {account}: {lack}")

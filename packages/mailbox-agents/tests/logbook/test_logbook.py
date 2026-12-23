@@ -189,6 +189,10 @@ LINES: list[tuple[Activity, str]] = [
         "a found its place in the feed expired and starts anew",
     ),
     (
+        feed.AccountLeftOut(agent="a", account_id="acc_1"),
+        "a found account acc_1 left out of the feed and owes it its mail",
+    ),
+    (
         feed.Backfilled(agent="a", messages=4, days=1),
         "a backfilled 4 messages of the last 1 day",
     ),

@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
@@ -165,6 +166,34 @@ async def test_the_date_decides_among_mails_received_at_once(tmp_path: Path) -> 
         content = given(world)
         assert "Earlier e-mail 1 of 1" in content
         assert content.index("4.800 EUR") < content.index("The e-mail to summarize")
+
+
+@pytest.mark.parametrize(("day", "before"), [(1, 0), (9, 2)])
+async def test_a_mail_the_list_leaves_out_has_only_those_before_it(
+    tmp_path: Path, day: int, before: int
+) -> None:
+    """The service lists the newest mails of a long thread. A mail older
+    than those has none before it there, one too new for the list has
+    all."""
+    async with wired(tmp_path) as world:
+        world.service.add(mail("m", day, "Bitte lesen, danke."), change=None)
+        for n in (5, 6):
+            world.service.add(mail(f"m{n}", n, f"Nachricht {n}."), change=None)
+
+        def without(request: httpx.Request) -> httpx.Response | None:
+            if "/threads/" not in request.url.path:
+                return None
+            world.service.instead = None
+            found = world.service.handle(request).json()
+            found["messages"] = [m for m in found["messages"] if m["id"] != "m"]
+            return httpx.Response(200, json=found)
+
+        world.service.instead = without
+        world.fake_gateway.answer(card("informs", "Bitte lesen"))
+
+        await run(world, "m", agent())
+
+        assert given(world).count("Nachricht ") == before
 
 
 def test_the_prompt_and_its_version_name_the_thread() -> None:

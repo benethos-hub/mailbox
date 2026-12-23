@@ -37,6 +37,11 @@ INSTANCE_FORM = re.compile(r"[a-z][a-z0-9-]{0,39}")
 # the version a decision is stored under.
 LANGUAGE_FORM = re.compile(r"[^\W\d_](?:[^\W\d_]| |-){0,39}")
 
+# The most days a backfill goes back, a hundred years: a date typed as a
+# number of days is refused where it is given, not where it is counted
+# back to before the calendar.
+MAX_BACKFILL_DAYS = 36_600
+
 Stage = Literal["shadow", "suggest", "full"]
 # The settings that hold a secret, each with a _FILE beside it.
 SecretName = Literal["service_token", "gateway_key", "a2a_token", "cockpit_secret"]
@@ -89,7 +94,7 @@ class Settings(files.FileSettings):
     tick_seconds: float = Field(default=900.0, gt=0)
     max_attempts: int = Field(default=5, ge=1)
     backoff_ceiling_seconds: float = Field(default=3600.0, gt=0)
-    backfill_days: int = Field(default=7, ge=0)
+    backfill_days: int = Field(default=7, ge=0, le=MAX_BACKFILL_DAYS)
     # How many due messages of an agent that decides a message alone are
     # decided at once. Their effects stay one at a time, in order. The
     # bound keeps a typing mistake from opening hundreds of connections.

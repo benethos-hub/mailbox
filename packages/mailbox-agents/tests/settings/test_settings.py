@@ -225,6 +225,15 @@ def test_decisions_at_once_are_one_to_sixteen(
         load_settings()
 
 
+def test_the_days_of_a_backfill_end_before_the_calendar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MAILBOX_AGENTS_BACKFILL_DAYS", "2026120")
+
+    with pytest.raises(errors.ConfigError, match="BACKFILL_DAYS"):
+        load_settings()
+
+
 def test_the_cockpit_counts_its_days_in_utc_unless_told(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

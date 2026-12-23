@@ -61,7 +61,13 @@ def position_of(token: str) -> Position:
     try:
         raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
         parts = json.loads(raw.decode())
-    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError):
+    except (
+        binascii.Error,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        # Brackets in brackets, thousands of them.
+        RecursionError,
+    ):
         raise ValueError("not a position") from None
     if not (
         isinstance(parts, list)

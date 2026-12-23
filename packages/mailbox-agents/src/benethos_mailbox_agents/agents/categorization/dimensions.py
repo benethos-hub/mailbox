@@ -31,7 +31,7 @@ from pydantic import (
 )
 
 from ...contract import KEYWORD_FORM, is_pattern, waits_for
-from ...records import Decision
+from ...records import LABEL, Decision
 from .actions import ACTIONS, MOVES, Keyword, Stage
 from .groups import (
     GONE,
@@ -294,6 +294,11 @@ class Chain(BaseModel):
         for dimension in value:
             if dimension.name in earlier:
                 raise ValueError(f"two dimensions share the name {dimension.name!r}")
+            if earlier and dimension.name == LABEL:
+                raise ValueError(
+                    f"a later dimension is not called {LABEL!r}: the answer of "
+                    "the first is kept under that name"
+                )
             for name, categories in dimension.when.items():
                 before = earlier.get(name)
                 if before is None:

@@ -232,7 +232,10 @@ service and ends the command with exit code 2 when one that allows
 sending names no recipients, a pattern, an address the agent does not
 send to, or no number a day, when an address the agent sends to is in no
 grant, when a right a send needs is missing, or when the account keeps
-no drafts or keywords. An account that checks no sender is said once,
+no drafts or keywords. An account of `ACCOUNTS` the user is not granted
+at all for the moment is not judged: it counts as away, and the agent
+goes on with the others (2026-12-23). An account that checks no sender is
+said once,
 with the hint to its `authserv_id`: no mail of it passes, so none is
 sent.
 

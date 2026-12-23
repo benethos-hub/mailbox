@@ -16,8 +16,10 @@ agent runs over it and the scoring counts where it agrees.
   invented messages the tests use.
 - **What is reported:** for a label, precision and recall. For each field,
   how often the value is right, wrong, missing or invented, and how often
-  it is rightly empty. Values are compared with case and whitespace made
-  uniform. A decision the evidence check refused counts as no answer.
+  it is rightly empty. Labels and values are compared with case and
+  whitespace made uniform, and a label counts under the spelling of the
+  gold set, the first where it has several (2026-12-23). A decision the
+  evidence check refused counts as no answer.
   Tokens and time per message. A field is not counted apart by who chose
   it, a rule or the model: no agent records that.
 - **A free value is not scored word for word.** A gist, what a mail asks

@@ -52,6 +52,15 @@ def test_a_gold_file_with_the_mark_of_utf8_is_read(tmp_path: Path) -> None:
     assert [item.label for item in load_gold(path)] == ["other"]
 
 
+def test_a_gold_file_in_another_encoding_is_named(tmp_path: Path) -> None:
+    """As Windows PowerShell 5.1 writes what is redirected into a file."""
+    path = tmp_path / "gold.jsonl"
+    path.write_text('{"account_id": "a"}\n', encoding="utf-16")
+
+    with pytest.raises(ConfigError, match=r"gold\.jsonl cannot be read \(Unicode"):
+        load_gold(path)
+
+
 @pytest.mark.parametrize(
     ("lines", "said"),
     [

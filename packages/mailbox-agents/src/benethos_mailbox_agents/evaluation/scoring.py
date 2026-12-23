@@ -2,7 +2,8 @@
 
 For the label, precision and recall per label. For each field, how often
 the value is right, wrong, missing or invented, and how often the field is
-rightly empty. Values are compared with case and whitespace made uniform.
+rightly empty. Labels and values are compared with case and whitespace made
+uniform, and a label counts under the spelling of the gold set.
 A decision the evidence check refused counts as no answer, since the agent
 does not act on it. For every field the model gave, gold line or not, how
 often its quote was found and the field kept, and how often the evidence
@@ -106,13 +107,17 @@ class Scores:
     # Per field the model gave: kept with its quote found, or dropped.
     kept: Counter[str] = field(default_factory=Counter)
     dropped: Counter[str] = field(default_factory=Counter)
+    # The spelling each label is counted under, by its uniform form. The
+    # model and the rules share it.
+    spelled: dict[str, str] = field(default_factory=dict)
 
     @property
     def accuracy(self) -> float | None:
         return self.agreed / self.messages if self.messages else None
 
     def _label(self, name: str) -> LabelScore:
-        return self.labels.setdefault(name, LabelScore(name))
+        spelled = self.spelled.setdefault(_uniform(name), name)
+        return self.labels.setdefault(spelled, LabelScore(spelled))
 
     def _field(self, name: str) -> FieldScore:
         return self.fields.setdefault(name, FieldScore(name))
@@ -127,7 +132,7 @@ class Scores:
         self._label(item.label)
         if found is not None:
             self._label(found)
-        if found == item.label:
+        if found is not None and same_label(found, item.label):
             self.agreed += 1
             self._label(item.label).true_positive += 1
         else:
@@ -150,8 +155,13 @@ class Scores:
 
 
 def score(outcomes: Iterable[Outcome]) -> tuple[Scores, Scores]:
-    """The scores of the model and of the rules, over the same messages."""
-    model, rules = Scores(), Scores()
+    """The scores of the model and of the rules, over the same messages. A
+    label the gold set spells in several ways counts under the first."""
+    outcomes = list(outcomes)
+    spelled: dict[str, str] = {}
+    for outcome in outcomes:
+        spelled.setdefault(_uniform(outcome.item.label), outcome.item.label)
+    model, rules = Scores(spelled=spelled), Scores(spelled=spelled)
     for outcome in outcomes:
         model.add(outcome.item, outcome.decision)
         rules.add(outcome.item, outcome.baseline)

@@ -44,15 +44,22 @@ class GoldItem(BaseModel):
 
 
 def load_gold(path: Path) -> list[GoldItem]:
-    """The items of the gold file at ``path``. A line that is no JSON, does
-    not fit the format, or names a message a second time is a
-    :class:`ConfigError` naming the line."""
+    """The items of the gold file at ``path``. A file that cannot be read,
+    such as one that is not UTF-8, is a :class:`ConfigError`. So is a line
+    that is no JSON, does not fit the format, or names a message a second
+    time, with the number of the line."""
     if not path.is_file():
         raise ConfigError(f"no gold file {path.name}")
     items: list[GoldItem] = []
     seen: set[MessageRef] = set()
-    # utf-8-sig: an editor may start the file with the mark of UTF-8.
-    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    try:
+        # utf-8-sig: an editor may start the file with the mark of UTF-8.
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, ValueError) as exc:
+        # A ValueError: a file in another encoding than UTF-8.
+        raise ConfigError(
+            f"the gold file {path.name} cannot be read ({type(exc).__name__})"
+        ) from None
     for number, line in enumerate(lines, 1):
         text = line.strip()
         if not text or text.startswith("#"):

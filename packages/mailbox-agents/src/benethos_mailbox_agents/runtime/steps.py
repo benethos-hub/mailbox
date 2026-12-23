@@ -32,7 +32,6 @@ from ..errors import (
     MailboxAgentError,
     MailboxRefusedError,
     MessageGoneError,
-    UnavailableError,
 )
 from ..logbook import messages, record
 from ..records import Decision, MailMessage, MessageRef, StepResult
@@ -310,13 +309,13 @@ class StepRunner:
         ref = message.ref
         try:
             requests = await self.agent.effect(decision, message, self.context(calls))
+            # Marked ahead: however the actions end half way, a move may
+            # have taken the message out of what admit lets in. The effect
+            # is then asked again, also after a restart, and finds what is
+            # done there already.
+            if requests:
+                self._store.set_cut_off(ref, True)
             await self._effects(requests)
-        except UnavailableError:
-            # Some of its actions may be taken, a move may have taken the
-            # message out of what admit lets in: the effect is asked again,
-            # also after a restart, and finds what is done there already.
-            self._store.set_cut_off(ref, True)
-            raise
         except MailboxRefusedError as exc:
             return self._refused(ref, attempts, exc, "effect")
         self._store.set_cut_off(ref, False)

@@ -36,7 +36,7 @@ of a model call is never kept on a server (decided 2026-11-25).
 
 | Table | Holds |
 |---|---|
-| `cursor` | the feed state token |
+| `cursor` | the feed state token, and the ids of the accounts it was read for (revision 12, 2026-12-23) |
 | `passes` | when the loop last showed progress, after a message, a pass or a slice of a wait, for the health check, and while it waits the code of the error it waits after and since when, for `status` and the cockpit: that of the gateway, such as `budget_spent`, of the mailbox service, of the database of the state or of a pass that fails. For accounts their ids stand behind the code, `account_unavailable: acc_1, acc_2` |
 | `messages` | message id, account id, state, attempts, next attempt, and whether an upstream away cut off its effect, so the worker goes on to it without `admit`, also after a restart (revision 10, 2026-12-07) |
 | `steps` | message, step, prompt version, model alias and the model reported, result, tokens, duration. A baseline's prompt version is the agent version, with `/` and the prompt version after it when the agent has one, such as `5/v4` |
@@ -85,7 +85,9 @@ its effect was cut off. None of the rows before is. `r0011_counters`
 (2026-12-20) sets the counting keys of `steps`, `actions`, `calls` and
 `examples` on PostgreSQL past the rows they hold, for a state that
 `storage move` copied before a move did so itself. It changes no
-table, and on SQLite it has nothing to do. The tables as
+table, and on SQLite it has nothing to do. `r0012_cursor_accounts`
+(2026-12-23) adds to `cursor` the accounts it was read for, empty for
+the row before. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 

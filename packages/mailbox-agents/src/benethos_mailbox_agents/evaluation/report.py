@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ..contract import Agent
+from ..errors import ConfigError
 from .scoring import Outcome, Scores, score
 
 __all__ = ["build", "render", "write"]
@@ -123,7 +124,8 @@ def _slug(text: str) -> str:
 
 def write(report: dict[str, Any], folder: Path) -> Path:
     """Write ``report`` to ``folder/<agent>/``, named by date, versions and
-    model alias. A second run on the same day replaces the first."""
+    model alias. A second run on the same day replaces the first. A folder
+    that takes no file is a :class:`ConfigError`."""
     name = "-".join(
         _slug(part)
         for part in (
@@ -136,8 +138,14 @@ def write(report: dict[str, Any], folder: Path) -> Path:
     path = folder / report["agent"] / f"{name}.json"
     # A recognizer scored alone names itself in prompt_version, and so in
     # the name of the file.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(report, indent=2) + "\n").encode("utf-8"))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((json.dumps(report, indent=2) + "\n").encode("utf-8"))
+    except OSError as exc:
+        raise ConfigError(
+            f"the report cannot be written to {folder} ({type(exc).__name__}): "
+            "name another folder with --reports"
+        ) from None
     return path
 
 

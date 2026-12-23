@@ -19,7 +19,15 @@ version: one of another version than the agents' ends the worker
    place until the last account caught up, so a restart in between runs
    the backfill of all once more and loses nothing. An account that cannot
    list a folder, such as POP3 the sent folder, has none to give and is
-   left out.
+   left out. An account not granted for the moment needs the same without
+   an expired feed (2026-12-23): the service leaves its changes out of the
+   feed without a word, and the state moves past them. So after each read
+   the accounts granted are asked, and one that is missing, of `ACCOUNTS`
+   or of those the cursor was read for, is owed its mail of
+   `BACKFILL_DAYS`, logged as `feed.account_left_out`. An account that is
+   gone for good holds the cursor in the state file until it is taken out
+   of `ACCOUNTS`, or, where that is not set, until a start finds the
+   cursor expired, as after a `410`.
 2. For each event the agent routes to `decide`, record the message as
    `pending`. Hand each one routed to `observe` to the agent at once, and
    record it as `pending` when `decide_again` says so: an agent that
@@ -89,6 +97,12 @@ cursor are observed once more, which changes nothing.
 A key whose budget is spent is waited for as a gateway away, and the
 state notes what the loop waits for until a pass finds it answering.
 
+A mail no text can be made of, its HTML being such that the reading of it
+fails, is such a message (2026-12-23): it counts an attempt and is
+`failed` after `MAX_ATTEMPTS`, and an update of it is left. The line
+`messages.step_failed` names it as a `MessageUnreadableError`, with
+nothing of the mail.
+
 A mailbox service that answers its version but fails otherwise for one
 message alone, with a `500`, would end every pass at that message. So the
 worker counts the passes that end at the same message in a row, and at
@@ -104,7 +118,10 @@ upstream away, logged as `worker.pass_failed` with its wait (decided
 2026-11-20).
 
 A worker that is told to stop ends its pass after the message it is at.
-The cursor stays where it was, and the next start takes up the rest.
+With `MODEL_CALLS_AT_ONCE` above 1 those are the messages under way, and
+no other of the batch is begun (2026-12-23). What was decided of them is
+stored. The cursor stays where it was, and the next start takes up the
+rest.
 
 An upstream away in the middle of a message's actions may leave some of
 them taken: `filing` has moved the message out of the inbox, and setting
@@ -112,7 +129,10 @@ its keyword failed. When the worker runs that message again, it goes on to
 its effect without asking `admit`, which would refuse it outside the
 inbox, and the executor finds what is done there already (2026-11-20). The
 worker keeps this mark in the state file, so it holds over a restart in
-between (2026-12-07).
+between (2026-12-07). It writes the mark before the first action and
+takes it off after the last (2026-12-23), so a process that ends between
+two actions, or a database of the state that goes away there, leaves it
+as well.
 
 The executor takes the actions of a message in order, records each with
 what was there before and only then takes it, and counts what became of

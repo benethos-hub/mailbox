@@ -357,6 +357,7 @@ async def test_the_text_that_goes_along_is_cut(handing_world: Wired) -> None:
 
     [(_, _, [_, text])] = caller.calls
     assert text["text"] == (
+        f"{handovers.MAIL_NOTE}\n"
         f"From: {'n' * 300} <{'a' * 320}>\nSubject: {'s' * 300}\n\n{'t' * 8000}"
     )
 
@@ -388,7 +389,8 @@ async def test_the_text_and_the_files_go_along_where_a_rule_names_them(
     data, text, file = parts
     assert data["data"]["message_id"] == "m1"
     assert text == {
-        "text": "From: Some One <someone@example.test>\nSubject: Hello\n\nHello.",
+        "text": f"{handovers.MAIL_NOTE}\n"
+        "From: Some One <someone@example.test>\nSubject: Hello\n\nHello.",
         "mediaType": "text/plain",
     }
     assert file == {

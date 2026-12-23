@@ -195,7 +195,7 @@ class Worker:
         away: UnavailableError | None = None
         try:
             await self.process_due()
-            if not self._waiting or self._only_these_wait():
+            if self._only_these_wait():
                 await self.tick(self._behind())
         except UnavailableError as exc:
             away = exc
@@ -205,7 +205,7 @@ class Worker:
         await sends.follow(self.agent, self.store, self._mailbox, self.metrics)
         now = self._now()
         if (reached := self.feed.settle()) is not None:
-            self.store.set_cursor(reached, now)
+            self.store.set_cursor(reached, now, self.feed.stands_for)
         self.store.set_progress(now)
         self._purge(now)
         self._forget_ended()
@@ -272,7 +272,12 @@ class Worker:
         ``tried``."""
         rows = sorted(rows, key=lambda row: self._suspects(row.ref))
         ahead = await decide_ahead(
-            self.runner, rows, self.store, self._now, skips=self._skips, met=self._met
+            self.runner,
+            rows,
+            self.store,
+            self._now,
+            skips=lambda ref: self._stopping() or self._skips(ref),
+            met=self._met,
         )
         taken = 0
         for row in rows:

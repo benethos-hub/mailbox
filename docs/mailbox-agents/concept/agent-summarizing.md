@@ -90,7 +90,9 @@ mail was received, else its date. Among mails received at once the date
 decides, which the service leaves in the order they came. Mail put into
 a mailbox together, as a copy or an import, shares its received time:
 the live check found the reply of the invented mail before the mail it
-answers, both received in the same second (measured 2026-12-03).
+answers, both received in the same second (measured 2026-12-03). The
+service lists the newest mails of a long thread: a mail older than those
+is given alone, never with later ones (2026-12-23).
 
 ## Which mail
 

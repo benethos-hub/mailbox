@@ -87,6 +87,7 @@ _REVISIONS = (
     "revisions/versions/r0009_held",
     "revisions/versions/r0010_cut_off",
     "revisions/versions/r0011_counters",
+    "revisions/versions/r0012_cursor_accounts",
 )
 
 # A dependency some modules may import and no other: the modules that are
@@ -111,7 +112,8 @@ CONFINED: dict[str, frozenset[str]] = {
     # The parts of the state file, its tables, its revisions.
     "sqlalchemy": frozenset(map(_STORE, (*_PARTS, "schema", "store", *_REVISIONS))),
     # A revision that changes no table, such as r0011, needs no alembic.
-    "alembic": frozenset(map(_STORE, _REVISIONS)) - {_STORE(_REVISIONS[-1])},
+    "alembic": frozenset(map(_STORE, _REVISIONS))
+    - {_STORE("revisions/versions/r0011_counters")},
     # The mailbox service, behind one package (decided 2026-11-30).
     "benethos_mailbox_client": frozenset(
         f"sources/mailbox/{name}.py" for name in _MAILBOX
@@ -124,7 +126,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "errors/base.py",
             *("logbook/output.py", "logbook/activity.py"),
             *("logbook/catalogue/feed.py", "logbook/catalogue/worker.py"),
-            *("runtime/calling.py", "runtime/model.py"),
+            *("runtime/calling.py", "runtime/handovers.py", "runtime/model.py"),
             *("settings/folders.py", "settings/model.py"),
             *("sources/mailbox/mappers.py", "sources/mailbox/service.py"),
             *("errors/state_file.py", "settings/database.py"),

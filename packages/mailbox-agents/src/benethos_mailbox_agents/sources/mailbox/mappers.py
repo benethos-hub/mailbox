@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from benethos_mailbox_client import models as wire
 from benethos_mailbox_common.mail import plaintext
 
+from ...errors import MessageUnreadableError
 from ...records import (
     Address,
     Attachment,
@@ -36,6 +37,17 @@ def _addresses(found: Iterable[wire.Address]) -> tuple[Address, ...]:
     return tuple(_record(a) for a in found)
 
 
+def _text(found: wire.Message) -> str:
+    """The text part, else the visible text of the HTML part, as the mail
+    page and the MCP server read it. A mail none can be made of is
+    refused, so the loop goes on with the next."""
+    text, html = sound_or_none(found.text_body), sound_or_none(found.html_body)
+    try:
+        return plaintext.mail_text(text, html)
+    except plaintext.UnreadableError as exc:
+        raise MessageUnreadableError(str(exc)) from None
+
+
 def as_headline(ref: MessageRef, found: wire.MessageSummary) -> Headline:
     with as_described():
         subject = sound_or_none(found.subject)
@@ -58,11 +70,7 @@ def as_message(
             date=found.date,
             received=found.received,
             keywords=tuple(map(sound, found.keywords)),
-            # The text part, else the visible text of the HTML part,
-            # as the mail page and the MCP server read it.
-            text=plaintext.mail_text(
-                sound_or_none(found.text_body), sound_or_none(found.html_body)
-            ),
+            text=_text(found),
             attachments=tuple(
                 Attachment(
                     filename=sound_or_none(a.filename),

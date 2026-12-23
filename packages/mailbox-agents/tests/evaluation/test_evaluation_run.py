@@ -253,6 +253,29 @@ def test_eval_against_another_line_is_an_error_to_correct(
     assert not (tmp_path / "reports").exists()
 
 
+def test_eval_says_that_the_report_cannot_be_written(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """After the numbers, which the run paid for."""
+    configure(monkeypatch)
+    service.add(wire_message("m1"), change=None)
+    path = tmp_path / "gold.jsonl"
+    path.write_text(
+        '{"account_id": "acc1", "message_id": "m1", "label": "counted"}\n',
+        encoding="utf-8",
+    )
+    asked = ["eval", "--agent", "counting", "--gold", str(path)]
+
+    assert main([*asked, "--reports", str(path)]) == 2
+
+    said = capsys.readouterr()
+    assert "accuracy" in said.out
+    assert "name another folder with --reports" in said.err
+
+
 def test_eval_needs_a_gold_file(
     service: FakeService,
     monkeypatch: pytest.MonkeyPatch,

@@ -172,14 +172,14 @@ class AwaitingReply(Classifier):
         self, message: MailMessage, context: Context
     ) -> list[ActionRequest]:
         """A later message from another sender closes the items of its
-        thread. An automatic answer does not."""
-        if automatic(message):
+        thread. An automatic answer does not, nor one that names no
+        sender, as :meth:`_answered` reads it."""
+        sender = address(message)
+        if not sender or automatic(message):
             return []
         requests: list[ActionRequest] = []
-        sender = address(message)
         for item, sent in await self._earlier(message, context):
-            owner = address(sent)
-            if sender and sender == owner:
+            if sender == address(sent):
                 continue
             await context.items.close(item.ref, REPLIED)
             requests += self._take_off(item)

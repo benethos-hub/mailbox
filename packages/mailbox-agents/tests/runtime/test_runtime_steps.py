@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from datetime import timedelta
@@ -15,6 +16,7 @@ from benethos_mailbox_agents.errors import (
     ConfigError,
     GatewayUnavailableError,
     MailboxUnavailableError,
+    StateUnavailableError,
 )
 from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.runtime.calling import backoff
@@ -262,6 +264,35 @@ async def test_a_message_cut_off_goes_on_to_its_effect_after_a_restart(
     with pytest.raises(MailboxUnavailableError):
         await runner(steps_world, effects=Away()).process(REF)
     steps_world.service.messages[(ACCOUNT, "m1")]["folder_ids"] = ["sent"]
+
+    effects = Collected()
+    assert await runner(steps_world, effects=effects).process(REF) == "done"
+    assert effects.requests
+    assert not steps_world.store.cut_off(REF)
+
+
+@pytest.mark.parametrize("ends", [asyncio.CancelledError, StateUnavailableError])
+async def test_an_effect_cut_off_in_any_way_is_gone_on_with(
+    steps_world: Wired, monkeypatch: pytest.MonkeyPatch, ends: type[BaseException]
+) -> None:
+    """The process ended, or the state away, between two actions: the
+    first moved the message where ``admit`` refuses it. No mark can be
+    written then, so it was written before."""
+    set_cut_off = steps_world.store.set_cut_off
+
+    class HalfWay(Collected):
+        async def __call__(self, requests: list[ActionRequest]) -> None:
+            steps_world.service.messages[(ACCOUNT, "m1")]["folder_ids"] = ["sent"]
+            monkeypatch.setattr(steps_world.store, "set_cut_off", away)
+            raise ends(*(() if ends is asyncio.CancelledError else (1, "away")))
+
+    def away(ref: MessageRef, cut: bool) -> None:
+        raise StateUnavailableError(1, "away")
+
+    steps_world.fake_gateway.answer(MATCH)
+    with pytest.raises(ends):
+        await runner(steps_world, effects=HalfWay()).process(REF)
+    monkeypatch.setattr(steps_world.store, "set_cut_off", set_cut_off)
 
     effects = Collected()
     assert await runner(steps_world, effects=effects).process(REF) == "done"

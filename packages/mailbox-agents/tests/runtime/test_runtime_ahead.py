@@ -343,3 +343,25 @@ async def test_at_one_nothing_runs_ahead(late: Wired) -> None:
 
     assert _gateway(late).most == 1
     assert [state_of(late, m) for m in MAILS[:4]] == ["done"] * 4
+
+
+async def test_a_stop_begins_no_further_message(
+    late: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Told to stop at the first answer, the worker ends with the messages
+    under way: the time it has for a stop is that of one model call."""
+    ids = tuple(f"m{n}" for n in range(10, 20))
+    _queue(late, *ids)
+    late.fake_gateway.answer(*[MATCH] * 10)
+    stop, handle = asyncio.Event(), late.fake_gateway.handle
+
+    def last(request: httpx.Request) -> httpx.Response:
+        stop.set()
+        return handle(request)
+
+    monkeypatch.setattr(late.fake_gateway, "handle", last)
+
+    async with asyncio.timeout(5):
+        await _worker(late).run(stop)
+
+    assert 1 <= len(late.fake_gateway.requests) <= 4

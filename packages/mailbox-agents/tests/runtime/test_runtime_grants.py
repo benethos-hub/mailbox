@@ -55,6 +55,15 @@ async def test_without_the_right_it_does_not_start(actions_world: Wired) -> None
     )
 
 
+async def test_an_account_not_granted_now_is_not_judged(actions_world: Wired) -> None:
+    """A right that lacks on an account granted ends the agent. One not
+    granted at all is away, and the loop goes on with the others."""
+    named = settings(stage="full", accounts=[ACCOUNT, "gone"])
+    actions_world.service.me_accounts[ACCOUNT] = {"operations": ["share_attachment"]}
+
+    await grants.ensure(Linking(named), actions_world.mailbox, set())
+
+
 @pytest.mark.parametrize(
     ("agent", "stage"),
     [(Linking, "suggest"), (Telling, "full"), (Every, "full")],

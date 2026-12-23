@@ -111,3 +111,18 @@ def test_one_account_away_leaves_the_others_their_names(tmp_path: Path) -> None:
     assert "About m1" in page and "About m9" not in page
     assert "An account did not answer: its mail shows the ids alone." in page
     assert "The mailbox service did not answer" not in page
+
+
+def test_a_code_with_a_mark_of_direction_shows_it_escaped(tmp_path: Path) -> None:
+    """What the state notes of a wait is a value of the state like any
+    other: no mark in it turns the line on a page around."""
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        store.set_waiting("co\u202ede\x1b", NOW - timedelta(hours=3))
+        store.set_progress(NOW)
+        client = _client(tmp_path)
+        pages = [client.get(at).text for at in ("/", "/agents", "/agents/counting")]
+
+    for page in pages:
+        assert "co\\u202ede\\x1b" in page
+        assert "\u202e" not in page and "\x1b" not in page

@@ -1,12 +1,14 @@
 """A mail that cannot be read while its account answers: in the catch-up
 after an expired feed, with news of other accounts between the passes,
-and in the command ``backfill``, which has no later pass."""
+and in the command ``backfill``, which has no later pass. And the
+catch-up of an account that was not granted for a while."""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -17,10 +19,12 @@ from benethos_mailbox_agents.errors import (
     AccountUnavailableError,
     MailboxUnavailableError,
 )
+from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.runtime.loop import Worker
 
 from ..agents_fake import wire_message
-from ..agents_helpers import Wired, settings, worker
-from .accounts_helpers import OTHER, Waits, fails, gap, ref, state
+from ..agents_helpers import Echo, Wired, settings, worker
+from .accounts_helpers import OTHER, Waits, arrives, fails, gap, ref, state
 
 
 @pytest.mark.parametrize("tries", [2, 3, 5])
@@ -49,6 +53,110 @@ async def test_news_of_another_account_does_not_start_the_count_again(
     assert state(two, "last") == state(two, "gap") == ("done", 0)
     assert two.store.cursor() == two.service.state
     assert two.store.waiting() is None
+
+
+def _taken_away(world: Wired) -> list[dict[str, Any]]:
+    """The grant on the other account is taken away: neither ``/me`` nor
+    the feed names it. Answers its folders, which give it back."""
+    return world.service.folders.pop(OTHER)
+
+
+@pytest.mark.parametrize("restarts", [False, True])
+@pytest.mark.parametrize("named", [[], ["acc1", OTHER]])
+async def test_mail_of_an_account_not_granted_for_a_while_is_taken_up(
+    two: Wired,
+    restarts: bool,
+    named: list[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The feed names nothing of it and its state moves on. So the stored
+    cursor stays, also over a restart, until the account has caught up."""
+
+    def new() -> Worker:
+        return worker(two, Echo(settings(stage="full", accounts=named)))
+
+    run = new()
+    await run.run_pass()
+    arrives(two, "before")
+    await run.run_pass()
+    cursor = two.store.cursor()
+    folders = _taken_away(two)
+    arrives(two, "gap")
+    arrives(two, "gap", account_id="acc1")
+
+    with caplog.at_level(logging.WARNING, logger="benethos_mailbox_agents"):
+        for number in range(3):
+            run = new() if restarts else run
+            await run.run_pass()
+            arrives(two, f"n{number}", account_id="acc1")
+            two.clock.advance(hours=1)
+
+    assert state(two, "gap", "acc1") == state(two, "n0", "acc1") == ("done", 0)
+    assert two.store.message(ref("gap")) is None
+    assert two.store.cursor() == cursor
+    said = [r.getMessage() for r in caplog.records]
+    line = "echo found account acc2 left out of the feed and owes it its mail"
+    assert said.count(line) == (3 if restarts else 1)
+    waiting = two.store.waiting()
+    assert waiting is not None and waiting.code == "account_unavailable: acc2"
+
+    two.service.folders[OTHER] = folders
+    run = new() if restarts else run
+    await run.run_pass()
+
+    assert state(two, "gap") == state(two, "n2", "acc1") == ("done", 0)
+    assert two.store.cursor() == two.service.state
+    assert two.store.waiting() is None
+
+
+async def test_a_pass_cut_off_where_an_account_is_missing_loses_no_event(
+    two: Wired,
+) -> None:
+    """The pass that finds the account missing ends early: the next reads
+    the same events again."""
+    run = worker(two, Waits(settings(stage="full")))
+    await run.run_pass()
+    _taken_away(two)
+    arrives(two, "a1", account_id="acc1")
+    two.service.broken = {"a1"}
+    with pytest.raises(MailboxUnavailableError):
+        await run.run_pass()
+
+    two.service.broken = set()
+    await run.run_pass()
+
+    assert state(two, "a1", "acc1") == ("done", 0)
+
+
+async def test_what_the_agent_follows_there_is_observed_once_it_is_back(
+    two: Wired,
+) -> None:
+    """An update of the time without the grant is in no feed either."""
+    run = worker(two)
+    await run.run_pass()
+    seen: list[str] = []
+    whole = run.feed.observe
+
+    async def observe(of: MessageRef) -> bool:
+        seen.append(f"{of.account_id}/{of.message_id}")
+        return await whole(of)
+
+    run.feed.observe = observe  # type: ignore[method-assign]
+    for account_id in ("acc1", OTHER):
+        two.service.add(wire_message("item", account_id=account_id), None)
+        followed = ref("item", account_id)
+        due = two.clock() + timedelta(days=9)
+        two.store.open_item(followed, None, due, two.clock())
+    folders = _taken_away(two)
+    await run.run_pass()
+    assert seen == []
+
+    two.service.folders[OTHER] = folders
+    two.clock.advance(hours=1)
+    await run.run_pass()
+    await run.run_pass()
+
+    assert seen == ["acc2/item"]
 
 
 @pytest.mark.parametrize("kind", ["provider", "service"])

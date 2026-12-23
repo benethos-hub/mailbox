@@ -193,6 +193,15 @@ def test_letters_and_digits_count_for_the_shortest_quote() -> None:
     assert contains("Rechnung 4711", "Rechnung 4711")
 
 
+@pytest.mark.parametrize("first", [True, False])
+def test_what_code_found_backs_no_other_item_of_its_name(first: bool) -> None:
+    by_rule = Evidence(field=LABEL, value="internal", quote="", found=True)
+    invented = Evidence(field=LABEL, value="bank", quote="Ihr Kontoauszug liegt bei")
+    items = (by_rule, invented) if first else (invented, by_rule)
+
+    assert check(_decision(*items), PARTS).refused == "evidence"
+
+
 def test_a_quote_does_not_span_two_parts() -> None:
     label = Evidence(field=LABEL, value="invoice", quote="Rechnung Sehr geehrte")
 

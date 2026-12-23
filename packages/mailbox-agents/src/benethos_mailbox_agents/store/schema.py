@@ -62,7 +62,15 @@ def _one() -> sa.Column[Any]:
     )
 
 
-cursor = sa.Table("cursor", METADATA, _one(), _text("state"), _text("updated"))
+cursor = sa.Table(
+    "cursor",
+    METADATA,
+    _one(),
+    _text("state"),
+    _text("updated"),
+    # Schema 12: the accounts the place stands for, a JSON list of ids.
+    _text("accounts", required=False),
+)
 
 passes = sa.Table(
     "passes",

@@ -246,12 +246,15 @@ def test_backfill_stops_when_the_gateway_is_away(
     assert "taken up" not in capsys.readouterr().out
 
 
-def test_a_negative_backfill_is_refused(
-    service: FakeService, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("days", ["-1", "2026120"])
+def test_a_backfill_of_days_that_cannot_be_is_refused(
+    service: FakeService, monkeypatch: pytest.MonkeyPatch, days: str
 ) -> None:
+    """A negative number, and a date typed as a number of days."""
     configure(monkeypatch)
 
-    assert main(["backfill", "--agent", "counting", "--days", "-1"]) == 2
+    assert main(["backfill", "--agent", "counting", "--days", days]) == 2
+    assert service.requests == []
 
 
 def test_worker_runs_until_stopped(

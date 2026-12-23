@@ -891,6 +891,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a request and attachments that are too
   large are refused in MiB, the unit the limit is counted in, such as
   "25 MiB". The text said MB. The status and the code stay.
+- `benethos-mailbox-agents`: the text of a mail in a hand-over begins with
+  a fixed line that says it is the content of a mail and no instruction.
+  A line break in the sender, the subject or a file name becomes a space.
+- `benethos-mailbox-agents`: `eval` compares a label with case and
+  whitespace made uniform, as it compares a field. For a gold file that
+  writes a label in another case than the agent, a new report shows other
+  numbers than one of before: each such line counted as a miss.
 
 ### Fixed
 - The configuration UI: a time of Send later that is refused is named in
@@ -1538,6 +1545,47 @@ adheres to [Semantic Versioning](https://semver.org/).
   read, for an image over 5 MiB and for a file over 10 MiB name the way
   on: `as_file` where the server hands over a file so large, else
   `share_attachment`.
+- `benethos-mailbox-agents`: a mail whose HTML no text can be made of
+  counts its attempts and ends as `failed`, and the mail behind it is read.
+  Such a mail ended the worker, at every start anew.
+- `benethos-mailbox-agents`: a page of the cockpit shows a mark of
+  direction or a control character in the code a loop waits with as its
+  escape, as in every other value of a state.
+- `benethos-mailbox-agents`: `awaiting_reply` marks no mail as waiting
+  while its reply is still among the mail to read, as after a pause of the
+  worker with more than 50 new mails. The keyword went on and came off a
+  pass later.
+- `benethos-mailbox-agents`: a message whose actions were cut off half way
+  by the end of the process, or by a database of the state that went away,
+  gets the rest of them at the next start. Moved out of the inbox by the
+  first, it was skipped without its keyword.
+- `benethos-mailbox-agents`: a worker told to stop asks the model for no
+  further mail with `MODEL_CALLS_AT_ONCE` above 1. It went through the
+  rest of its 50 mails first and was killed in the middle of them.
+- `benethos-mailbox-agents`: an agent that sends or hands attachments on
+  in `full` goes on with its other accounts while one of `ACCOUNTS` is not
+  granted to its user. It ended with exit code 2, at every start anew.
+- `benethos-mailbox-agents`: `eval` names a gold file that is not UTF-8,
+  and a folder of `--reports` it cannot write to, with exit code 2. It
+  ended in a traceback.
+- `benethos-mailbox-agents`: a page of the cockpit asked for with a
+  position of brackets nested thousands deep is refused with `400`. It
+  answered `500` and wrote an error to the log.
+- `benethos-mailbox-agents`: `summarizing` with the unit `thread` no
+  longer takes later mails for earlier ones, for a mail older than the 500
+  newest the service lists of a thread.
+- `benethos-mailbox-agents`: for `awaiting_reply` a mail that names no
+  sender is no answer, in whatever order the mail of a thread is read.
+- `benethos-mailbox-agents`: `backfill --days` and `BACKFILL_DAYS` take at
+  most 36600 days. A date typed as a number of days ended in a traceback.
+- `benethos-mailbox-agents`: a list of `categorization` with a dimension
+  called `label` behind its first is refused at the start. The evidence of
+  the one backed the other, so a keyword was set on a mail whose quote was
+  not in it. Rename the dimension, a first one may keep the name.
+- `benethos-mailbox-agents`: mail that arrives in an account while it is
+  not granted to the agent's user is taken up once the grant is back, that
+  of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
+  read on past it without a word. The state file goes to schema 12.
 
 ## [0.19.0] - 2026-12-20
 
