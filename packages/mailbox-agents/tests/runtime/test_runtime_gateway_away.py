@@ -140,3 +140,24 @@ async def test_waiting_mail_holds_up_no_other_mail_and_no_tick(
     assert (asked, len(world.fake_gateway.requests)) == (2 * passes, 2 * passes + 2)
     assert world.store.counts()["pending"] == waiting
     assert {_attempts(world, f"w{i:03}") for i in range(waiting)} == {0}
+
+
+async def test_nothing_is_held_against_a_mail_that_ended_at_its_fetch(
+    world: Wired,
+) -> None:
+    """It waited for the gateway once, and what was noted of it then went
+    only with a mail that goes through."""
+    run = worker(world, max_attempts=1)
+    await run.run_pass()
+    _queue(world, "m1")
+    await run.run_pass()
+    assert run._held == {ref("m1")} == run.runner.watch.suspected
+
+    world.clock.advance(hours=2)
+    world.service.instead = lambda request: (
+        httpx.Response(503) if "/messages/m1" in request.url.path else None
+    )
+    await run.run_pass()
+
+    assert state_of(world, "m1") == "failed"
+    assert run._held == set() == run.runner.watch.suspected

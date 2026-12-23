@@ -92,6 +92,15 @@ class _Messages(_Rows):
         with self._conn() as conn:
             return [_message_row(row) for row in conn.execute(query)]
 
+    def pending(self) -> set[MessageRef]:
+        """Every ``pending`` message, due or not."""
+        query = sa.select(_m.account_id, _m.message_id).where(_m.state == "pending")
+        with self._conn() as conn:
+            return {
+                MessageRef(account_id=account, message_id=message)
+                for account, message in conn.execute(query)
+            }
+
     def messages(
         self, state: str | None = None, limit: int | None = None
     ) -> list[MessageRow]:

@@ -100,6 +100,15 @@ class Watch(Generic[E]):
         self._suspected.discard(ref)
 
     @property
+    def suspected(self) -> frozenset[MessageRef]:
+        """The messages something is held against."""
+        return frozenset(self._suspected)
+
+    def keep(self, refs: set[MessageRef]) -> None:
+        """Nothing is held against a message but one of ``refs``."""
+        self._suspected &= refs
+
+    @property
     def unsure(self) -> bool:
         """Whether one message failed last and nothing was asked after it."""
         return self._open and self.away is None

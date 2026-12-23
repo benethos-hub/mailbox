@@ -88,6 +88,15 @@ class Accounts:
         account is away the next time."""
         self._watches[ref.account_id].cleared(ref)
 
+    def suspected(self) -> set[MessageRef]:
+        """The messages something is held against, of every account."""
+        return {ref for watch in self._watches.values() for ref in watch.suspected}
+
+    def keep(self, refs: set[MessageRef]) -> None:
+        """Nothing is held against a message but one of ``refs``."""
+        for watch in self._watches.values():
+            watch.keep(refs)
+
     def gone(self, account_id: str, error: AccountUnavailableError) -> None:
         """The account was asked for itself, not for a message, and is
         away."""

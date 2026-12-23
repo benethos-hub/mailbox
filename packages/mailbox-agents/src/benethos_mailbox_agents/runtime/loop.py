@@ -208,6 +208,7 @@ class Worker:
             self.store.set_cursor(reached, now)
         self.store.set_progress(now)
         self._purge(now)
+        self._forget_ended()
         self.metrics.state(self.store, now)
         record(
             worker.PassDone(
@@ -399,6 +400,18 @@ class Worker:
         days = self.settings.prompt_retention_days
         self.store.purge_calls(now - timedelta(days=days))
         self.runner.examples.purge(now)
+
+    def _forget_ended(self) -> None:
+        """Hold nothing against a message that is no longer pending: one
+        may end another way than by going through, such as at a fetch."""
+        watch = self.runner.watch
+        noted = self._held | watch.suspected | self.accounts.suspected()
+        if noted <= self._waiting:
+            return
+        pending = self.store.pending()
+        self._held &= pending
+        watch.keep(pending)
+        self.accounts.keep(pending)
 
     def _wait_after(self, error: UnavailableError) -> float:
         """The wait after an upstream that is away, logged as such."""
