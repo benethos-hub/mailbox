@@ -4,18 +4,22 @@ one of the largest size."""
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Mapping
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.web import limits
 from benethos_mailbox_service.web.limits import RequestLimits
+from benethos_mailbox_service.web.pages.session import COOKIE
 
 from ...clocks import Seconds
 from ...conftest import bearer_for
+from ...route_helpers import iter_route_contexts
 from .connect_helpers import Connected
 
 BODY = b'{"email": "someone@example.org", "provider": "nothing"}'
@@ -137,3 +141,33 @@ def test_a_form_of_a_sign_in_has_a_small_limit(
     assert posted(app, "/ui/login", form, large)[0] == 413
     declared = {**form, "content-length": str(len(large))}
     assert posted(app, "/ui/login", declared, large) == (413, 0)
+
+
+def test_no_form_without_a_session_is_read_past_the_small_limit(
+    settings: Settings, services: Services
+) -> None:
+    """The framework reads the fields of a form before the page asks for
+    its session. One it does not know is none."""
+    app = _app(settings, services, signed_in=0, anonymous=0)
+    large = b"password=" + b"y" * limits.MAX_SIGN_IN_BODY
+    form = {
+        "content-type": "application/x-www-form-urlencoded",
+        "content-length": str(len(large)),
+    }
+    paths = {
+        re.sub(r"\{\w+\}", "x", context.path)
+        for context in iter_route_contexts(app.routes)
+        if context.path.startswith("/ui/")
+        and "POST" in (getattr(context, "methods", None) or set())
+    }
+    assert len(paths) > 60
+    for held in ({}, {"cookie": f"{COOKIE}=not-known"}):
+        taken = {path: posted(app, path, {**form, **held}, large)[1] for path in paths}
+        assert {path for path, read in taken.items() if read} == set()
+
+
+def test_a_form_of_a_known_session_has_the_whole_limit(ui: TestClient) -> None:
+    field = "y" * (2 * limits.MAX_SIGN_IN_BODY)
+    # Read, and refused for its missing token.
+    answer = ui.post("/ui/time-zone", data={"time_zone": field})
+    assert answer.status_code not in (413, 500)

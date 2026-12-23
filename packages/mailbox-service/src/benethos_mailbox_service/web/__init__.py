@@ -50,7 +50,7 @@ def install(app: FastAPI) -> None:
     api.install(app)
     pages.install(app)
     app.state.request_limits = RequestLimits.of(app_services(app).settings.live)
-    app.add_middleware(BodyLimit, signs_in=pages.signs_in)
+    app.add_middleware(BodyLimit, unknown=_unknown)
     # Added after BodyLimit, so it runs before it: a refused request is
     # not read.
     app.add_middleware(RequestLimit, credential=_credential, refuse=_answer)
@@ -87,6 +87,15 @@ def install(app: FastAPI) -> None:
                 title="Incomplete form",
             )
         return validation_error(exc)
+
+
+def _unknown(request: Request) -> bool:
+    """Whether a request to the UI comes from nobody it knows: a step of
+    a sign-in, and a form without a known session. The framework reads
+    the fields of a form before the page asks for the session."""
+    return pages.owns(request) and (
+        pages.signs_in(request) or not carries_session(request)
+    )
 
 
 def _answer(request: Request, exc: MailboxServiceError) -> Response:

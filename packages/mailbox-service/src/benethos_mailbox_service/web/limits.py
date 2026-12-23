@@ -48,7 +48,8 @@ from .urls import client_address, logged_path, refuse_nul
 
 # A request body that carries the largest mail the service sends.
 MAX_BODY = mail_sizes.MESSAGE_BYTES
-# One that carries a name, a password, a code or a passkey's answer.
+# One that carries a name, a password, a code or a passkey's answer, and
+# all that is read of a form before its session is known.
 MAX_SIGN_IN_BODY = 64 * 1024
 
 
@@ -57,18 +58,19 @@ class BodyLimit:
     refusal is an ``HTTPException`` that the front end of the request
     answers in its own way."""
 
-    def __init__(self, app: ASGIApp, signs_in: Callable[[Request], bool]) -> None:
-        """``signs_in``: whether a request is a step of a sign-in."""
+    def __init__(self, app: ASGIApp, unknown: Callable[[Request], bool]) -> None:
+        """``unknown``: whether nobody is known to send a request whose
+        body is read all the same, such as a step of a sign-in."""
         self._app = app
         self._limit = MAX_BODY
-        self._signs_in = signs_in
+        self._unknown = unknown
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
         declared = _content_length(scope)
-        limit = MAX_SIGN_IN_BODY if self._signs_in(Request(scope)) else self._limit
+        limit = MAX_SIGN_IN_BODY if self._unknown(Request(scope)) else self._limit
         received = 0
 
         async def limited() -> Message:

@@ -28,7 +28,7 @@ Towards the callers of the service:
 | Requests with a credential | per API token, per UI session, per connected app of a user | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
 | Requests without a credential | per client address | 30 a minute, 15 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
 | Files of a page without a session | per client address, under `/ui/static` and `/ui/docs/static` | 120 a minute, 60 at once | `429 rate_limited` | four times `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
-| Request body | per request | 40 MiB, 64 KiB for a step of a sign-in in the UI | `413 payload_too_large` | fixed |
+| Request body | per request | 40 MiB, 64 KiB in the UI for a step of a sign-in and for a form without a known session | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
 | Ids in one request | per `get_message_summaries` and per `batch_messages` | 100, an id given twice counts once | `422` | fixed |
 | Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
@@ -144,9 +144,10 @@ The limits apply in this order. The first that refuses answers.
      outcome of 10 passwords and no more, and the others answer that the
      limit is reached, right or wrong.
 3. **While the body is read.** A body above 40 MiB is refused as soon as
-   it grows past the limit. For a step of a sign-in in the UI, which
-   anyone can send, the limit is 64 KiB. A page of the UI checks the
-   session after the body.
+   it grows past the limit. In the UI the limit is 64 KiB for what
+   anyone can send: a step of a sign-in, and a form without a known
+   session. Some pages read the fields of a form before they check the
+   session.
 4. **The domain.** Rights first (`403`, or `404` for an account the
    caller may not see). Then the discovery limit, or the send limit,
    where only mails that went out or may have count.

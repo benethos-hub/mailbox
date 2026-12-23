@@ -875,6 +875,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- UI: a form without a known session may hold 64 KiB, as one of a sign-in.
+  Some pages read up to 40 MiB of it before they asked for the session. A
+  larger one answers `413`.
 - `benethos-mailbox-service`: a link to an attachment works on the next
   try after the mail server failed, also when the hourly purge ran while
   it was read. The purge takes links that ended alone, a used one once
