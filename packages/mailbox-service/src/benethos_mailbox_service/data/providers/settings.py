@@ -16,8 +16,8 @@ from typing import Any, TypeVar
 
 from ...errors import BadRequestError
 from ..mail import authentication
-from ..models import MailServer, ServerProtocol
-from ..protocols import SMTP_PORTS
+from ..models import MailServer, ProviderType, ServerProtocol
+from ..protocols import IMAP_PORTS, JMAP_PORT, POP3_PORTS, SMTP_PORTS
 from .base import ProviderSettings
 
 N = TypeVar("N", int, float)
@@ -35,12 +35,15 @@ class Login:
 
 @dataclass(frozen=True)
 class Host:
-    """A server the settings name: its key, such as ``smtp_host``, the
-    host, and the port, 0 where none is set."""
+    """A server the settings name, as the adapter connects to it: its key,
+    such as ``smtp_host``, the host, the port, the one its security stands
+    for where none is set, and the security. The port is 0 where the
+    adapter would refuse what is set."""
 
     key: str
     host: str
     port: int
+    security: str
 
 
 def mail_server(
@@ -160,18 +163,38 @@ _AUTHSERV_ID = (
 )
 
 
-def hosts_in(settings: Mapping[str, object]) -> list[Host]:
-    """Every server the settings name: ``host`` with ``port``, ``smtp_host``
-    with ``smtp_port``, and any other ``*_host``."""
+# The default port per security of the mail server of each kind of account
+# that names one.
+_PORTS: Mapping[ProviderType, Mapping[str, int]] = {
+    ProviderType.IMAP: IMAP_PORTS,
+    ProviderType.POP3: POP3_PORTS,
+    ProviderType.JMAP: {"tls": JMAP_PORT},
+}
+
+
+def hosts_in(provider: ProviderType, settings: Mapping[str, object]) -> list[Host]:
+    """Every server the settings of an account of ``provider`` name:
+    ``host`` with ``port``, ``smtp_host`` with ``smtp_port``, and any other
+    ``*_host``."""
     found = []
     for key, value in settings.items():
-        if not (key == "host" or key.endswith("_host")):
+        if not (key == "host" or key.endswith("_host")) or value in (None, ""):
             continue
-        if not isinstance(value, str) or not value:
-            continue
-        port = settings.get(key[: -len("host")] + "port")
-        found.append(Host(key, value, port if isinstance(port, int) else 0))
+        prefix = key[: -len("host")]
+        security = str(settings.get(f"{prefix}security", "tls"))
+        ports = SMTP_PORTS if prefix == "smtp_" else _PORTS.get(provider, {})
+        port = _port(settings, f"{prefix}port", ports, security)
+        found.append(Host(key, str(value), port, security))
     return found
+
+
+def _port(
+    settings: Mapping[str, Any], key: str, ports: Mapping[str, int], security: str
+) -> int:
+    try:
+        return port_of(settings, key, ports.get(security, 0))
+    except BadRequestError:
+        return 0  # refused with its own words by the adapter
 
 
 def server_of(servers: list[MailServer], protocol: ServerProtocol) -> MailServer | None:

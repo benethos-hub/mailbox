@@ -225,7 +225,7 @@ class AccountService:
             if problem is not None:
                 raise BadRequestError(problem)
             one_line_name(display_name)
-            await self._checks.hosts(settings)
+            await self._checks.hosts(provider, settings)
             if secrets:
                 self._vault.require_ready()
             # A throwaway adapter that reads the credential from the
@@ -338,16 +338,17 @@ class AccountService:
         if secrets or self.signs_in_with_oauth(account.provider):
             self._vault.require_ready()
         if changed:
-            await self._checks.hosts(merged)
+            await self._checks.hosts(account.provider, merged)
         if not changed and not secrets:
             return None
-        moved = moved_to(before, merged)
+        moved = moved_to(account.provider, before, merged)
         if moved is not None:
             stored = [c.field for c in self._vault.info(account.id)]
             for field in stored:
                 if field not in secrets:
                     raise BadRequestError(
-                        f"the server of {moved} is new: name the credential "
+                        f"the server of {moved}, by its host, port or security, "
+                        f"is new: name the credential "
                         f"{field} again, "
                         "a stored one goes to no other server"
                     )

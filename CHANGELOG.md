@@ -265,6 +265,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: a change of an account's `security` or
+  `smtp_security` needs the credentials again, as a change of the host or
+  the port does, and so does a port that was left to its default and
+  moves with it. A port sent as text counts as its number, and a host
+  that is no text answers `400`. A stored password could be sent to
+  another port of the host without being named again.
 - `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
   answers `400`, as every other list does. It answered the first page
   again.

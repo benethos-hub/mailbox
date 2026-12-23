@@ -62,7 +62,9 @@ async def update_account(
     """Change the display name, settings or credentials. New settings or
     credentials are tried first: nothing is stored unless the provider
     accepts them. A server the settings did not name before needs every
-    credential again: a stored one goes to no other server."""
+    credential again: a stored one goes to no other server. It is another
+    one by its host, its port or its security, a port left out being the
+    one its security stands for."""
     return await accounts.update(
         caller,
         account_id,

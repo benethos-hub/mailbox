@@ -51,7 +51,7 @@ from .registry import (
     sign_in,
 )
 from .rules import is_emulated_all
-from .settings import AUTHSERV_ID, hosts_in
+from .settings import AUTHSERV_ID, Host, hosts_in
 
 __all__ = [
     "AUTHSERV_ID",
@@ -81,6 +81,7 @@ __all__ = [
     "Threads",
     "TokenSource",
     "build_provider",
+    "Host",
     "hosts_in",
     "is_emulated_all",
     "probe_server",

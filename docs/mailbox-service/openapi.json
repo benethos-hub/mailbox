@@ -3993,7 +3993,7 @@
           "accounts"
         ],
         "summary": "Update Account",
-        "description": "Change the display name, settings or credentials. New settings or\ncredentials are tried first: nothing is stored unless the provider\naccepts them. A server the settings did not name before needs every\ncredential again: a stored one goes to no other server.",
+        "description": "Change the display name, settings or credentials. New settings or\ncredentials are tried first: nothing is stored unless the provider\naccepts them. A server the settings did not name before needs every\ncredential again: a stored one goes to no other server. It is another\none by its host, its port or its security, a port left out being the\none its security stands for.",
         "operationId": "update_account",
         "security": [
           {
