@@ -1461,6 +1461,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `MAILBOX_SERVICE_DATABASE_URL` takes a server by its IPv6 address
   without a port, such as `postgresql://mailbox@[::1]/mailbox`. Port 0
   is refused. It was taken as 5432 without a word.
+- A migration of the database that fails says so: from which schema to
+  which it went, at which one the database is now, and what stopped it.
+  It named the cause alone.
 
 ## [0.19.0] - 2026-12-20
 

@@ -253,3 +253,40 @@ def test_a_step_that_asks_for_a_copy_gets_one(
         [(held,)] = copy.execute("SELECT value FROM meta WHERE key = 'schema_version'")
     copy.close()
     assert held == "26"
+
+
+@pytest.mark.parametrize(
+    ("body", "cause"),
+    [
+        ('op.execute("INSERT INTO nowhere VALUES (1)")', "no such table: nowhere"),
+        ('self.refuse("the items do not fit")', "the items do not fit"),
+        (
+            "op.execute(\"INSERT INTO items (id) VALUES ('i1')\")",
+            "conflicts with a stored record",
+        ),
+    ],
+)
+def test_a_migration_that_stops_says_where(
+    tmp_path: Path, body: str, cause: str
+) -> None:
+    """Two steps, of which the second fails: the database stands between
+    the version before and this one."""
+    path = tmp_path / "mailbox.db"
+    folder = first_in(tmp_path / "versions")
+    stored_database.Database(program(folder), path).close()
+    steps_in(folder, "def steps(self):\n    self.note('done')")
+    third = second(f"def steps(self):\n    {body}")
+    (folder / "r0028_third.py").write_text(
+        third.replace("0027", "0028").replace("version = 27", "version = 28"),
+        encoding="utf-8",
+    )
+    with pytest.raises(StorageError) as raised:
+        stored_database.Database(program(folder, newest=28), path)
+    said = str(raised.value)
+    assert said.startswith(
+        "the migration from schema 26 to 28 stopped, the database is at schema 27 now: "
+    )
+    assert cause in said
+    db = stored_database.Database(program(folder, newest=27), path)
+    assert (db.schema_version(), db.migrated) == (27, None)
+    db.close()

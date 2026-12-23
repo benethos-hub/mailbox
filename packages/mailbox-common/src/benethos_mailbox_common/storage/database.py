@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from benethos_mailbox_common.times import stamps
 
 from . import tables
-from .errors import Errors, StorageUnavailableError
+from .errors import ConflictError, Errors, StorageError, StorageUnavailableError
 from .file_place import FilePlace
 from .migrated import Migrated
 from .outage import Availability
@@ -131,9 +131,27 @@ class Database:
             if not alone:
                 raise shape.still_used(held, upto)
             notes += self._copy_before(held, upto)
-            notes += self._revisions.upgrade(conn, upto)
+            notes += self._upgraded(held, upto)
         before = held if migrated is None else migrated.before
         return Migrated(before, upto, tuple(notes))
+
+    def _upgraded(self, held: int, upto: int) -> list[str]:
+        """The revisions from ``held`` to ``upto``, and what they noted.
+        One that fails is told with where the database stands now, which
+        may be a schema no version ends at."""
+        conn = self._connection
+        try:
+            with self._place.translated():
+                return self._revisions.upgrade(conn, upto)
+        except StorageUnavailableError:
+            raise
+        except (StorageError, ConflictError) as exc:
+            with conn.begin():
+                now = tables.stored_schema(conn, self.shape)
+            raise self.shape.errors.failed(
+                f"the migration from schema {held} to {upto} stopped, the"
+                f" database is at schema {now} now: {exc}"
+            ) from None
 
     def _copy_before(self, held: int, upto: int) -> list[str]:
         """A copy of the database at schema ``held`` when a revision on
