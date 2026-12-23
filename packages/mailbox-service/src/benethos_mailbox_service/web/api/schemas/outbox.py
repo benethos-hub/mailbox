@@ -93,7 +93,7 @@ class OutboxEntry(BaseModel):
         description=(
             "The code of the last failure, or why it ended: such as "
             "`provider_unavailable`, `draft_changed`, `draft_gone`, "
-            "`cancelled_by_user`, `no_sent_copy`."
+            "`sent_directly`, `cancelled_by_user`, `no_sent_copy`."
         )
     )
     created_at: datetime

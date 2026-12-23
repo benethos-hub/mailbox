@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.mail import compose, outbound
 from benethos_mailbox_service.data.models import (
     Grant,
     OutgoingMessage,
@@ -51,7 +51,7 @@ def test_the_date_header_is_written_in_utc() -> None:
     two_hours_east = datetime(2026, 9, 24, 14, 0, tzinfo=timezone(timedelta(hours=2)))
     raw = compose.message(MESSAGE, SENDER, two_hours_east, "<id@example.com>")
     assert message_from_bytes(raw)["Date"] == "Thu, 24 Sep 2026 12:00:00 +0000"
-    sent = compose.outgoing(raw, two_hours_east, "<id@example.com>")
+    sent = outbound.outgoing(raw, two_hours_east, "<id@example.com>")
     assert message_from_bytes(sent.raw)["Date"] == "Thu, 24 Sep 2026 12:00:00 +0000"
 
 

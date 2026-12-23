@@ -132,7 +132,11 @@ the background. Without either, sending stays synchronous as above.
 - A draft goes out once: a second send of it while one is under way, or
   while its job may have handed it to the server, answers `409`. One
   that only waits may be sent at once, its job then ends cancelled
-  (2026-12-22). A draft that waits in the outbox answers `409` when it
+  (2026-12-22), with the code `sent_directly` and whatever becomes of
+  the draft: a mail server without UIDPLUS deletes none. A direct send
+  that is cut off or whose outcome cannot be told leaves its job
+  waiting, which looks into the sent folder before it sends
+  (2026-12-23). A draft that waits in the outbox answers `409` when it
   is put there again, and so does the cancelling of a send that is
   being sent or has ended.
 - The send goes with the rights of the user who queued it, read anew for

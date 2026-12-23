@@ -26,7 +26,8 @@ from benethos_mailbox_service.data.protocols.smtp import (
     SmtpSession,
 )
 from benethos_mailbox_service.domain.mailbox.calls import Calls
-from benethos_mailbox_service.domain.mailbox.outgoing import queued, sending
+from benethos_mailbox_service.domain.mailbox.outgoing import sending
+from benethos_mailbox_service.domain.mailbox.outgoing.outbox import queued
 from benethos_mailbox_service.errors import (
     ConflictError,
     NotSupportedError,

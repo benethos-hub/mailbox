@@ -18,7 +18,8 @@ from benethos_mailbox_mcp.serving import rights
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.domain.auth import tokens
 from benethos_mailbox_service.domain.mailbox import links
-from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency, outbox
+from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency
+from benethos_mailbox_service.domain.mailbox.outgoing.outbox import queueing
 
 from .repository_helpers import ROOT
 
@@ -91,7 +92,7 @@ def test_the_attachments_name_the_size_the_service_takes() -> None:
 
 
 def test_a_send_at_names_how_far_ahead_the_service_takes_it() -> None:
-    days = outbox.FURTHEST.days
+    days = queueing.FURTHEST.days
     for tool in ("send_message", "send_draft"):
         assert f"at most {days} days ahead" in _parameter(tool, "send_at"), tool
 
