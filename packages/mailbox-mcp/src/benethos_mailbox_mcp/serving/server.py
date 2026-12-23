@@ -123,7 +123,7 @@ def build_passthrough(
 ) -> Offering:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
-    names: an API token, or in the way oauth the
+    names: an API token, or in the program oauth the
     token a connected app got for this instance, as ``way`` says. Each
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
@@ -181,7 +181,7 @@ def build_passthrough(
 
 
 def callers_of(built: Offering) -> Callers | None:
-    """The callers of a server built for pass-through or the way oauth,
+    """The callers of a server built for pass-through or the program oauth,
     else None."""
     return built.callers
 

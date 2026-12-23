@@ -96,7 +96,7 @@ def withdrawn(
     with the refused token. The MCP library would answer "Unknown tool",
     and a name not in ``kinds`` keeps that answer. The log names the
     tool and ``who`` called it, never its arguments. ``per_caller``, in
-    pass-through and the way oauth, the caller's own token is meant."""
+    pass-through and the program oauth, the caller's own token is meant."""
 
     async def middleware(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext

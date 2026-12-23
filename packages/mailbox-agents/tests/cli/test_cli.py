@@ -16,7 +16,12 @@ import pytest
 from benethos_mailbox_agents import __version__
 from benethos_mailbox_agents.cli import PROG, main, session
 from benethos_mailbox_agents.runtime.loop import Worker
-from benethos_mailbox_agents.settings import DATA_DIR, PREFIX
+from benethos_mailbox_agents.settings import (
+    DATA_DIR,
+    DEFAULT_ENV_FILE,
+    ENV_FILE_VARIABLE,
+    PREFIX,
+)
 
 from ..agents_fake import FakeGateway, FakeService, wire_message
 from ..agents_helpers import configure
@@ -39,6 +44,16 @@ def test_version_flag_prints_name_and_version(
 def test_no_command_prints_the_help(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
     assert capsys.readouterr().out.startswith(f"usage: {PROG}")
+
+
+def test_the_help_names_every_place_of_the_settings_file(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main([])
+    said = " ".join(capsys.readouterr().out.split())
+    assert ENV_FILE_VARIABLE in said
+    assert DEFAULT_ENV_FILE.as_posix() in said
+    assert "the config folder of the operating system" in said
 
 
 def test_status_names_what_is_missing(

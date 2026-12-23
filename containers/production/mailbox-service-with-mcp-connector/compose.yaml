@@ -10,7 +10,7 @@
 # What runs: the service on PostgreSQL, Caddy for HTTPS on the ports 80
 # and 443, Ory Hydra with a PostgreSQL of its own, which registers an
 # assistant and issues and renews its tokens, and the MCP server in the
-# way oauth at /mcp/connector. Only Caddy listens on every address, the
+# program oauth at /mcp/connector. Only Caddy listens on every address, the
 # service on the loopback address of the host. The databases, Hydra and
 # the MCP server listen on no port of the host and reach nothing
 # outside their networks. Hydra serves its public API and its admin API
@@ -294,7 +294,7 @@ services:
     networks:
       - hydra-database
 
-  # The MCP server in the way oauth: each person signs in through the
+  # The MCP server in the program oauth: each person signs in through the
   # assistant and allows it, the server keeps no token of its own. Its
   # address: https://MAILBOX_DOMAIN/mcp/connector, routed by Caddyfile.
   mcp-connector:

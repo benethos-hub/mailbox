@@ -1,5 +1,5 @@
 """Which tokens a way lets in: an API token in pass-through, the token
-of a connection made for this instance's address in the way oauth."""
+of a connection made for this instance's address in the program oauth."""
 
 from __future__ import annotations
 

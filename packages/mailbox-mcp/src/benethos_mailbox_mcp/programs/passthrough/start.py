@@ -1,6 +1,6 @@
 """The start of the pass-through program: no token of its own, so it
 asks the service nothing at its start, and each caller is let in by the
-token it brings. The way oauth starts the same way, with a way and a
+token it brings. The program oauth starts the same way, with a way and a
 protected resource of its own."""
 
 from __future__ import annotations

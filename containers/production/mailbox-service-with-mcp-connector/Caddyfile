@@ -28,7 +28,7 @@
 {$MAILBOX_DOMAIN} {
 	import tls-{$MAILBOX_TLS}
 
-	# The MCP server in the way oauth, and the document that names its
+	# The MCP server in the program oauth, and the document that names its
 	# authorization server, on the two paths a client asks.
 	@mcp-connector path /mcp/connector /mcp/connector/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
 	handle @mcp-connector {

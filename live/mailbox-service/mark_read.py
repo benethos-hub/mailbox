@@ -1,5 +1,6 @@
-"""Every unread message of one account marked read, through the REST API
-of a running service.
+"""The unread messages of one account marked read, those of the inbox
+unless ``--folder`` names others, through the REST API of a running
+service.
 
     uv run python live/mailbox-service/mark_read.py --env-file FILE
         [--folder FOLDER ...] [--apply --record FILE]
@@ -20,8 +21,9 @@ nothing. With ``--apply`` it writes their ids to the file ``--record``
 names first, then marks them read, up to 100 in one request
 (``POST /v1/accounts/{account_id}/messages/batch``). ``--undo`` with that
 file marks those messages unread again. ``--folder``, an id or a role
-such as ``inbox``, given once or more, narrows it to those folders, not
-with ``--undo``. The exit code is 1 when a message could not be marked.
+such as ``archive``, given once or more, names other folders in place of
+the inbox, ``all`` every one but the trash and junk, not with ``--undo``.
+The exit code is 1 when a message could not be marked.
 
 It prints counts alone, never a subject, a sender or a value of the env
 file. It works on any account the token reaches: on one that is no test
@@ -74,8 +76,8 @@ def read_target(path: Path) -> Target:
 def unread_ids(
     mailbox: SyncMailboxClient, account: str, folders: list[str]
 ) -> list[str]:
-    """The ids of the unread messages, of ``folders`` or of the whole
-    account, each once and newest first."""
+    """The ids of the unread messages, of ``folders`` or without any of the
+    inbox, each once and newest first."""
     found: dict[str, None] = {}
     chosen: list[str | None] = [*folders] if folders else [None]
     for folder in chosen:

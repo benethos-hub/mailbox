@@ -195,7 +195,7 @@ class Settings(files.FileSettings):
     # tokens and wrong UI passwords count alike. A user name waits
     # ``sign_in_name_wait`` seconds after as many failures from anywhere.
     # The MCP server answers a refused token without asking for the
-    # default window, REFUSED_FOR of its callers.py.
+    # default window, REFUSED_FOR of its callers/store.py.
     sign_in_failures: int = Field(default=10, ge=1, le=COUNT)
     sign_in_lockout_minutes: int = Field(default=15, ge=1, le=MINUTES)
     sign_in_name_wait: int = Field(default=60, ge=1, le=SECONDS)

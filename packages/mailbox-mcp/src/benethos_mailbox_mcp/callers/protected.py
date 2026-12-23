@@ -1,4 +1,4 @@
-"""The way oauth: the document of the protected resource (RFC 9728),
+"""The program oauth: the document of the protected resource (RFC 9728),
 which tells a client where to sign in, and the ``WWW-Authenticate`` of
 a ``401`` that names it. ``serving.door.caller_door`` serves both."""
 
@@ -21,7 +21,7 @@ DOCUMENT_SECONDS = 3600
 
 @dataclass(frozen=True, slots=True)
 class Protected:
-    """The way oauth: ``resource``, the address clients reach this
+    """The program oauth: ``resource``, the address clients reach this
     instance at, and ``authorization_server``, where they sign in."""
 
     resource: str

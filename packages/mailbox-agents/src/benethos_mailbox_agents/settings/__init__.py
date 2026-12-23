@@ -13,7 +13,13 @@ docs/mailbox-agents/concept/configuration.md.
 from __future__ import annotations
 
 from .database import server_of, shown_database
-from .folders import DATA_DIR, DEFAULT_ENV_FILE, Folders, folders
+from .folders import (
+    DATA_DIR,
+    DEFAULT_ENV_FILE,
+    ENV_FILE_VARIABLE,
+    Folders,
+    folders,
+)
 from .model import (
     KEYWORD_FORM,
     PREFIX,
@@ -25,6 +31,7 @@ from .model import (
 __all__ = [
     "DATA_DIR",
     "DEFAULT_ENV_FILE",
+    "ENV_FILE_VARIABLE",
     "KEYWORD_FORM",
     "PREFIX",
     "Folders",

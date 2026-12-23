@@ -1,4 +1,4 @@
-"""Callers in the way oauth over HTTP: the token an app gets on renewal
+"""Callers in the program oauth over HTTP: the token an app gets on renewal
 goes on in the session the last one opened, another app of the same
 user does not, the notice of a changed tool list reaches every stream
 of that user and app, server_status tells each its tools, a connection

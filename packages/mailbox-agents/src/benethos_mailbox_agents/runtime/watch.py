@@ -5,7 +5,7 @@ may answer for every mail but one. Seen from the message that fails, both
 look like an upstream that is away. So the next message that needs the
 upstream is asked as well: answered, the one before failed for itself and
 counts an attempt, and a second failure in a row says that the upstream
-is away, for which no message is to blame (decided 2026-12-22).
+is away, for which no message is to blame.
 See docs/mailbox-agents/concept/runtime.md.
 """
 
