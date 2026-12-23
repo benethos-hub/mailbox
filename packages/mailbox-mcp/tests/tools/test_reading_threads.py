@@ -86,7 +86,7 @@ async def test_the_bodies_share_max_chars(api: Callable) -> None:
     })  # fmt: skip
     text = await reading.get_thread("acc_1", thread_id="thr_1", max_chars=2000)
     assert "x" * 1000 in text and "x" * 1001 not in text
-    assert "body cut to 1000 characters" in text
+    assert "body cut to 1000 of 5000 characters\n" in text
 
 
 async def test_a_long_thread_reads_its_newest(
@@ -148,17 +148,50 @@ def test_the_description_names_the_numbers_the_tool_keeps() -> None:
 
 
 async def test_a_mail_without_a_readable_body_hides_no_other(
-    api: Callable, no_text_of: Callable[[str], None]
+    api: Callable,
+    no_text_of: Callable[[str], None],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """One sender's HTML takes neither the conversation nor the headers of
-    that mail from the model."""
+    that mail from the model. The log names the mail by its id and what
+    failed, for whoever runs the server, and no word of the mail."""
     no_text_of("broken")
     hostile = {**mail(2), "text_body": None, "html_body": "<p>broken</p>"}
     api(routes=routes(1, 2, 3, msg_2=hostile))
     text = await reading.get_thread("acc_1", thread_id="thr_1")
     assert text.count("Hello") == 2
     assert text.count("note: body left out, no text can be made of its HTML") == 1
+    [line] = caplog.records
+    assert (line.levelname, line.getMessage()) == (
+        "WARNING",
+        "left out the body of mail msg_2 of account acc_1: "
+        "no text can be made of the HTML (KeyError)",
+    )
     alone = await reading.get_message("acc_1", "msg_2")
     ours, theirs = alone.split("<mail-content", 1)
     assert "note: body left out, no text can be made of its HTML" in ours
     assert "subject: Hi" in theirs and "broken" not in alone
+
+
+NOT_READ = ", the rest is not read by this tool"
+
+
+async def test_a_body_over_the_top_value_says_that_no_call_reads_the_rest(
+    api: Callable,
+) -> None:
+    """Below it the note names the whole length, for one call more."""
+    api(routes=routes(1, msg_1=mail(1, "x" * 81_234)))
+    most = reading.MAX_BODY_CHARS
+    text = await reading.get_message("acc_1", "msg_1", max_chars=most)
+    assert f"note: body cut to {most} of 81234 characters{NOT_READ}\n" in text
+    text = await reading.get_message("acc_1", "msg_1")
+    assert "note: body cut to 4000 of 81234 characters\n" in text
+    api(routes=routes(1, msg_1=mail(1, "x" * 100_001)))
+    most = reading.MAX_THREAD_CHARS
+    text = await reading.get_thread("acc_1", thread_id="thr_1", max_chars=most)
+    assert f"note: body cut to {most} of 100001 characters{NOT_READ}\n" in text
+
+
+def test_the_description_names_the_top_value_of_a_body() -> None:
+    described = " ".join((inspect.getdoc(reading.get_message) or "").split())
+    assert f"with a larger max_chars, up to {reading.MAX_BODY_CHARS}, for" in described

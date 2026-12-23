@@ -11,8 +11,8 @@ The Python client of the REST API is a package of its own. It cannot
 import the service or the MCP server, and its
 `tests/test_architecture.py` checks that, with the lines below, a
 package counting as one, httpx only in the modules that make or read
-a request or check an address, and the endpoints reached through
-their package alone.
+a request, check an address or make the TLS context, and the endpoints
+reached through their package alone.
 
 ```
 packages/mailbox-client/
@@ -120,7 +120,7 @@ The modules stand in lines, each importing only lines below:
  endpoints
  answers · attachments · environment
  calls
- models · errors
+ models · errors · _tls
 ```
 
 **An endpoint of the client** is a function in the module of its

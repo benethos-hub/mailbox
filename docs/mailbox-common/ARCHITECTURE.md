@@ -36,8 +36,8 @@ packages/mailbox-common/
     log/                # the lines of a log and the secrets kept out
       lines.py          # format, levels, plain, in colour
                         #   on a terminal or as JSON, a program's own lines through
-                        #   line_of, the stderr handler, to_stream:
-                        #   the setup of a program's log
+                        #   line_of, to_stream: the setup of a
+                        #   program's log
       redact.py         # secrets noted once, masked in every text,
                         #   forget for tests
     paths/              # where a program keeps its files (platformdirs)
@@ -61,7 +61,7 @@ packages/mailbox-common/
                         #   subclasses of them
       dialect.py        # the types of the columns, and where SQLite and
                         #   PostgreSQL write differently: upserts,
-                        #   greater, in_chunks, begin_at_once,
+                        #   greater, in_chunks, storable, begin_at_once,
                         #   count_on_from, reading_fixed
       database.py       # Database: an engine on the one connection,
                         #   transactions, the revisions on open, purge,
@@ -131,7 +131,7 @@ packages/mailbox-common/
     values/             # values written one way
       canonical.py      # JSON: compact to send, canonical to hash
       pauses.py         # doubled: a pause that doubles up to a ceiling
-      sizes.py          # MIB, and a size in megabytes for a message
+      sizes.py          # MIB, and a size in MiB for a message
       secret.py         # new_id, token, digest, hmac_hex, same. Every
                         #   length with its reason
       text.py           # text on one line: escaped for the log, joined

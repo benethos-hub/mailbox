@@ -828,9 +828,9 @@ Every client loads these definitions in every session. Each program
 lists its own, here with the tokens
 by an estimate, the characters divided by four:
 
-- `token`: 20 tool definitions, 50,496 characters, about 12,624 tokens
-- `passthrough`: 20 tool definitions, 50,169 characters, about 12,542 tokens
-- `oauth`: 20 tool definitions, 50,169 characters, about 12,542 tokens
+- `token`: 20 tool definitions, 50,510 characters, about 12,628 tokens
+- `passthrough`: 20 tool definitions, 50,183 characters, about 12,546 tokens
+- `oauth`: 20 tool definitions, 50,183 characters, about 12,546 tokens
 
 Their sizes one by one stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).

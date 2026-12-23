@@ -875,6 +875,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
   answer. Then the connection is closed. A stream that stays open is held
   to it for each message, not for the time between two.
+- `benethos-mailbox-mcp`: the note on a cut body or text says how long
+  the whole is, such as "body cut to 4000 of 81234 characters", and at
+  the top value of `max_chars` that the rest is not read by this tool.
+  The description of `get_message` names that value, 50000.
+- `benethos-mailbox-service`: a request and attachments that are too
+  large are refused in MiB, the unit the limit is counted in, such as
+  "25 MiB". The text said MB. The status and the code stay.
 
 ### Fixed
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
@@ -1448,7 +1455,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `get_message` and the whole conversation in `get_thread`. Its headers
   are shown, a note says that the body is left out, and the other mails
   of the thread read as before. `get_attachment` answers the name of
-  such an HTML file and points to `as_file`.
+  such an HTML file and points to `as_file`. The log has a warning with
+  the ids and the kind of the failure, and no word of the mail.
 - `benethos-mailbox-common`: `plaintext.from_html` and
   `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
   for whatever goes wrong while they read a body.

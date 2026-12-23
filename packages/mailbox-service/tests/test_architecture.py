@@ -323,7 +323,8 @@ def test_the_authorization_server_is_chosen_in_the_assembly() -> None:
 
 def test_concurrency_is_written_with_anyio() -> None:
     """The one concurrency library (docs/mailbox-service/ARCHITECTURE.md 7, rule 4): no
-    module imports asyncio, so every part runs on either event loop."""
+    module of the service imports asyncio. ``mail.beside`` of the common
+    package does, so a long mail is read on asyncio's event loop alone."""
     offenders = [
         f"{name}:{line}"
         for name, path in modules()

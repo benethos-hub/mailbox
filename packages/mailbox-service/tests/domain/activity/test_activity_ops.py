@@ -319,6 +319,6 @@ def test_a_body_too_large_is_logged_by_the_web_layer(
     answer = client.post("/v1/webhooks", content=b"x" * (1024 * 1024 + 1))
     assert answer.status_code == 413
     assert lines(caplog) == [
-        "someone sent a request to /v1/webhooks larger than 1 MB from testclient: "
+        "someone sent a request to /v1/webhooks larger than 1 MiB from testclient: "
         "refused"
     ]

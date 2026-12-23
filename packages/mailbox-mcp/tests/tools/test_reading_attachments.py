@@ -142,8 +142,12 @@ async def test_html_comes_as_the_text_a_reader_sees(make_client: Callable) -> No
 async def test_long_text_is_cut(make_client: Callable) -> None:
     make_client(serving(b"x" * 5000, "application/json"))
     [text] = texts(await call(max_chars=1000))
-    assert "Cut to 1000 characters" in text
+    assert "Cut to 1000 of 5000 characters." in text
     assert "x" * 1001 not in text
+    most = reading.MAX_TEXT_CHARS
+    make_client(serving(b"x" * (most + 1), "application/json"))
+    [text] = texts(await call(max_chars=most))
+    assert f"Cut to {most} of {most + 1} characters, the rest is not read by" in text
 
 
 async def test_other_types_only_by_name(make_client: Callable) -> None:
@@ -421,10 +425,16 @@ def test_the_description_names_the_sizes_the_tool_keeps() -> None:
 
 
 async def test_html_no_text_can_be_made_of_goes_by_name(
-    make_client: Callable, no_text_of: Callable[[str], None]
+    make_client: Callable,
+    no_text_of: Callable[[str], None],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     no_text_of("broken")
     make_client(serving(b"<p>broken</p>", "text/html", "a.html"))
     [text] = texts(await call())
     assert "No text can be made of its HTML. With as_file it comes" in text
     assert "filename: a.html" in text and "broken" not in text
+    assert [record.getMessage() for record in caplog.records] == [
+        "left out the text of attachment acc_1/msg_1/att_0: "
+        "no text can be made of the HTML (KeyError)"
+    ]

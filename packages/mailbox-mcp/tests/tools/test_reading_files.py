@@ -6,18 +6,21 @@ from __future__ import annotations
 import base64
 import inspect
 import re
+import struct
 from collections.abc import Callable
 from typing import Any
 
 import anyio
 import httpx
 import pytest
+from anyio import CancelScope
+from anyio.abc import TaskGroup
 from mcp import Client
 from mcp.types import ContentBlock, TextContent
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.errors import ApiError, ToolError
 from benethos_mailbox_mcp.rendering import images as pictures
 from benethos_mailbox_mcp.rendering import pdf
 from benethos_mailbox_mcp.serving import server
@@ -177,6 +180,35 @@ async def test_an_image_a_model_takes_keeps_its_type(
     assert file.resource.mime_type == "application/octet-stream"
 
 
+def _png(width: int, size: int = 24) -> bytes:
+    """The header of a PNG ``width`` pixels wide, filled up to ``size``."""
+    header = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
+    return (header + struct.pack(">II", width, 1)).ljust(size, b"x")
+
+
+@pytest.mark.parametrize(
+    ("data", "kind", "taken"),
+    [
+        (_png(8000), "image/png", True),
+        (_png(8001), "image/png", False),
+        (_png(1, pictures.MAX_IMAGE_BYTES), "image/png", True),
+        (_png(1, pictures.MAX_IMAGE_BYTES + 1), "image/png", False),
+        (_png(1), "image/gif", False),
+        (b"<svg/>", "image/svg+xml", False),
+    ],
+    ids=["widest", "too wide", "largest", "too large", "another type", "unknown"],
+)
+async def test_a_file_is_stated_as_an_image_when_it_is_read_as_one(
+    make_client: Callable, data: bytes, kind: str, taken: bool
+) -> None:
+    """One rule for both: an image a model's API refuses fails every later
+    turn of a conversation that keeps it."""
+    make_client(serving(data, kind))
+    assert bool(images(await call())) is taken
+    [file] = files(await call(as_file=True))
+    assert (file.resource.mime_type == kind) is taken
+
+
 async def test_a_file_has_a_bound_of_its_own(
     make_client: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -319,13 +351,61 @@ async def test_files_are_handed_over_one_at_a_time(
         tasks.start_soon(first)
         with anyio.fail_after(5):
             await held.wait()
-        with pytest.raises(ToolError, match="another file") as refused:
+        # Without a turn the call would stand at the service for good.
+        with (
+            pytest.raises(ToolError, match="another file") as refused,
+            anyio.fail_after(5),
+        ):
             await call(as_file=True)
         assert refused.value.kind == "another file is handed over"
         make_client(plain)
         assert "With as_file" in texts(await call())[0]
         free.set()
     assert len(files(done[0])) == 1
+    assert files(await call(as_file=True))
+
+
+@pytest.mark.parametrize("ended", ["cancelled", "waiting", "failed"])
+async def test_the_turn_comes_back_however_a_call_ends(
+    make_client: Callable, monkeypatch: pytest.MonkeyPatch, ended: str
+) -> None:
+    """A client that cancels its call while the file is fetched or while
+    it waits, and a service that fails: the next call has its file."""
+    fetching = anyio.Event()
+    plain = serving(b"data", "application/zip", "a.zip")
+
+    async def stands(request: httpx.Request) -> httpx.Response:
+        fetching.set()
+        await anyio.sleep_forever()
+        return plain(request)
+
+    async def cancelled(tasks: TaskGroup) -> CancelScope:
+        scope = CancelScope()
+
+        async def one() -> None:
+            with scope:
+                await call(as_file=True)
+
+        tasks.start_soon(one)
+        await anyio.wait_all_tasks_blocked()
+        return scope
+
+    if ended == "failed":
+        make_client(lambda request: httpx.Response(500))
+        with pytest.raises(ApiError):
+            await call(as_file=True)
+    else:
+        make_client(stands)
+        with anyio.fail_after(5):
+            async with anyio.create_task_group() as tasks:
+                holder = await cancelled(tasks)
+                await fetching.wait()
+                if ended == "waiting":
+                    (await cancelled(tasks)).cancel()
+                    await anyio.wait_all_tasks_blocked()
+                holder.cancel()
+    monkeypatch.setattr(handover, "FILE_WAIT_SECONDS", 0.05)
+    make_client(plain)
     assert files(await call(as_file=True))
 
 

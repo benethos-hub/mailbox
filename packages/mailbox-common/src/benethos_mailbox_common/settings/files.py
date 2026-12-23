@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Annotated, Any, TypeVar
 
 try:
-    from pydantic import BeforeValidator
+    from pydantic import BeforeValidator, ValidationError
     from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 except ModuleNotFoundError as missing:
     raise ModuleNotFoundError(
@@ -92,14 +92,12 @@ def env_name(settings: type[FileSettings], field: str) -> str:
     return found.alias or f"{prefix}{field.upper()}"
 
 
-def problems(settings: type[FileSettings], exc: Exception) -> list[str]:
+def problems(settings: type[FileSettings], exc: ValidationError) -> list[str]:
     """Each problem of a validation error as ``NAME: rule``, never the
     input, which may be a secret. A problem of the settings as a whole
     carries the rule alone."""
-    # pydantic's ValidationError, which this module does not import.
-    errors = exc.errors(include_input=False, include_url=False)  # type: ignore[attr-defined]
     found: list[str] = []
-    for error in errors:
+    for error in exc.errors(include_input=False, include_url=False):
         place = [str(part) for part in error["loc"]]
         if not place:
             found.append(error["msg"])

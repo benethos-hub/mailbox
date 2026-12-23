@@ -109,14 +109,25 @@ def greater(
     return sa.func.greatest(first, second)
 
 
+def storable(value: str) -> bool:
+    """Whether a row may hold ``value``, so whether a question about it is
+    worth asking. Not with a NUL, which PostgreSQL takes in no text, nor
+    where it cannot be written as UTF-8, such as half a surrogate pair of
+    a JSON body: the drivers refuse the whole question for either."""
+    try:
+        return b"\x00" not in value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+
+
 def in_chunks(values: Iterable[T]) -> Iterator[list[T]]:
     """The distinct ``values`` in their order, in chunks small enough for
-    one ``IN``. A text with a NUL is left out: no row holds one, and
-    PostgreSQL would refuse the whole question for it."""
+    one ``IN``. A text that is not ``storable`` is left out: no row holds
+    it."""
     unique = [
         value
         for value in dict.fromkeys(values)
-        if not (isinstance(value, str) and "\x00" in value)
+        if not isinstance(value, str) or storable(value)
     ]
     for start in range(0, len(unique), IN_CHUNK):
         yield unique[start : start + IN_CHUNK]
