@@ -1576,6 +1576,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   newest the service lists of a thread.
 - `benethos-mailbox-agents`: for `awaiting_reply` a mail that names no
   sender is no answer, in whatever order the mail of a thread is read.
+- `benethos-mailbox-agents`: `backfill --days` and `BACKFILL_DAYS` take at
+  most 36600 days. A date typed as a number of days ended in a traceback.
 
 ## [0.19.0] - 2026-12-20
 
