@@ -883,6 +883,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: a draft replaced by one without `text` and
+  `html` loses its text, as `PUT` replaces the whole draft. It kept the
+  old text and was answered as replaced.
 - `benethos-mailbox-service`: a draft or a send of the outbox to an
   address with a local part beyond ASCII goes out with the subject and
   the names it was written with. They went out in encoded words of an

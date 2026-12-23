@@ -118,7 +118,11 @@ def unchanged(
         and people(draft.bcc) == people(stored.bcc)
         and people(draft.reply_to) == people(stored.reply_to)
         and words(draft.subject) == words(stored.subject)
-        and (draft.text is None or words(draft.text) == words(stored.text))
+        # Written as HTML alone, a draft has the text the service made of it.
+        and (
+            (draft.text is None and draft.html is not None)
+            or words(draft.text) == words(stored.text)
+        )
         and words(draft.html) == words(stored.html)
         and original(draft.reference) == original(stored.reference)
     )

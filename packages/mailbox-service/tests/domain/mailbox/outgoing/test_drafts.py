@@ -232,6 +232,21 @@ def test_draft_routes_reach_no_other_mail(client: TestClient, account_id: str) -
     assert client.get(f"/v1/accounts/{account_id}/messages/m1").status_code == 200
 
 
+def test_a_draft_replaced_without_a_text_has_none(
+    client: TestClient, account_id: str
+) -> None:
+    """`PUT` replaces the whole draft."""
+    fields = {"to": [{"email": "bob@example.com"}], "subject": "Plan"}
+    created = client.post(
+        drafts_url(account_id), json={**fields, "text": "To take back."}
+    )
+    url = drafts_url(account_id, created.json()["id"])
+    replaced = client.put(url, json=fields)
+    assert replaced.status_code == 200
+    read = client.get(f"/v1/accounts/{account_id}/messages/{replaced.json()['id']}")
+    assert (read.json()["text_body"] or "").strip() == ""
+
+
 def test_drafts_is_a_right_of_its_own(
     app_client: TestClient, services: Services, account_id: str
 ) -> None:
@@ -298,6 +313,18 @@ async def test_a_retried_save_stores_the_draft_once(
     assert (
         await services.mailbox.get_message(ADMIN, account_id, draft.id)
     ).subject == "Once"
+
+
+async def test_a_draft_of_html_alone_sent_back_is_not_stored_again(
+    box: FakeMailBox, on_imap: tuple[Services, str]
+) -> None:
+    """Its text is the one the service made of the HTML."""
+    services, account_id = on_imap
+    outgoing = services.mailbox.outgoing
+    draft = DraftMessage(subject="Plan", html="<p>Hello</p>")
+    first = await outgoing.create_draft(ADMIN, account_id, draft)
+    await outgoing.update_draft(ADMIN, account_id, first.id, draft)
+    assert list(box.folders["Drafts"].messages) == [1]
 
 
 async def test_a_replaced_draft_keeps_its_id(
