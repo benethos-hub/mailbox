@@ -32,9 +32,12 @@ _MEANINGS = {
     "failed, or the service failed unexpectedly (`credential_unreadable`, "
     "`storage_error`, `internal_error`)",
     501: "The provider cannot do this",
-    502: "The provider failed or rejected the credentials",
+    502: "The provider failed or rejected the credentials, or the "
+    "authorization server of connected apps answered what the service does "
+    "not understand (`connect_error`)",
     503: "No user exists yet (`setup_required`), or the service cannot "
-    "reach its database for now (`service_unavailable`), see Retry-After",
+    "reach its database or the authorization server of connected apps for "
+    "now (`service_unavailable`), see Retry-After",
 }
 
 
@@ -47,8 +50,9 @@ def documented(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 # Every protected route can answer these: the web layer refuses a
-# request before the resource is looked at, and the store may fail.
-COMMON = (400, 401, 403, 413, 429, 500, 503)
+# request before the resource is looked at, the store may fail, and the
+# authorization server that knows the token of a connected app as well.
+COMMON = (400, 401, 403, 413, 429, 500, 502, 503)
 # The caller itself and the catalogue: no record, no provider.
 CALLER_ERRORS = documented(*COMMON)
 # A route a setting switches off answers 404 while it is off.
@@ -56,7 +60,7 @@ SWITCHED_ERRORS = documented(*COMMON, 404)
 # Records the service keeps: users, roles, tokens, webhooks, the audit.
 RECORD_ERRORS = documented(*COMMON, 404, 409)
 # Accounts and their mail: a provider is asked.
-ACCOUNT_ERRORS = documented(*COMMON, 404, 409, 501, 502)
+ACCOUNT_ERRORS = documented(*COMMON, 404, 409, 501)
 
 
 # The change feed answers 410 for a point it no longer knows.

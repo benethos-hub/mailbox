@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: the OpenAPI document names `502` for every
+  operation that takes a token. The authorization server of connected
+  apps can cause one (`connect_error`), and 34 operations did not say
+  so. The texts of `502` and `503` name that server.
 - `benethos-mailbox-service`: the URL of a webhook with a NUL, a line
   break or a character nobody sees is refused with `400`. SQLite stored
   it, and the move to PostgreSQL stopped at it.
