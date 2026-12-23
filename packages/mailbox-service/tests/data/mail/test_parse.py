@@ -81,6 +81,20 @@ def test_a_part_neither_named_nor_marked_is_not_listed(content_type: str) -> Non
     assert parsed.attachments == []
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        "filename*=utf-8''a%0D%0AX-Injected%3A%20yes%0D%0A%0D%0Ab.txt",
+        'filename="=?utf-8?q?a=0D=0AX-Injected:_yes=0D=0A=0D=0Ab.txt?="',
+    ],
+)
+def test_a_file_name_is_one_line(written: str) -> None:
+    raw = _marked("text/plain", f"Content-Disposition: attachment; {written}\r\n")
+    [found] = ParsedMessage(raw).attachments
+    assert found.filename == "a X-Injected: yes b.txt"
+    assert convert.attachment_of(raw, "att_0").filename == found.filename
+
+
 def test_a_named_text_is_an_attachment() -> None:
     mail = EmailMessage()
     mail.set_content("Hello")

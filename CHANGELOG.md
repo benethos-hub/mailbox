@@ -883,6 +883,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: the file name of an attachment is one line.
+  An encoded name could hold line breaks, which the API handed on.
 - `benethos-mailbox-service`: a draft replaced by one without `text` and
   `html` loses its text, as `PUT` replaces the whole draft. It kept the
   old text and was answered as replaced.

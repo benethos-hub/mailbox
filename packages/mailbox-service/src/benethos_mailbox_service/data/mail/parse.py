@@ -27,6 +27,8 @@ from imap_tools import MailMessage
 from imap_tools.message import MailAttachment
 from imap_tools.utils import replace_html_ct_charset
 
+from benethos_mailbox_common.values import text
+
 from ...common.hosts import ascii_host
 from ...common.media import media_type
 from ...errors import BadRequestError
@@ -256,7 +258,9 @@ def _attachment(part: MimePart, sizes: parts.Sizes) -> ParsedAttachment | None:
     content_type = part.get_content_type()
     if part.get_content_maintype() == "multipart":
         return None
-    named = _file_name(part)
+    # On one line: an encoded name may hold breaks, and a client shows it
+    # or makes a file of it.
+    named = text.joined(_file_name(part) or "") or None
     disposition = _disposition(part)
     if part.get("Content-ID") is None and named is None:
         if content_type != "message/rfc822" and disposition != "attachment":
@@ -264,7 +268,7 @@ def _attachment(part: MimePart, sizes: parts.Sizes) -> ParsedAttachment | None:
     if _is_text_body(content_type, named, disposition):
         return None
     return ParsedAttachment(
-        filename=named or None,
+        filename=named,
         content_type=media_type(content_type),
         size=sizes.of(part),
         inline=disposition == "inline",

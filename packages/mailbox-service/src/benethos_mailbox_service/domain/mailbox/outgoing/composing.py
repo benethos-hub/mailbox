@@ -132,11 +132,10 @@ class Composer:
     ) -> OutgoingAttachment:
         """An attachment of a stored message, to attach again. Not checked
         as a caller's would be: a stranger named it, and a name too long for
-        the API, which the message carried, goes again as it came, on one
-        line, as ``Recipient`` takes a stored display name in ``make``."""
+        the API, which the message carried, goes again as it came."""
         found = await self._reading.attachment(account_id, message_id, attachment_id)
         return OutgoingAttachment.model_construct(
-            filename=text.joined(found.filename or attachment_id),
+            filename=found.filename or attachment_id,
             content_type=found.content_type,
             data=found.data,
         )
