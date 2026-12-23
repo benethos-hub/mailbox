@@ -1555,6 +1555,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   by the end of the process, or by a database of the state that went away,
   gets the rest of them at the next start. Moved out of the inbox by the
   first, it was skipped without its keyword.
+- `benethos-mailbox-agents`: a worker told to stop asks the model for no
+  further mail with `MODEL_CALLS_AT_ONCE` above 1. It went through the
+  rest of its 50 mails first and was killed in the middle of them.
 
 ## [0.19.0] - 2026-12-20
 

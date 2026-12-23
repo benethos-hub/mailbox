@@ -272,7 +272,12 @@ class Worker:
         ``tried``."""
         rows = sorted(rows, key=lambda row: self._suspects(row.ref))
         ahead = await decide_ahead(
-            self.runner, rows, self.store, self._now, skips=self._skips, met=self._met
+            self.runner,
+            rows,
+            self.store,
+            self._now,
+            skips=lambda ref: self._stopping() or self._skips(ref),
+            met=self._met,
         )
         taken = 0
         for row in rows:

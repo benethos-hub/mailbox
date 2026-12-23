@@ -110,7 +110,10 @@ upstream away, logged as `worker.pass_failed` with its wait (decided
 2026-11-20).
 
 A worker that is told to stop ends its pass after the message it is at.
-The cursor stays where it was, and the next start takes up the rest.
+With `MODEL_CALLS_AT_ONCE` above 1 those are the messages under way, and
+no other of the batch is begun (2026-12-23). What was decided of them is
+stored. The cursor stays where it was, and the next start takes up the
+rest.
 
 An upstream away in the middle of a message's actions may leave some of
 them taken: `filing` has moved the message out of the inbox, and setting

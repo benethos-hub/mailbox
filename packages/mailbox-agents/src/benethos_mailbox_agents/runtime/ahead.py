@@ -52,7 +52,8 @@ async def decide_ahead(
     What each message met is told to ``met`` as it comes, so once the
     gateway is found away a message that has not asked yet fails at once,
     without a request, while one the rules settle goes on, and one that
-    ``skips`` names is not started. After a mailbox service away no further
+    ``skips`` names, every one once the loop is to stop, is not started.
+    After a mailbox service away no further
     message is started:
     the loop meets it at that message's turn as before, and a message left
     without an outcome is run there as one at a time. Progress is written
