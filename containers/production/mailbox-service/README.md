@@ -571,7 +571,9 @@ Print it again after an update of the service.
   start brings. A restart sets it back.
 
 The two alerts on memory read `process_resident_memory_bytes`, the
-process and not its container. What a run measured and how the numbers
+process and not its container. Every program with a Prometheus client
+writes a figure of that name, so the rules take the one with a
+`mailbox_info` beside it, from the same `job` and `instance`. What a run measured and how the numbers
 follow: [SIZING.md](../../../docs/mailbox-service/SIZING.md). The MCP
 server writes no figures: its net is its limit and the restart.
 

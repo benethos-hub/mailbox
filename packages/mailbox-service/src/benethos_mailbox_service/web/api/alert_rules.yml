@@ -16,14 +16,17 @@ groups:
       - alert: MailboxNotAnswering
         expr: absent(mailbox_info)
         for: 5m
+      # Every program with a Prometheus client writes a figure named
+      # process_. The join with mailbox_info, which the service alone
+      # writes, leaves the service's.
       # Three quarters of the 2 GiB a container of the service gets in
       # this project's compose files. With another limit, change the 1.5.
       - alert: MailboxMemoryHigh
-        expr: process_resident_memory_bytes > 1.5 * 1024 * 1024 * 1024
+        expr: process_resident_memory_bytes > 1.5 * 1024 * 1024 * 1024 and on (job, instance) mailbox_info
         for: 15m
       # More than 200 MiB over the value of 24 hours ago. It counts only
       # once the process runs longer than 26 hours: the value of 24 hours
       # ago is then its own, taken two hours after its start, past the
       # rise every start brings. A restart sets it back by itself.
       - alert: MailboxMemoryRises
-        expr: process_resident_memory_bytes - process_resident_memory_bytes offset 24h > 200 * 1024 * 1024 and time() - process_start_time_seconds > 26 * 3600
+        expr: process_resident_memory_bytes - process_resident_memory_bytes offset 24h > 200 * 1024 * 1024 and time() - process_start_time_seconds > 26 * 3600 and on (job, instance) mailbox_info

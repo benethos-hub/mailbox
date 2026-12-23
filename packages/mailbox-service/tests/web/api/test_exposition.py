@@ -216,6 +216,17 @@ def test_the_memory_of_the_process_is_its_resident_pages(
     assert found["process_start_time_seconds"] > SECONDS
 
 
+def test_an_alert_on_the_process_reads_the_services_own_alone() -> None:
+    """Every Prometheus client writes the figures named process_, so
+    without the join the Prometheus itself, or a Caddy beside it, fires
+    an alert that names the mailbox."""
+    expressions = re.findall(r"^\s*expr: (.+)$", alert_rules(), re.M)
+    of_the_process = [e for e in expressions if "process_" in e]
+    assert of_the_process
+    for expression in of_the_process:
+        assert expression.endswith(" and on (job, instance) mailbox_info")
+
+
 def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
     """After a start the value of 24 hours ago belongs to the process
     before, and every start brings a rise of its own."""
@@ -226,6 +237,7 @@ def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
         "process_resident_memory_bytes - process_resident_memory_bytes offset 24h"
         " > 200 * 1024 * 1024"
         " and time() - process_start_time_seconds > 26 * 3600"
+        " and on (job, instance) mailbox_info"
     )
 
 
