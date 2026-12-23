@@ -12,7 +12,7 @@ from datetime import datetime
 
 import pytest
 
-from benethos_mailbox_common.log import redact
+from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.log.lines import (
     FORMAT,
     LEVELS,
@@ -25,6 +25,7 @@ from benethos_mailbox_common.log.lines import (
     short_source,
     to_stream,
 )
+from benethos_mailbox_common.values import text
 
 PACKAGE = "benethos_x"
 
@@ -201,6 +202,12 @@ def test_a_json_line_holds_no_character_a_line_must_not() -> None:
     found = json.loads(line)
     assert (found["message"], found["path"]) == (strange, strange)
     assert line.encode("utf-8")
+
+
+def test_a_line_escapes_what_the_group_values_escapes() -> None:
+    """The class stands twice, since a group imports no other but
+    ``times``. ``escaped`` is held to Unicode's own categories."""
+    assert lines._UNSAFE.pattern == text._UNSAFE.pattern
 
 
 def test_a_json_line_without_a_traceback_has_no_such_field() -> None:
