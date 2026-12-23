@@ -16,9 +16,9 @@ from datetime import datetime, timedelta
 
 import anyio
 
-from ....common.clock import utc_now
-from ....data.models import OutboxJob, OutboxState, SendOutcome
-from ....errors import (
+from .....common.clock import utc_now
+from .....data.models import OutboxJob, OutboxState, SendOutcome
+from .....errors import (
     MailboxServiceError,
     NotFoundError,
     NotSupportedError,
@@ -28,14 +28,14 @@ from ....errors import (
     SendLimitError,
     StorageError,
 )
-from ...activity import OUTBOX, ActivityLog, system
-from ...activity import mailbox as said
-from ...rights import Access
-from ...rounds import rounds
+from ....activity import OUTBOX, ActivityLog, system
+from ....activity import mailbox as said
+from ....rights import Access
+from ....rounds import rounds
+from ..sending import INTERRUPTED, SendControl
 from .jobs import CANCELLED
-from .outbox import UNCLEAR, Outbox
 from .queued import DraftChangedError, Prepared, QueuedSend
-from .sending import INTERRUPTED, SendControl
+from .queueing import UNCLEAR, Outbox
 
 # Seconds between two rounds.
 POLL = 5.0

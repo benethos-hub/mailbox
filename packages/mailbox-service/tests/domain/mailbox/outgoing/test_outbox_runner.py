@@ -18,7 +18,7 @@ from benethos_mailbox_service.data.models import (
     Recipient,
     SentMessage,
 )
-from benethos_mailbox_service.domain.mailbox.outgoing.queued import (
+from benethos_mailbox_service.domain.mailbox.outgoing.outbox.queued import (
     Prepared,
     QueuedSend,
 )

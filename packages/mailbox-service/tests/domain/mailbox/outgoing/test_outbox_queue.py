@@ -17,7 +17,9 @@ from benethos_mailbox_service.data.models import (
     Recipient,
 )
 from benethos_mailbox_service.domain.activity import HOST
-from benethos_mailbox_service.domain.mailbox.outgoing.outbox import draft_digest
+from benethos_mailbox_service.domain.mailbox.outgoing.outbox.queueing import (
+    draft_digest,
+)
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.errors import (
     BadRequestError,

@@ -40,9 +40,7 @@ from . import checks
 from .composing import Composer
 from .delivering import Delivery
 from .idempotency import Idempotency
-from .jobs import OutboxJobs
-from .outbox import RETRY_HOURS, DraftsInHand, Outbox
-from .queued import QueuedSend
+from .outbox import RETRY_HOURS, DraftsInHand, Outbox, OutboxJobs, QueuedSend
 from .sending import Keep, SendControl
 
 

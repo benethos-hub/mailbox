@@ -288,13 +288,13 @@ packages/mailbox-service/
                         #   (service, with composing, delivering and
                         #   checks, replies), grant limits and the send
                         #   audit (sending), the Idempotency-Key
-                        #   (idempotency), a send put into the drafts
-                        #   folder to go out later (outbox), its jobs
-                        #   as callers list, read and cancel them
-                        #   (jobs), how a job
-                        #   of it is sent (queued) and the rounds that
-                        #   send what is due (runner, OutboxRunner).
+                        #   (idempotency).
                         #   Reads through ..calls and ..reach
+          outbox/       # a send put into the drafts folder to go out
+                        #   later (queueing), its jobs as callers list,
+                        #   read and cancel them (jobs), how a job of
+                        #   it is sent (queued) and the rounds that
+                        #   send what is due (runner, OutboxRunner)
       sync/             # SyncService (stable message ids), the sync pass
                         #   and how the passes went (runner, SyncRunner),
                         #   what a pass finds (passes), the threads the
