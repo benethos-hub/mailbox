@@ -883,6 +883,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: a draft or a send of the outbox to an
+  address with a local part beyond ASCII goes out with the subject and
+  the names it was written with. They went out in encoded words of an
+  unknown charset, to every recipient. A direct send was right.
 - `benethos-mailbox-service`: an attachment without a file name is listed
   when the sender marked it as an attachment, with `filename` null, and
   counts for `has_attachments`. It was in no list and had no id. A text
