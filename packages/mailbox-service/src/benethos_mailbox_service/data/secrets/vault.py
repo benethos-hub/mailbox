@@ -20,6 +20,7 @@ from ...errors import (
     ConflictError,
     CredentialError,
     CredentialMissingError,
+    MasterKeyMissingError,
     SetupRequiredError,
 )
 from ..models import CredentialInfo
@@ -106,10 +107,7 @@ class CredentialVault:
             )
         kek = self._provider.load()
         if kek is None:
-            raise SetupRequiredError(
-                f"no master key in {self._provider.describe()}: "
-                "run `benethos-mailbox-service keys import` with the recovery key"
-            )
+            raise MasterKeyMissingError(self._provider.describe())
         return kek
 
     def require_ready(self) -> None:

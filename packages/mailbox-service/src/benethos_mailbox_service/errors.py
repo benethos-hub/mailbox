@@ -85,6 +85,17 @@ class SetupRequiredError(MailboxServiceError):
     code = "setup_required"
 
 
+class MasterKeyMissingError(SetupRequiredError):
+    """The database holds keys and the service no master key to open them.
+    ``where`` is the place it looked at, a path of the host among them:
+    for the operator at the command line, never part of the message, which
+    a caller of the API reads."""
+
+    def __init__(self, where: str) -> None:
+        super().__init__("the service holds no master key")
+        self.where = where
+
+
 class CredentialError(MailboxServiceError):
     """A stored credential cannot be decrypted."""
 
