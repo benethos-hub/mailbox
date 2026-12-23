@@ -130,7 +130,7 @@ services:
   # Toolkit and its CDI spec on the host (README.md).
   llama-gpu:
     profiles: ["gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13597@sha256:6d5152a83933fc808dc5e89f34839ad3fb3da41372d764382dafd2cb2e23565f
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13642@sha256:e9f4ea45636bff0fee09f1f922ad8fdf8a23ed89ceb473ef3621a133cde1912c
     restart: unless-stopped
     command: &llama-command
       - --models-preset
@@ -158,7 +158,7 @@ services:
   # On the CPU, with the profile cpu: what a server without a card would do.
   llama-cpu:
     profiles: ["cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13597@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+    image: ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
     restart: unless-stopped
     command: *llama-command
     networks:
@@ -175,7 +175,7 @@ services:
   # fetches with the word embeddings. No port and no way out, as above.
   llama-embed-gpu:
     profiles: ["embed-gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13597@sha256:6d5152a83933fc808dc5e89f34839ad3fb3da41372d764382dafd2cb2e23565f
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13642@sha256:e9f4ea45636bff0fee09f1f922ad8fdf8a23ed89ceb473ef3621a133cde1912c
     restart: unless-stopped
     command: &llama-embed-command
       - --models-preset
@@ -198,7 +198,7 @@ services:
 
   llama-embed-cpu:
     profiles: ["embed-cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13597@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+    image: ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
     restart: unless-stopped
     command: *llama-embed-command
     networks:
