@@ -17,7 +17,7 @@ from typing import Any
 
 from imapclient.exceptions import LoginError
 
-from .imap_fake_folders import FakeFolder, FolderCommands
+from .imap_fake_folders import EVERY_FLAG, FakeFolder, FolderCommands, IdleCommands
 from .imap_fake_structure import structure
 
 
@@ -50,7 +50,7 @@ def make_message(
     return msg.as_bytes()
 
 
-class FakeMailBox(FolderCommands):
+class FakeMailBox(FolderCommands, IdleCommands):
     """One fake server, shared by every session of a test.
 
     ``calls`` records what the client asked, e.g. ``("select", "INBOX",
@@ -81,13 +81,7 @@ class FakeMailBox(FolderCommands):
         self.namespace_prefix = ""
         # What SELECT reports as PERMANENTFLAGS. "\*": any keyword. None:
         # the server sends no such code.
-        self.permanent_flags: list[str] | None = [
-            "\\Answered",
-            "\\Flagged",
-            "\\Deleted",
-            "\\Seen",
-            "\\*",
-        ]
+        self.permanent_flags: list[str] | None = [*EVERY_FLAG]
         self.writable = False
         # Whether MOVE and COPY report the new UID (UIDPLUS).
         self.copyuid = True
@@ -338,20 +332,6 @@ class FakeMailBox(FolderCommands):
             for uid in uids
             if uid in folder.messages and folder.modseqs.get(uid, 0) > int(since)
         }
-
-    def noop(self) -> tuple[bytes, list[Any]]:
-        self.calls.append(("noop",))
-        return b"NOOP completed", []
-
-    def idle(self) -> None:
-        self.calls.append(("idle", self.selected))
-
-    def idle_check(self, timeout: float | None = None) -> list[tuple[Any, ...]]:
-        return self.idle_script.pop(0) if self.idle_script else []
-
-    def idle_done(self) -> tuple[bytes, list[Any]]:
-        self.calls.append(("done",))
-        return (b"Idle completed", [])
 
 
 def filled_server() -> FakeMailBox:

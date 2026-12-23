@@ -33,7 +33,7 @@ class Login:
     username: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Host:
     """A server the settings name, as the adapter connects to it: its key,
     such as ``smtp_host``, the host, the port, the one its security stands
