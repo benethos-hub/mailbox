@@ -61,8 +61,10 @@ CREDENTIAL = re.compile(
     r"|github_pat_[A-Za-z0-9_]{20,}"
     # A token or a code of the authorization server of the connected apps.
     r"|ory_(?:at|rt|ac)_[A-Za-z0-9_-]{20,}"
-    # A cookie of the configuration UI: a session, a sign-in under way.
-    r"|mailbox_ui_(?:session|login|pending)=[A-Za-z0-9_-]{16,}"
+    # A cookie of the configuration UI and of the agents' cockpit: a
+    # session, a sign-in under way.
+    r"|mailbox_(?:ui_(?:session|login|pending)|cockpit_(?:session|login))"
+    r"=[A-Za-z0-9_-]{16,}"
     r"|BEGIN (?:RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
     # The recovery key keys init prints, a basic authorization, the secret
     # of a second factor as an otpauth link, and a URL with a password.
@@ -279,6 +281,7 @@ CREDENTIALS = {
     + "&issuer=x",
     "url-password": "https://" + "admin:" + "Tr0ub4dor3x" + "@" + "host.example/",
     "ui-cookie": "Cookie: " + "mailbox_ui_" + "session=" + "A1b2C3d4E5f6G7h8I9j0K1",
+    "cockpit-cookie": "-H 'Cookie: mailbox_cockpit_" + "session=" + _RANDOM + "'",
     "special-quoted": "password = " + '"' + "Tr0ub&dor#3" + '"',
     "special-env": "LIVE_IMAP_PASSWORD" + "=" + "Tr0ub&dor#3",
     "short-json": '{"password": "' + 'hunter22"}',
