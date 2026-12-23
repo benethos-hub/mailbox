@@ -879,6 +879,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the whole is, such as "body cut to 4000 of 81234 characters", and at
   the top value of `max_chars` that the rest is not read by this tool.
   The description of `get_message` names that value, 50000.
+- `benethos-mailbox-service`: a request and attachments that are too
+  large are refused in MiB, the unit the limit is counted in, such as
+  "25 MiB". The text said MB. The status and the code stay.
 
 ### Fixed
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
