@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Folder, Grant
+from benethos_mailbox_service.web.pages.routes import mail as mail_routes
 from benethos_mailbox_service.web.pages.routes.mail import _counted
 
 from ...conftest import browser_user, memory_of
@@ -50,6 +51,26 @@ def test_the_links_after_a_refused_folder_form_lead_to_the_mail(
     for link in links:
         assert ui.get(link).status_code == 200, link
     assert f'<form class="filter-bar" method="get" action="{mail}"' in page
+
+
+def test_older_after_a_refused_folder_form_stays_in_its_folder(
+    ui: TestClient, services: Services, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(mail_routes, "PAGE_SIZE", 2)
+    memory = memory_of(services, account_id)
+    memory.folders.append(Folder(id="projects", name="Projects"))
+    for message in memory.messages[:3]:
+        message.folder_ids = ["projects"]
+    subjects = [m.subject for m in memory.messages[:3]]
+    refused = post(
+        ui, f"/ui/accounts/{account_id}/folders", {"name": "a*b", "shown": "projects"}
+    )
+    assert refused.status_code == 400
+    older = re.search(r'href="([^"]*cursor=[^"]*)">Older', refused.text)
+    assert older is not None
+    page = ui.get(html.unescape(older[1]))
+    assert page.status_code == 200 and "Projects" in page.text
+    assert subjects[2] and subjects[2] in page.text
 
 
 def _draft_with_file(client: TestClient, account_id: str) -> tuple[str, str]:
