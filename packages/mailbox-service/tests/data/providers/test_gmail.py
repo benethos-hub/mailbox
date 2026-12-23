@@ -9,6 +9,7 @@ from email.policy import default
 
 import pytest
 
+from benethos_mailbox_service.data.mail import ThreadHeaders, parse
 from benethos_mailbox_service.data.models import (
     FolderRole,
     Mark,
@@ -424,6 +425,26 @@ async def test_a_reply_joins_the_thread_it_answers(gmail: FakeGmail) -> None:
     elsewhere = reply.replace(b"<plan@example.com>", b"<other@example.com>")
     alone = await provider.send(elsewhere, "me@gmail.example", ["alice@example.com"])
     assert alone.sent_copy is not None and alone.sent_copy.thread_id != thread
+
+
+async def test_only_the_headers_are_read_for_the_thread(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mail of tens of megabytes would hold up every other request."""
+    original = gmail.add_message(subject="Plan", message_id="<plan@example.com>")
+    head = b"From: me@gmail.example\nIn-Reply-To: <plan@example.com>"
+    read: list[bytes] = []
+    real = parse.thread_headers_of
+
+    def thread_headers_of(block: bytes) -> ThreadHeaders:
+        read.append(block)
+        return real(block)
+
+    monkeypatch.setattr(parse, "thread_headers_of", thread_headers_of)
+    raw = head + b"\n\nYes\n\nIn-Reply-To: <none@example.com>\n" + b"x" * 1000
+    draft = await adapter(gmail).save_draft(raw, None)
+    assert draft.thread_id == gmail.messages[original]["threadId"]
+    assert read == [head]
 
 
 async def test_a_send_names_the_hidden_recipients(gmail: FakeGmail) -> None:

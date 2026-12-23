@@ -3,6 +3,7 @@ read from its MIME, and a mail sent as a draft whose copy keeps its id."""
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from email import message_from_bytes
 from email.message import EmailMessage
@@ -12,6 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
+from benethos_mailbox_service.data.mail import outbound
 from benethos_mailbox_service.data.models import Capability, MessageUpdate
 from benethos_mailbox_service.data.protocols.http import ApiClient
 from benethos_mailbox_service.data.providers.microsoft import (
@@ -247,6 +249,21 @@ async def test_a_large_mail_sends_its_files_one_by_one(graph: FakeGraph) -> None
     puts = [r for r in graph.requests if r.method == "PUT"]
     assert len(puts) == 2 and graph.sessions == {}
     assert result.sent_copy is not None
+
+
+async def test_a_large_mail_is_taken_apart_beside_the_other_requests(
+    graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    threads = []
+    real = outbound.without_attachments
+
+    def without_attachments(raw: bytes) -> outbound.Detached:
+        threads.append(threading.current_thread())
+        return real(raw)
+
+    monkeypatch.setattr(outbound, "without_attachments", without_attachments)
+    await adapter(graph).save_draft(large(), None)
+    assert len(threads) == 1 and threads[0] is not threading.current_thread()
 
 
 async def test_a_large_draft_keeps_its_files(graph: FakeGraph) -> None:
