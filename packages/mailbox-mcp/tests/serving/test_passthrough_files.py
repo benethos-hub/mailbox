@@ -1,8 +1,10 @@
-"""The turns of the files go round by the user the door let in, whichever
-session a call comes through."""
+"""An attachment as the file itself from a server whose callers each bring
+their own token: its bound, and the turns, which go round by the user the
+door let in, whichever session a call comes through."""
 
 from __future__ import annotations
 
+import base64
 import threading
 import time
 from typing import Any
@@ -11,12 +13,14 @@ import anyio
 import httpx
 import pytest
 
-from benethos_mailbox_mcp.tools import handover
+from benethos_mailbox_mcp.tools import BY_URL, UP_TO, handover
+from benethos_mailbox_mcp.tools.compose import SOURCE
 from benethos_mailbox_mcp.tools.turns import Turns
 
-from ..attachment_helpers import URL
+from ..attachment_helpers import URL, files, texts
 from ..attachment_helpers import serving as attachment
 from ..callers_helpers import ALICE, BOB, Service, app_of, connected
+from ..rights_helpers import me_with
 from .http_helpers import serving
 
 FILE = {
@@ -30,10 +34,10 @@ FILE = {
 class WithFile(Service):
     """One attachment, held back until ``free``."""
 
-    def __init__(self) -> None:
+    def __init__(self, data: bytes = b"data") -> None:
         super().__init__()
         self.free = threading.Event()
-        self._file = attachment(b"data", "application/zip", "a.zip")
+        self._file = attachment(data, "application/zip", "a.zip")
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.path != URL:
@@ -90,3 +94,29 @@ async def test_a_users_second_file_waits_behind_another_users_first(
                 await _until(lambda n=asked: turns.asked == n)
             service.free.set()
     assert fetched() == [ALICE, BOB, ALICE]
+
+
+@pytest.mark.parametrize("size", [29, 30])
+async def test_the_bound_of_the_server_holds_for_every_caller(size: int) -> None:
+    """The list names it, beside the words of a program per caller, and a
+    call is held to it."""
+    service = WithFile(b"x" * size)
+    service.free.set()
+    service.answers[ALICE] = (200, {**me_with("create_draft"), "user_id": "usr_a"})
+    with serving(app_of(service, as_file_bytes=29)) as url:
+        async with connected(url, ALICE) as alice:
+            listed = {t.name: t for t in (await alice.list_tools()).tools}
+            handed = await alice.call_tool("get_attachment", FILE)
+    described = listed["get_attachment"].description or ""
+    assert "itself, up to 29 bytes on this server: for" in described
+    assert UP_TO not in described
+    said = str([tool.model_dump(mode="json") for tool in listed.values()])
+    assert BY_URL[SOURCE] in said
+    assert not [words for words in BY_URL if words in said]
+    if size > 29:
+        assert handed.is_error
+        assert "more than the 29 bytes" in texts(list(handed.content))[0]
+    else:
+        assert not handed.is_error
+        [file] = files(list(handed.content))
+        assert len(base64.b64decode(file.resource.blob)) == size
