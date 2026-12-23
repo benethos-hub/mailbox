@@ -88,7 +88,7 @@ class Composer:
             draft=draft,
             reference=compose.write_reference(reference) if reference else None,
         )
-        return Composed(checks.readable(written), message_id, message, original)
+        return Composed(checks.within_a_mail(written), message_id, message, original)
 
     async def _reached(
         self, access: Access, operation: str, account_id: str, message: Message

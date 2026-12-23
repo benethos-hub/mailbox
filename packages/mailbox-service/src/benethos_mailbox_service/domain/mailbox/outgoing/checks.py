@@ -62,7 +62,7 @@ def sized(attachments: list[OutgoingAttachment], kept: int = 0) -> None:
         raise BadRequestError(f"{which} exceed {sizes.megabytes(MAX_ATTACHMENT_BYTES)}")
 
 
-def readable(raw: bytes) -> bytes:
+def within_a_mail(raw: bytes) -> bytes:
     """No larger mail than the service reads itself: a draft beyond it
     could be neither opened nor sent again."""
     if len(raw) > MAX_MESSAGE_BYTES:
