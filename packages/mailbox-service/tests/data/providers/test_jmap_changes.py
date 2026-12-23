@@ -4,18 +4,20 @@ changing messages, what the sync reads and push."""
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 
 from benethos_mailbox_service.data.models import MessageUpdate
 from benethos_mailbox_service.data.providers import FlagChanges, ThreadHeaders
-from benethos_mailbox_service.data.providers.jmap import JmapProvider
+from benethos_mailbox_service.data.providers.jmap import JmapProvider, changes
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ChangesExpiredError,
     ConflictError,
     NotFoundError,
     NotSupportedError,
+    ProviderError,
     ProviderUnavailableError,
 )
 
@@ -414,3 +416,75 @@ async def test_push_without_an_event_source(
 
 async def test_close(jmap: JmapProvider) -> None:
     await jmap.close()
+
+
+# --- a server that never comes to an end ----------------------------------------------
+
+
+@pytest.fixture
+def asked(server: FakeJmap, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Each call that goes round, up to a number no test needs."""
+    calls: list[str] = []
+
+    def counted(name: str) -> None:
+        calls.append(name)
+        assert len(calls) < 50, "the adapter asks without an end"
+
+    def changes(args: dict[str, Any], using: list[str]) -> list[Any]:
+        counted("changes")
+        state = "s0" if server.stands_still else f"s{len(calls) % 2}"
+        return [("Email/changes", {"newState": state, "hasMoreChanges": True})]
+
+    def query(args: dict[str, Any], using: list[str]) -> list[Any]:
+        counted("query")
+        first = 0 if server.stands_still else args["position"]
+        ids = [f"e{first + n}" for n in range(args["limit"])]
+        return [("Email/query", {"ids": ids, "position": 0})]
+
+    server.stands_still = True
+    monkeypatch.setattr(server, "email_changes", changes)
+    monkeypatch.setattr(server, "email_query", query)
+    return calls
+
+
+async def test_more_changes_and_no_newer_state_is_an_error(
+    jmap: JmapProvider, asked: list[str]
+) -> None:
+    with pytest.raises(ProviderError, match="no newer state"):
+        await jmap.folder_changes("inbox", "s0")
+    assert asked == ["changes"]
+
+
+async def test_changes_without_an_end_have_the_folder_read_anew(
+    jmap: JmapProvider,
+    server: FakeJmap,
+    asked: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The state goes back and forth between two."""
+    server.stands_still = False
+    monkeypatch.setattr(changes, "MAX_ROUNDS", 10)
+    with pytest.raises(ChangesExpiredError):
+        await jmap.folder_changes("inbox", "s0")
+    assert len(asked) == 10
+
+
+async def test_a_folder_that_repeats_itself_is_an_error(
+    jmap: JmapProvider, asked: list[str]
+) -> None:
+    with pytest.raises(ProviderError, match="the same messages again"):
+        await jmap.folder_contents("inbox")
+    assert len(asked) == 2
+
+
+async def test_a_folder_without_an_end_is_an_error(
+    jmap: JmapProvider,
+    server: FakeJmap,
+    asked: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    server.stands_still = False
+    monkeypatch.setattr(changes, "MAX_LISTED", 5000)
+    with pytest.raises(ProviderError, match="more than 5,000 messages"):
+        await jmap.folder_contents("inbox")
+    assert len(asked) == 12

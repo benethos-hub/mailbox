@@ -997,6 +997,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a JMAP server that names more changes and
+  no newer state, or lists the same messages again, ends the pass of its
+  account with an error. It held up the sync of every account after it.
 - `benethos-mailbox-service`: a mail server that sends more than an
   answer may hold no longer takes the memory of the service: an IMAP
   answer is read up to 80 MiB, one of POP3 up to 41 MiB and 2,000,000
