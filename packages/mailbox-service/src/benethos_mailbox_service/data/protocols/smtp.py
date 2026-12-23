@@ -211,16 +211,36 @@ def _sendmail(
     if len(refused) == len(recipients):
         connection.rset()
         raise smtplib.SMTPRecipientsRefused(refused)
+    _hand_over(connection, raw)
+    return refused
+
+
+def _hand_over(connection: Any, raw: bytes) -> None:
+    """DATA and the message. Once it is on the wire, only a clear answer
+    says what became of it."""
     try:
         code, answer = connection.data(raw)
+    except smtplib.SMTPDataError:
+        raise  # refused before the message was sent
     except (smtplib.SMTPServerDisconnected, OSError) as exc:
         raise OutcomeUnknownError(
             f"the mail server dropped the connection while taking the message: {exc}"
         ) from None
+    except smtplib.SMTPResponseException:
+        raise _no_answer() from None  # a line longer than smtplib reads
+    if code != 250 and not 400 <= code < 600:
+        # Only a 250 says it was taken, only a 4xx or 5xx that it was not.
+        connection.close()
+        raise _no_answer()
     if code != 250:
         _reset(connection, code)
         raise smtplib.SMTPDataError(code, answer)
-    return refused
+
+
+def _no_answer() -> OutcomeUnknownError:
+    return OutcomeUnknownError(
+        "the mail server answered the message with what is no answer of SMTP"
+    )
 
 
 def _reset(connection: Any, code: int) -> None:

@@ -89,6 +89,27 @@ def test_a_challenge_that_is_no_base64_is_the_servers_failure(
         session(FakeSmtpServer()).verify(SmtpLogin("me@example.com", "t", "xoauth2"))
 
 
+@pytest.mark.parametrize("code", [-1, 200, 354, 999])
+def test_an_answer_to_the_message_that_is_none_is_unclear(code: int) -> None:
+    """The message is on the wire: only a 250 says it was taken, only a
+    4xx or a 5xx that it was not."""
+    fake = FakeSmtpServer(answers={"data": (code, b"age")})
+    with pytest.raises(OutcomeUnknownError):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+
+
+def test_an_answer_longer_than_smtplib_reads_is_unclear() -> None:
+    fake = FakeSmtpServer()
+    fake.data_failure = smtplib.SMTPResponseException(500, "Line too long.")
+    with pytest.raises(OutcomeUnknownError):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+    # Refused before the message was sent: nothing went out.
+    fake.data_failure = smtplib.SMTPDataError(554, b"no")
+    with pytest.raises(ProviderError) as refused:
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+    assert not isinstance(refused.value, OutcomeUnknownError)
+
+
 def test_xoauth2() -> None:
     fake = FakeSmtpServer(password="token")
     session(fake).verify(SmtpLogin("me@example.com", "token", "xoauth2"))
