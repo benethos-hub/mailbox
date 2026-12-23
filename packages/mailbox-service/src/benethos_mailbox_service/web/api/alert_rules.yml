@@ -1,4 +1,4 @@
-# Seven alerts on the figures of GET /v1/metrics, for rule_files of
+# Eight alerts on the figures of GET /v1/metrics, for rule_files of
 # Prometheus. What each means: containers/production/mailbox-service/README.md,
 # "Monitoring with Prometheus".
 groups:
@@ -31,3 +31,8 @@ groups:
       - alert: MailboxMemoryRises
         expr: process_resident_memory_bytes - process_resident_memory_bytes offset 24h > 200 * 1024 * 1024 and time() - process_start_time_seconds > 26 * 3600 and on (job, instance) mailbox_info
         for: 15m
+      # Started three times within an hour: the service ends again and
+      # again, at its memory limit or by itself. Every start sets the two
+      # alerts above back, and between two ends it answers.
+      - alert: MailboxRestarts
+        expr: changes(process_start_time_seconds[1h]) >= 3 and on (job, instance) mailbox_info

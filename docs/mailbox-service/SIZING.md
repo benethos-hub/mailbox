@@ -13,8 +13,9 @@ to 5 are what a limit is raised or lowered by.
 container of the MCP server 1 GiB, as a net for the host and not as a
 sizing. An alert fires when the process of the service holds more than
 1.5 GiB for 15 minutes, and a second one when it holds more than
-200 MiB above its value of 24 hours before. The containers of the
-agents get no limit yet.
+200 MiB above its value of 24 hours before, for 15 minutes as well. A
+third one fires when it started three times within an hour. The
+containers of the agents get no limit yet.
 
 ## 1. The limits
 
@@ -193,7 +194,7 @@ them.
 handed over at the ceiling of 50 MiB adds about 300 MiB. 1 GiB holds
 both twice.
 
-**The alerts.** Two of the seven alerts the service prints with
+**The alerts.** Two of the eight alerts the service prints with
 `alert-rules` read `process_resident_memory_bytes`, which the service
 writes on Linux, as in its image:
 
@@ -209,6 +210,10 @@ writes on Linux, as in its image:
   runs longer than 26 hours. The value of 24 hours before is then its
   own, taken two hours after its start, past the rise a start brings.
   A restart sets the alert back by itself.
+
+A service that reaches its limit again and again sets both back with
+every start. `MailboxRestarts` counts the starts: three within an hour
+fire it.
 
 How to load them: [Monitoring with
 Prometheus](../../containers/production/mailbox-service/README.md#monitoring-with-prometheus).

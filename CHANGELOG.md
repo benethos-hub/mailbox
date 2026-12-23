@@ -19,11 +19,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
   The limit reaches an installation when it takes the compose files of
   this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
-- `benethos-mailbox-service`: two more alerts in the file `alert-rules`
-  prints, seven in all. `MailboxMemoryHigh` fires when the process
+- `benethos-mailbox-service`: three more alerts in the file `alert-rules`
+  prints, eight in all. `MailboxMemoryHigh` fires when the process
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
   holds more than 200 MiB above its value of 24 hours before, for 15
-  minutes as well, and has run longer than 26 hours. Print the file again and load it.
+  minutes as well, and has run longer than 26 hours, `MailboxRestarts`
+  when it started three times within an hour. Print the file again and
+  load it.
 - `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
   server took in a measured run, with the date, the commit and the
   conditions, what an account more costs, and how the limits and the

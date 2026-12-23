@@ -192,7 +192,7 @@ def _rule(alert: str) -> str:
 def test_every_figure_an_alert_names_is_written(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A figure renamed here would leave an operator's alert silent. Two
+    """A figure renamed here would leave an operator's alert silent. Three
     alerts stand on the process's own figures, which the library names."""
     a_process_on_linux(monkeypatch, tmp_path)
     every = AccountHealth(
@@ -203,7 +203,7 @@ def test_every_figure_an_alert_names_is_written(
     named = {
         n for e in expressions for n in re.findall(r"\b(?:mailbox|process)_\w+", e)
     }
-    assert len(expressions) == 7
+    assert len(expressions) == 8
     assert {"mailbox_info", "process_resident_memory_bytes"} <= named
     assert "process_start_time_seconds" in named
     assert named <= written, named - written
@@ -246,6 +246,15 @@ def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
     )
     # One large mail in flight at a scrape is no rise.
     assert "for: 15m" in _rule("MailboxMemoryRises")
+
+
+def test_an_alert_counts_the_starts_of_an_hour() -> None:
+    """A service that ends again and again never holds much memory for
+    15 minutes, never runs a day, and answers between two ends. One
+    restart, as an update brings, is none of it."""
+    assert "expr: changes(process_start_time_seconds[1h]) >= 3 " in _rule(
+        "MailboxRestarts"
+    )
 
 
 def test_a_send_of_unknown_outcome_needs_a_look() -> None:
