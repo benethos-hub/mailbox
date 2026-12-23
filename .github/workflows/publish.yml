@@ -283,6 +283,13 @@ jobs:
           done
           exit 1
 
+      # The server as the bundle locks it, once, before anyone gets it. Its
+      # environment stays out of the folder that is packed.
+      - name: Start it once
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/bundle-environment
+        run: uv run --directory "$RUNNER_TEMP/bundle" --frozen server.py --version
+
       # Attached twice, under its version and without, which gives the
       # README a link that always reaches the newest full release.
       - uses: benethos-hub/.github/actions/publish/mcpb@main

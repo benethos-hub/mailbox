@@ -918,6 +918,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- The Claude Desktop extension of `benethos-mailbox-mcp` installs the
+  versions of its dependencies the release was tested with. It took the
+  newest ones of the hour the release was made.
 - REST API: an id of a message in a body that holds half of a character
   (`reference`, `attachments_from`, `ids` of the summaries) is the id of
   no message, answered `404` or left out. It answered `500` on SQLite.

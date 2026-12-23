@@ -234,7 +234,7 @@ itself and a new minor with a release of this package. Four keep a
 floor instead, since mcp and pydantic decide their versions: uvicorn,
 starlette, anyio and typing-extensions. A new minor of these arrives by
 itself. The Claude Desktop extension and the container image run the
-versions locked when the release was made.
+versions locked and tested when the release was made.
 
 From a clone of the repository: `uv run --directory <path to the clone>
 benethos-mailbox-mcp`. The path is the folder with `pyproject.toml` and

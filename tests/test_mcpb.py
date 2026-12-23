@@ -12,6 +12,7 @@ from __future__ import annotations
 import inspect
 import json
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 from types import ModuleType
@@ -185,10 +186,42 @@ def test_the_staged_bundle_pins_the_package_on_pypi(tmp_path: Path) -> None:
         f"{project['name']}=={project['version']}"
     ]
     assert staged["project"]["requires-python"] == project["requires-python"]
-    assert staged["tool"]["uv"] == {"package": False}
+    uv = staged["tool"]["uv"]
+    assert set(uv) == {"package", "constraint-dependencies"}
+    assert uv["package"] is False
     icon = (target / "icon.png").read_bytes()
     assert icon == (ROOT / "assets" / "brand" / "icon.png").read_bytes()
     assert (target / _manifest()["icon"]).is_file()
+
+
+def test_the_staged_bundle_locks_the_versions_the_repository_tested() -> None:
+    """Every package the MCP server needs, and what is beneath it, as uv
+    itself reads it from the repository's uv.lock. Without that a release
+    of the hour before would be frozen into the bundle."""
+    name = project_of(MCP)["name"]
+    # fmt: off
+    exported = subprocess.run(
+        ["uv", "export", "--frozen", "--package", name, "--no-dev",
+         "--no-emit-workspace", "--no-hashes", "--no-header", "--no-annotate"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+    # fmt: on
+    wanted = {line.split(" ;")[0].strip() for line in exported.splitlines()}
+    staged = tomllib.loads(_build().pyproject())
+    assert set(staged["tool"]["uv"]["constraint-dependencies"]) == wanted
+    assert any(need.startswith("httpcore==") for need in wanted)
+
+
+def test_the_job_starts_the_bundle_before_it_packs_it() -> None:
+    """With the lock it just made, and an environment beside the folder,
+    which is packed as it is."""
+    job = workflow_job("mcpb-bundle")
+    locked = job.index("--refresh-package benethos-mailbox-mcp")
+    started = job.index("--frozen server.py --version")
+    packed = job.index("benethos-hub/.github/actions/publish/mcpb@main")
+    assert locked < started < packed
+    step = job[job.rindex("- name:", 0, started) : started]
+    assert "UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/bundle-environment" in step
 
 
 def test_the_job_packs_after_the_upload_and_attaches_twice() -> None:
@@ -201,7 +234,8 @@ def test_the_job_packs_after_the_upload_and_attaches_twice() -> None:
     locked = job.index("--refresh-package benethos-mailbox-mcp")
     packed = job.index("benethos-hub/.github/actions/publish/mcpb@main")
     assert staged < locked < packed
-    assert "--frozen" not in job  # the lock is made here, used on install
+    # The lock is made here, used on install.
+    assert "--frozen" not in job[:locked]
     assert f"name: {project_of(MCP)['name']}\n" in job
 
 
