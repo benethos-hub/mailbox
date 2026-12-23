@@ -398,7 +398,7 @@ async def check_way(
         shared = await first_session(
             run, ONE, browser, kept, seen, ports, (mailbox, files)
         )
-    except Exception as exc:  # noqa: BLE001 - the check reports any end
+    except Exception as exc:  # the check reports any end
         run.check("the SDK's client signs in", False, type(exc).__name__)
         report(seen)
         print(
@@ -412,7 +412,7 @@ async def check_way(
     await check_other_instance(run, TWO, token, ports)
     try:
         await check_second_server(run, browser, ports)
-    except Exception as exc:  # noqa: BLE001 - the check reports any end
+    except Exception as exc:  # the check reports any end
         run.check("an app signs in at the second MCP server", False, type(exc).__name__)
     renewed = await check_renewal(run, ONE, kept, ports)
     link = shared[0] if shared else None

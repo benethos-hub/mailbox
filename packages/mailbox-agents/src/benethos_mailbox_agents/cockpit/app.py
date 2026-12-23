@@ -174,7 +174,7 @@ async def today(request: Request, session: Viewer) -> Response:
     return _to(f"/days/{zone_days.day_in(cockpit.now(), cockpit.zone)}")
 
 
-async def instance(  # noqa: PLR0913
+async def instance(
     request: Request,
     session: Viewer,
     name: str,
@@ -208,7 +208,7 @@ async def instance(  # noqa: PLR0913
     return _instance_page(request, session, row, found, narrowed, shown)
 
 
-def _instance_page(  # noqa: PLR0913
+def _instance_page(
     request: Request,
     session: security.Session,
     row: views.Row,
@@ -247,7 +247,7 @@ def _instance_page(  # noqa: PLR0913
     )
 
 
-async def message(  # noqa: PLR0913
+async def message(
     request: Request,
     session: Viewer,
     name: str,

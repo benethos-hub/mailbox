@@ -314,7 +314,7 @@ async def check_way(
     kept = Kept()
     try:
         await first_session(run, browser, kept, tls)
-    except Exception as exc:  # noqa: BLE001 - the check reports any end
+    except Exception as exc:  # the check reports any end
         run.check("the SDK's client signs in", False, type(exc).__name__)
         return
     finally:
