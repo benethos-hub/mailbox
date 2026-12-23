@@ -34,6 +34,12 @@ def half_character(value: str) -> bool:
     return _HALF.search(value) is not None
 
 
+def whole(value: str) -> str:
+    """``value`` with U+FFFD in the place of each half of a character, so
+    that an answer can write it."""
+    return _HALF.sub("\ufffd", value)
+
+
 def name_folded(name: str) -> str:
     """``name`` as two spellings of one name are compared: regardless of
     case, of the spaces around it and of the form Unicode writes it in, a

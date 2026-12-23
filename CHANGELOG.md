@@ -875,6 +875,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a refusal that names a value with a lone
+  surrogate answers its `400`, `404` or `422`, with U+FFFD in the place
+  of the surrogate. It answered `500`.
 - `benethos-mailbox-service`: a setting of an account, a credential, a
   password and an account id of a webhook with a lone surrogate are
   refused with `400`, and so are a setting with a NUL and a name of a

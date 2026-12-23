@@ -24,6 +24,7 @@ from ..nul_helpers import (
     walk_the_api,
     walk_the_pages,
 )
+from .half_helpers import walk_the_bodies
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -96,6 +97,48 @@ def test_a_nul_in_any_input_of_the_api_is_no_failure(
     assert walked.failed == []
     # The secret of a link is its credential: nobody signs in there.
     assert walked.let_through == {"GET /v1/links/{secret}"}
+
+
+def test_half_of_a_character_in_any_body_of_the_api_is_no_failure(
+    messages: list[Message], tmp_path: Path
+) -> None:
+    """JSON can carry a lone surrogate, and UTF-8 cannot: a refusal that
+    names what it refuses must be written all the same. Should this fail,
+    run it with ``-n 0``: pytest-xdist cannot hand on the log it captured."""
+    world = World(messages, storage="memory", data_dir=tmp_path)
+    with TestClient(world.app, raise_server_exceptions=False) as client:
+        sent, failed = walk_the_bodies(world, client)
+    assert failed == []
+    assert sent > 60
+    world.services.close()
+
+
+def test_a_refusal_shows_half_of_a_character_as_its_replacement(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    account, message = world.last["account_id"], world.last["message_id"]
+    client = TestClient(world.app, headers=world.bearer, raise_server_exceptions=False)
+
+    def answer(method: str, path: str, body: str) -> tuple[int, str]:
+        sent = client.request(
+            method, path, content=body, headers={"Content-Type": "application/json"}
+        )
+        return sent.status_code, sent.text
+
+    moved = answer(
+        "PATCH",
+        f"/v1/accounts/{account}/messages/{message}",
+        '{"folder_ids": ["f\\ud800"]}',
+    )
+    assert moved[0] == 404
+    assert "folder f\ufffd not found" in moved[1]
+    # The name of a credential stands in the place of a wrong value.
+    wrong = answer(
+        "PATCH", f"/v1/accounts/{account}", '{"credentials": {"p\\ud800": []}}'
+    )
+    assert wrong[0] == 422
+    assert "p\ufffd" in wrong[1]
+    assert [r for r in caplog.records if r.name.endswith("request_failed")] == []
 
 
 def test_a_nul_in_any_input_of_the_pages_is_no_failure(

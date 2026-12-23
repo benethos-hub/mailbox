@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 
 from benethos_mailbox_common.log import redact
 
+from ...common import names
 from ...errors import MailboxServiceError
 from ..errors import retry_after, status_of
 from .schemas import ErrorResponse, OutboxEntry
@@ -158,9 +159,13 @@ def validation_error(exc: RequestValidationError) -> JSONResponse:
     the ``input`` and ``ctx`` fields the default handler adds. Those repeat
     the request, and a request may carry a password: a body that fails
     validation must not come back in the answer, where proxies and client
-    logs keep it."""
+    logs keep it. ``loc`` may hold a name the caller chose."""
     detail = [
-        {"type": error["type"], "loc": list(error["loc"]), "msg": error["msg"]}
+        {
+            "type": error["type"],
+            "loc": [names.whole(p) if isinstance(p, str) else p for p in error["loc"]],
+            "msg": names.whole(error["msg"]),
+        }
         for error in exc.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": detail})
@@ -169,5 +174,8 @@ def validation_error(exc: RequestValidationError) -> JSONResponse:
 def error_response(
     status: int, code: str, message: str, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:
-    body = ErrorResponse.model_validate({"error": {"code": code, "message": message}})
+    """A refusal repeats the id or the name it refuses, and JSON can bring
+    half of a character, which no answer can write."""
+    said = {"code": code, "message": names.whole(message)}
+    body = ErrorResponse.model_validate({"error": said})
     return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)

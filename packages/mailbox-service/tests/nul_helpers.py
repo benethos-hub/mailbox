@@ -258,21 +258,21 @@ def _walk_operation(
         walked.saw(f"{method.upper()} {path}", where, answer.status_code)
 
     for part in _PART.findall(path):
-        ask(f"path {part}", _url(path, {**ids, part: IN_A_PATH}))
+        ask(f"path {part}", url_of(path, {**ids, part: IN_A_PATH}))
     for each in operation.get("parameters", []):
         if each["in"] == "query":
             sent = {**filters, each["name"]: NUL}
-            ask(f"query {each['name']}", _url(path, ids), params=sent)
+            ask(f"query {each['name']}", url_of(path, ids), params=sent)
     for place in texts(whole):
         where = ".".join(str(step) for step in place)
-        ask(f"body {where}", _url(path, ids), json=put(NUL, body, whole, place))
+        ask(f"body {where}", url_of(path, ids), json=put(NUL, body, whole, place))
     for *place, _ in names(whole):
         where = ".".join(str(step) for step in place)
         sent = put({NUL: "x"}, body, whole, tuple(place))
-        ask(f"body {where}, a name in it", _url(path, ids), json=sent)
+        ask(f"body {where}, a name in it", url_of(path, ids), json=sent)
 
 
-def _url(path: str, ids: dict[str, str]) -> str:
+def url_of(path: str, ids: dict[str, str]) -> str:
     return _PART.sub(lambda m: ids[m[1]], path)
 
 
@@ -376,7 +376,7 @@ def _fields_of(path: str, forms: dict[str, Fields], ids: dict[str, str]) -> Fiel
             fields = {name: list(values) for name, values in held.items()}
     for name, value in FILLED.get(path, {}).items():
         values = value if isinstance(value, list) else [value]
-        fields[name] = [_url(each, ids) for each in values]
+        fields[name] = [url_of(each, ids) for each in values]
     for name in _PROOFS & fields.keys():
         fields[name] = [UI_PASSWORD]
     return fields
@@ -427,7 +427,7 @@ def _walk_route(
     fields = _fields_of(path, forms, ids) if changes else {}
     asked.query.clear()
     asked.form.clear()
-    plain = pages.ask(method, _url(path, ids), data=fields)
+    plain = pages.ask(method, url_of(path, ids), data=fields)
     if changes:
         # What the form changed or deleted, anew.
         ids = world.ids()
@@ -441,15 +441,15 @@ def _walk_route(
         walked.saw(f"{method} {path}", where, answer.status_code)
 
     for part in _PART.findall(path):
-        ask(f"path {part}", _url(path, {**ids, part: IN_A_PATH}))
+        ask(f"path {part}", url_of(path, {**ids, part: IN_A_PATH}))
     for name in sorted(asked.query):
-        ask(f"query {name}", _url(path, ids), params={name: NUL})
+        ask(f"query {name}", url_of(path, ids), params={name: NUL})
     done = {CSRF_FIELD}
     # A field sent can lead the route to ask for another.
     while changes and (left := (asked.form | fields.keys()) - done):
         for name in sorted(left):
             data = {**_fields_of(path, forms, ids), name: [NUL]}
-            ask(f"field {name}", _url(path, ids), data=data)
+            ask(f"field {name}", url_of(path, ids), data=data)
         done |= left
 
 
