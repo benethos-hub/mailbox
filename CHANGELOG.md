@@ -1547,6 +1547,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a page of the cockpit shows a mark of
   direction or a control character in the code a loop waits with as its
   escape, as in every other value of a state.
+- `benethos-mailbox-agents`: `awaiting_reply` marks no mail as waiting
+  while its reply is still among the mail to read, as after a pause of the
+  worker with more than 50 new mails. The keyword went on and came off a
+  pass later.
 
 ## [0.19.0] - 2026-12-20
 

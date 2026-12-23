@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from benethos_mailbox_agents.agents.awaiting_reply.agent import AwaitingReply
-from benethos_mailbox_agents.runtime.loop import Worker
+from benethos_mailbox_agents.runtime.loop import BATCH, Worker
 
 from ...agents_fake import ACCOUNT
 from ...agents_helpers import settings, wired
@@ -91,6 +91,44 @@ async def test_no_tick_while_a_message_waits_for_another_reason(
     awaiting_world.w.store.enqueue(ref("late"), awaiting_world.clock())
 
     assert not awaiting_world.worker._only_these_wait()
+
+
+async def test_no_tick_in_a_pass_that_leaves_mail_beyond_its_batch(
+    awaiting_world: World,
+) -> None:
+    """The reply lies behind more mail than one pass takes up: the item is
+    past its deadline and is not marked before the reply was read."""
+    awaiting_world.add(sent("s1", ASK), "message.sent")
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    await awaiting_world.run()
+    awaiting_world.clock.advance(days=4)
+    for n in range(BATCH + 5):
+        awaiting_world.add(received(f"n{n}", thread=f"other{n}"))
+    awaiting_world.add(received("r1"))
+
+    await awaiting_world.run()
+    assert awaiting_world.item("s1").is_open
+    await awaiting_world.run()
+
+    assert awaiting_world.item("s1").reason == "replied"
+    assert awaiting_world.w.service.writes() == []
+
+
+async def test_the_tick_runs_in_the_pass_that_empties_the_queue(
+    awaiting_world: World,
+) -> None:
+    awaiting_world.add(sent("s1", ASK), "message.sent")
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    await awaiting_world.run()
+    awaiting_world.clock.advance(days=4)
+    for n in range(BATCH + 5):
+        awaiting_world.add(received(f"n{n}", thread=f"other{n}"))
+
+    await awaiting_world.run()
+    assert awaiting_world.keywords("s1") == []
+    await awaiting_world.run()
+
+    assert awaiting_world.keywords("s1") == ["agent-awaiting-reply"]
 
 
 async def test_shadow_records_an_item_once_and_a_star_closes_nothing(

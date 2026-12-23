@@ -195,7 +195,7 @@ class Worker:
         away: UnavailableError | None = None
         try:
             await self.process_due()
-            if not self._waiting or self._only_these_wait():
+            if self._only_these_wait():
                 await self.tick(self._behind())
         except UnavailableError as exc:
             away = exc
