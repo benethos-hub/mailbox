@@ -920,6 +920,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `containers/`: the health check of every PostgreSQL asks over TCP. On a
+  new volume it could answer for the server the image starts while it
+  initializes, and the first `setup.sh` then failed.
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.

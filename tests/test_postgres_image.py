@@ -1,6 +1,7 @@
 """One PostgreSQL image in every folder of containers/: the one of the
 test database, which the suite and CI run against, pinned by digest
-where a folder pins its images, and without a variant."""
+where a folder pins its images, and without a variant. And how their
+health checks ask."""
 
 from __future__ import annotations
 
@@ -39,3 +40,17 @@ def test_every_folder_runs_the_one_postgresql_image() -> None:
     }
     assert other == {}
     assert len(_postgres_images()) > 4
+
+
+def test_every_health_check_of_postgresql_asks_over_tcp() -> None:
+    """On a new volume the image starts a server twice, first one on the
+    socket alone while it initializes. Asked there, the container counts
+    as healthy before the real server listens."""
+    checks = {
+        (path.relative_to(ROOT).as_posix(), line.strip())
+        for path in sorted(CONTAINERS.rglob("*.y*ml"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "pg_isready" in line
+    }
+    assert len(checks) > 6
+    assert [check for check in checks if '"-h", "127.0.0.1"' not in check[1]] == []
