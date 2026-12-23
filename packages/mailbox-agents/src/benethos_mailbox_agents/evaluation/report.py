@@ -87,7 +87,7 @@ def build(
     outcomes: list[Outcome],
     when: datetime,
 ) -> dict[str, Any]:
-    model, rules = score(outcomes)
+    model, rules = score(outcomes, agent.report_labels)
     labels = _placeholders(
         agent.report_labels, set(model.labels) | set(rules.labels), "label"
     )

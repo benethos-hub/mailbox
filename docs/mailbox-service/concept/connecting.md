@@ -191,6 +191,9 @@ What the adapters handle, covered by tests:
 - **Headers** in RFC 2047 encoding, with wrong or missing charset
   declarations. Decoding falls back to a detected charset rather than
   failing the whole message.
+- **Folded headers** (RFC 5322, 2.2.3): a long subject or name broken over
+  two lines reads as one line. A line break inside an encoded word is the
+  sender's own and stays in the value.
 - **Internationalised domains** (IDN): punycode on the wire and in DNS
   (autodiscovery), Unicode in the API.
 - **Addresses with non-ASCII local parts** need SMTPUTF8 (RFC 6531). Sent

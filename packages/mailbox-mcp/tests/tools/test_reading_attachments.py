@@ -384,6 +384,7 @@ async def test_an_image_its_header_refuses_goes_by_name_only(
     [text] = texts(content)
     assert images(content) == []
     assert "Not handed over" in text and "photo.png" in text
+    assert "8000 pixels. With as_file it comes as the file itself.\n" in text
 
 
 async def test_the_type_the_sender_named_stays_inside_the_marker(

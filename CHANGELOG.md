@@ -910,7 +910,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `eval` compares a label with case and
   whitespace made uniform, as it compares a field. For a gold file that
   writes a label in another case than the agent, a new report shows other
-  numbers than one of before: each such line counted as a miss.
+  numbers than one of before: each such line counted as a miss. The
+  report names a label of the agent as the agent does, however the gold
+  file writes it.
 - `benethos-mailbox-agents`: of two groups of a list that share a keyword
   the message names the groups, no longer the keyword.
 
@@ -1738,9 +1740,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   mail with thousands of recipients made an answer of any size, whatever
   `max_chars` said.
 - `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
-  read, for an image over 5 MiB and for a file over 10 MiB name the way
-  on: `as_file` where the server hands over a file so large, else
-  `share_attachment`.
+  read, for an image over 5 MiB, over 8000 pixels a side or not readable
+  as one, and for a file over 10 MiB name the way on: `as_file` where the
+  server hands over a file so large, else `share_attachment`.
 - `benethos-mailbox-agents`: a mail whose HTML no text can be made of
   counts its attempts and ends as `failed`, and the mail behind it is read.
   Such a mail ended the worker, at every start anew.
@@ -1792,6 +1794,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the sign-in and the error page of the cockpit
   have a main part and a heading of the first level, as the pages of the
   service, for a screen reader. They look the same.
+- `benethos-mailbox-agents`: a line break in the subject, a name or a file
+  name of a mail becomes a space where the mail is read. An encoded
+  subject can hold breaks, and what followed one stood in the request to
+  the model like a line of its own. No version of a prompt changes: a
+  mail without such a break is asked about as before.
+- `benethos-mailbox-service`: a subject, a name or a file name that the
+  sender folded over two lines reads as one line. On IMAP and POP3
+  accounts, and in a single message of a Gmail account, the subject held
+  the line break. A name folded with a tab and text after an encoded word
+  lost the space between two words. A line break the sender encoded stays
+  in the value.
 
 ## [0.19.0] - 2026-12-20
 
