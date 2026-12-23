@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
   answer. Then the connection is closed. A stream that stays open is held
   to it for each message, not for the time between two.
+- `benethos-mailbox-mcp`: the note on a cut body or text says how long
+  the whole is, such as "body cut to 4000 of 81234 characters", and at
+  the top value of `max_chars` that the rest is not read by this tool.
+  The description of `get_message` names that value, 50000.
 
 ### Fixed
 - `benethos-mailbox-agents`: the help of `--env-file` names every place

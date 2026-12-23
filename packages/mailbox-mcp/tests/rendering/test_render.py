@@ -111,7 +111,7 @@ def test_a_text_body_of_white_space_shows_the_html() -> None:
 
 def test_a_long_body_is_cut() -> None:
     text = render.message("acc_1", mail(text_body="x" * 5000), 1000)
-    assert "note: body cut to 1000 characters" in text
+    assert "note: body cut to 1000 of 5000 characters\n" in text
     assert "x" * 1000 in text and "x" * 1001 not in text
 
 
