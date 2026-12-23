@@ -367,9 +367,6 @@ class GrantsReadInPart(Activity):
             "see what is left"
         )
 
-    def touched(self) -> str | None:
-        return self.record
-
 
 @dataclass(frozen=True, kw_only=True)
 class SettingsUnread(Activity):
