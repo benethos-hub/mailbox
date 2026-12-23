@@ -74,8 +74,10 @@ makes and removes a folder, deletes it all for good, and checks the
 change feed and a webhook on a receiver at 127.0.0.1. It needs
 `LIVE_IMAP_HOST` in `live/.env`.
 
-With `--keep` the mail stays in the inbox and the copy in the sent
-folder, to look at in a mail client. Delete them by hand.
+With `--keep` every mail of the run stays, to look at in a mail client:
+the test mail, the reply, the forward and the sent draft, each in the
+inbox of one account and in the sent folder of the other. Delete them
+by hand. The last line names the subject they share.
 
 ## `register.py`
 

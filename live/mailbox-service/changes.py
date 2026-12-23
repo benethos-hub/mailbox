@@ -26,8 +26,9 @@ Writes, on the first two test accounts in ``live/.env`` and nowhere else:
    deleted, and that a webhook on a receiver of its own at 127.0.0.1
    hears the same, signed, with the send as well.
 
-With ``--keep`` the mail stays in the inbox and the copy in the sent
-folder, to look at in a mail client.
+With ``--keep`` every mail of the run stays, to look at in a mail client:
+the test mail, the reply, the forward and the sent draft, each in the
+inbox of one account and in the sent folder of the other.
 
 Nothing else in the mailboxes is touched. The service runs in-process with
 memory storage and a throwaway master key. Credentials are never printed.
@@ -229,14 +230,14 @@ STAGES = (
 
 def finish(trip: Trip) -> None:
     """Without ``--keep`` the test mail and the folder go, wherever they
-    are. With it, the folder goes and the mail stays."""
+    are. With it, the folder goes and every mail of the run stays."""
     if trip.keep:
         if trip.other is not None:
             trip.other.delete_folder(trip.other.folder_name(trip.base))
             trip.other.close()
         print(
-            f"\n== kept: '{trip.subject}' in the inbox of {trip.receiver['email']} "
-            "and in the Sent folder of the sender: delete them by hand"
+            f"\n== kept: every mail with '{trip.subject}' in its subject, in the "
+            "inbox and the Sent folder of account 1 and account 2: delete them by hand"
         )
     else:
         clean_up(
@@ -250,8 +251,7 @@ def main() -> int:
     parser.add_argument(
         "--keep",
         action="store_true",
-        help="keep the test mail in the inbox and its copy in the sender's "
-        "Sent folder, to look at in a mail client",
+        help="keep every mail of the run in both accounts, to look at in a mail client",
     )
     keep = parser.parse_args().keep
     env = read_env()
