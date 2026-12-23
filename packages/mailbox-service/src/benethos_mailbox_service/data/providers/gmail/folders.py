@@ -5,7 +5,7 @@ and the labels below it hold the keywords, no folders."""
 
 from __future__ import annotations
 
-from ....errors import BadRequestError, missing
+from ....errors import BadRequestError, MailboxServiceError, missing
 from ...models import Folder
 from ...protocols import path_part
 from .. import rules
@@ -46,12 +46,31 @@ async def update_folder(
     old = label.name or ""
     new = mappers.label_name(_name(name), parent)
     if new != old:
-        inside = [x for x in await api.labels() if _inside(x, label)]
-        await _rename(api, label.id, new)
+        try:
+            await _rename_all(api, label, old, new)
+        finally:
+            api.forget()
+    return Folder(id=label.id, name=name, parent_id=parent.id if parent else None)
+
+
+async def _rename_all(api: GmailApi, label: Label, old: str, new: str) -> None:
+    """The labels inside first, then ``label``: a rename that fails half
+    way leaves it under its old name, so the same rename asked again takes
+    the rest along."""
+    inside = [x for x in await api.labels() if x.id != label.id and _inside(x, label)]
+    done = 0
+    try:
         for child in inside:
             await _rename(api, child.id, new + (child.name or "")[len(old) :])
-        api.forget()
-    return Folder(id=label.id, name=name, parent_id=parent.id if parent else None)
+            done += 1
+        await _rename(api, label.id, new)
+    except MailboxServiceError as exc:
+        if not done:
+            raise
+        raise exc.noting(
+            f"{done} of the {len(inside)} folders inside have moved, the folder "
+            "has not: the same change again finishes it"
+        ) from None
 
 
 async def delete_folder(api: GmailApi, folder_id: str) -> None:
