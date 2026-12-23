@@ -1003,6 +1003,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a connection that waits for changes of an
+  IMAP inbox and is closed without a word, as by a proxy, is noticed at
+  once and made anew. It took a processor core for up to 25 minutes, and
+  the account heard of new mail by its interval alone.
 - `benethos-mailbox-service`: a JMAP server that names more changes and
   no newer state, or lists the same messages again, ends the pass of its
   account with an error. It held up the sync of every account after it.

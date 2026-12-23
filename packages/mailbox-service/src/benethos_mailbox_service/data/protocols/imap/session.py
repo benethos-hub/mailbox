@@ -44,6 +44,11 @@ ClientFactory = Callable[..., Any]
 # How often a waiting IDLE looks whether it should stop. Costs no traffic.
 IDLE_STEP = 5.0
 
+# So many answers of nothing in a row, each at once, are a connection that
+# is gone. At once is within so many seconds.
+GONE_AFTER = 3
+AT_ONCE = 0.05
+
 # What an untagged response during IDLE says changed.
 _CHANGES = {b"EXISTS", b"EXPUNGE", b"FETCH", b"VANISHED"}
 
@@ -302,11 +307,19 @@ def _idle_until(
     step: float,
     clock: Callable[[], float],
 ) -> bool:
+    early = 0
     while not stopped():
-        remaining = deadline - clock()
+        began = clock()
+        remaining = deadline - began
         if remaining <= 0:
             return False
         responses = client.idle_check(timeout=min(step, remaining))
+        # The library answers nothing at its timeout, and at once where the
+        # connection is gone: it would be asked without a pause. A live one
+        # may answer so once, with half a line received.
+        early = early + 1 if not responses and clock() - began < AT_ONCE else 0
+        if early == GONE_AFTER:
+            raise ProviderUnavailableError("the mail server ended the connection")
         if any(r and r[0] == b"BYE" for r in responses):
             raise ProviderUnavailableError("the mail server ended the connection")
         if any(_CHANGES.intersection(r[:2]) for r in responses):
