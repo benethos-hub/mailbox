@@ -1441,9 +1441,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   thousands of characters or a NUL no longer stops the list of its folder
   and the sync of its account. The index keeps a digest of such an id, and
   an answer to the mail still joins its thread. Schema 34 puts the digest
-  in the place of such an id a database in SQLite holds already, so the
-  file can move to PostgreSQL. It changes no column and touches no other
-  row.
+  in the place of such an id a database holds already, so a mail kept
+  before the update is still found by it and a file in SQLite can move to
+  PostgreSQL. It changes no column and touches no other row.
 - `benethos-mailbox-service`: a restore of a backup of an older schema
   leaves no `mailbox.db.restoring.lock` beside the database.
 - `benethos-mailbox-service`: a mail whose charset is named with a NUL
