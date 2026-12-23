@@ -1561,6 +1561,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: an agent that sends or hands attachments on
   in `full` goes on with its other accounts while one of `ACCOUNTS` is not
   granted to its user. It ended with exit code 2, at every start anew.
+- `benethos-mailbox-agents`: `eval` names a gold file that is not UTF-8,
+  and a folder of `--reports` it cannot write to, with exit code 2. It
+  ended in a traceback.
 
 ## [0.19.0] - 2026-12-20
 
