@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a mail that ties two conversations of an
+  IMAP or POP3 account joins them into the older one, whichever of its
+  mails it names. The older one could go into the younger, and its
+  thread id was gone.
 - `benethos-mailbox-service`: a webhook whose signing secret cannot be
   opened shows the error, counts as failing and is tried again later
   and later, like one whose receiver is away. It was tried every five
