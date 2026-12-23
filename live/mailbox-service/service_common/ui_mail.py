@@ -14,6 +14,8 @@ from common.admin import csrf_of
 from common.page import field
 from common.run import Run, polled
 
+# The folder the check makes, renames and deletes.
+FOLDER = "ui-live-check"
 # The form of a message id the service gives an account of the test accounts.
 MESSAGE_ID = r"msg_[0-9a-f]+"
 # The form of a conversation's id.
@@ -127,18 +129,16 @@ def check_writing(
 
 def check_folders(run: Run, browser: httpx.Client, csrf: str, base: str) -> None:
     """A folder made, renamed and deleted."""
-    created = browser.post(
-        f"{base}/folders", data={"csrf_token": csrf, "name": "ui-live-check"}
-    )
+    created = browser.post(f"{base}/folders", data={"csrf_token": csrf, "name": FOLDER})
     folder = parse_qs(urlsplit(str(created.url)).query).get("folder", [""])[0]
-    run.check("create a folder", "ui-live-check created." in created.text)
+    run.check("create a folder", f"{FOLDER} created." in created.text)
     renamed = browser.post(
         f"{base}/folders/change",
         data={
             "csrf_token": csrf,
             "folder": folder,
-            "was_name": "ui-live-check",
-            "name": "ui-live-check-2",
+            "was_name": FOLDER,
+            "name": f"{FOLDER}-2",
         },
     )
     run.check("rename it", "Renamed." in renamed.text)

@@ -68,9 +68,7 @@ from typing import Any
 
 import httpx
 from common.accounts import accounts, read_env, register
-from common.mail import (
-    sweep,
-)
+from common.mail import remove_folders, sweep
 from common.processes import start_service, stop
 from common.run import Run
 from common.service import Service
@@ -89,6 +87,7 @@ from benethos_mailbox_client import SyncMailboxClient
 
 # Every mail the check sends starts with it, so a later run finds leftovers.
 SUBJECT = "mailbox-service microsoft live check"
+FOLDER = "mailbox-service live check"
 STEPS = """Then: Accounts, Connect an account, Sign in with Microsoft, as the
 test account."""
 
@@ -179,11 +178,12 @@ def check(
         return
 
     print("\n== folders")
-    made = client.post(f"{base}/folders", json={"name": "mailbox-service live check"})
+    remove_folders(mailbox, ms_id, (FOLDER, f"{FOLDER} 2"))
+    made = client.post(f"{base}/folders", json={"name": FOLDER})
     if run.check("create a folder", made.status_code == 201):
         folder_id = made.json()["id"]
         renamed = client.patch(
-            f"{base}/folders/{folder_id}", json={"name": "mailbox-service live check 2"}
+            f"{base}/folders/{folder_id}", json={"name": f"{FOLDER} 2"}
         )
         run.check("rename it, same id", renamed.json().get("id") == folder_id)
         gone = client.delete(f"{base}/folders/{folder_id}")

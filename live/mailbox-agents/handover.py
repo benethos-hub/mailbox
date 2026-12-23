@@ -214,7 +214,8 @@ async def setup(live: Live) -> str:
     live.admin, live.admin_token = granted.client, granted
     for name, allow in (("without", READING), ("with", (*READING, "mail.share"))):
         made = live.admin.create_user(
-            f"live handover {name}", grants=[Grant((live.account(),), allow)]
+            f"live handover {name} {secrets.token_hex(3)}",
+            grants=[Grant((live.account(),), allow)],
         )
         token = live.admin.create_token(made.id, "live").secret.get_secret_value()
         live.users[name] = (made.id, token)

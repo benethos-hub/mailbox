@@ -478,3 +478,19 @@ def test_no_helper_but_conftest_defines_a_fixture() -> None:
         and _fixtures(path)
     ]
     assert not violations, "a fixture in a helper:\n  " + "\n  ".join(violations)
+
+
+def test_a_user_of_a_live_check_has_a_name_of_its_own() -> None:
+    """User names are unique: under a fixed name, a run cut off before it
+    deletes its user makes every later run fail at the create. The one
+    create_user of a name given is the service's own, on a new database."""
+    violations = [
+        f"{path.relative_to(ROOT).as_posix()}:{node.lineno}"
+        for path in sorted((ROOT / "live").rglob("*.py"))
+        for node in ast.walk(ast.parse(path.read_text("utf-8")))
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func).endswith("create_user")
+        and ast.unparse(node.func) != "services.users.create_user"
+        and "token_hex(" not in ast.unparse(node.args[0])
+    ]
+    assert not violations, "a user under a fixed name: " + ", ".join(violations)
