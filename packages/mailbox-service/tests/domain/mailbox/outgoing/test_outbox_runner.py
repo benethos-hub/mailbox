@@ -233,6 +233,22 @@ def test_a_draft_changed_since_cancels_the_job_and_stays(box: Outbox) -> None:
     assert box.drafts() == [changed]
 
 
+def test_a_draft_changed_into_one_that_cannot_be_written_is_told_as_changed(
+    box: Outbox,
+) -> None:
+    """Whether it is the one queued is asked before anything is made of it."""
+    job = box.queue()
+    # Parts in parts, deeper than the library writes.
+    box.memory().raws[job.draft_id] = b"To: bob@example.com\r\n" + b"".join(
+        b'Content-Type: multipart/mixed; boundary="b%d"\r\n\r\n--b%d\r\n' % (n, n)
+        for n in range(1500)
+    )
+    box.round()
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == ("cancelled", "draft_changed")
+    assert box.sent() == []
+
+
 def events(box: Outbox) -> list[tuple[str, str]]:
     found = box.services.changes.after([box.account_id], 0, limit=50)
     return [
