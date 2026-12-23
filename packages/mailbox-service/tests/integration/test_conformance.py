@@ -190,7 +190,8 @@ def test_a_missing_message_is_not_found(account: Account) -> None:
 @pytest.mark.parametrize("kind", kinds())
 def test_a_list_pages_newest_first(account: Account) -> None:
     for n in (1, 2, 3):
-        account.box.put(mail(f"Page {n}"))
+        date = f"Tue, 01 Sep 2026 1{n}:00:00 +0000"
+        account.box.put(mail(f"Page {n}", date=date))
     url = f"{account.base}/messages"
     first = account.client.get(url, params={"folder": "inbox", "limit": 2}).json()
     cursor = first["next_cursor"]
@@ -199,7 +200,7 @@ def test_a_list_pages_newest_first(account: Account) -> None:
         url, params={"folder": "inbox", "limit": 2, "cursor": cursor}
     ).json()
     subjects = [m["subject"] for m in first["items"] + rest["items"]]
-    assert sorted(subjects) == ["Page 1", "Page 2", "Page 3"]
+    assert subjects == ["Page 3", "Page 2", "Page 1"]
 
 
 @pytest.mark.parametrize("kind", kinds())

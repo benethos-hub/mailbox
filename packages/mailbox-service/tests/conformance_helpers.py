@@ -173,7 +173,9 @@ def _memory() -> Box:
     def put(raw: bytes) -> None:
         parsed = parse.ParsedMessage(raw)
         message_id = f"m{next(numbers)}"
-        adapter.messages.append(
+        # It lists what it holds as it stands, the newest first.
+        adapter.messages.insert(
+            0,
             Message.model_validate(
                 {
                     "id": message_id,
@@ -182,7 +184,7 @@ def _memory() -> Box:
                     **convert.summary_fields(parsed),
                     **convert.message_fields(parsed),
                 }
-            )
+            ),
         )
         adapter.raws[message_id] = raw
         for index, part in enumerate(parsed.attachments):
