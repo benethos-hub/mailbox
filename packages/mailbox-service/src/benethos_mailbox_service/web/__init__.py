@@ -54,7 +54,9 @@ def install(app: FastAPI) -> None:
     # Added after BodyLimit, so it runs before it: a refused request is
     # not read.
     app.add_middleware(RequestLimit, credential=_credential, refuse=_answer)
-    # Added last, so it runs first: the refusals of both limits carry it.
+    # Added after both limits, so their refusals carry the headers as well:
+    # those of a page under /ui, and nosniff everywhere.
+    pages.secure(app)
     app.add_middleware(NoSniff)
 
     @app.exception_handler(MailboxServiceError)

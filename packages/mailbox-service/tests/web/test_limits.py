@@ -410,3 +410,26 @@ def test_zero_lets_the_files_through_as_well(
 ) -> None:
     client, _ = limited(settings, services, signed_in=0, anonymous=0)
     assert all(client.get(CSS).status_code == 200 for _ in range(100))
+
+
+POLICY = ("content-security-policy", "cache-control", "referrer-policy")
+
+
+def test_a_refusal_of_a_limit_carries_the_headers_of_its_front_end(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    page = client.get("/ui/login")
+    refused = client.get("/ui/login")
+    assert (page.status_code, refused.status_code) == (200, 429)
+    client.app.state.request_limits = RequestLimits(0, 0)  # type: ignore[attr-defined]
+    large = client.post("/ui/login", data={"name": "x" * limits.MAX_SIGN_IN_BODY})
+    assert large.status_code == 413
+    for name in POLICY:
+        assert page.headers[name]
+        assert refused.headers[name] == large.headers[name] == page.headers[name]
+    client.app.state.request_limits = RequestLimits(0, 2)  # type: ignore[attr-defined]
+    api = [client.get("/v1/me") for _ in range(2)][-1]
+    assert api.status_code == 429
+    assert api.headers["x-content-type-options"] == "nosniff"
+    assert not [name for name in POLICY if name in api.headers]

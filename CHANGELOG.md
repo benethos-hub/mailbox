@@ -872,6 +872,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- UI: the page that answers `429` or `413` carries the content security
+  policy and the other headers of every page, `Cache-Control: no-store`
+  among them.
 - `benethos-mailbox-service`: `serve` believes the headers of a proxy on
   `127.0.0.1` alone while `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` is empty,
   as the documentation says. It took the variable `FORWARDED_ALLOW_IPS`
