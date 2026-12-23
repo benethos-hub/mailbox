@@ -142,7 +142,7 @@ def install(app: FastAPI) -> None:
     app.exception_handler(CsrfRefusedError)(handlers.csrf_refused)
 
 
-def secure(app: FastAPI) -> None:
+def add_headers(app: FastAPI) -> None:
     """The security headers on every answer under ``/ui``. Added outside
     of every middleware that answers by itself."""
     app.add_middleware(
