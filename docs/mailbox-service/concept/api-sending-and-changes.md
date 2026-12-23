@@ -39,7 +39,10 @@ are, before the message's own, and need `get_attachment` in a folder the
 grants reach (decided 2026-10-12: by reference, so that a file does not
 pass through the model). A `reference` needs `get_message` besides `send_message`:
 a reply quotes the original and a forward passes it on, so a user who may
-only send cannot get at mail this way. When the flag on the original
+only send cannot get at mail this way. A forward that carries more than
+the text needs the right that reads it, in a folder the grants reach:
+`get_attachment` for the original's attachments, `get_message_raw` for
+the whole original with `forward_as: attachment` (2026-12-23). When the flag on the original
 cannot be set, the send still counts as done.
 
 Rules of the implementation for drafts (phase 2):

@@ -265,6 +265,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: a forward passes on no more than the
+  caller may read. It needs `get_attachment` where the original has
+  attachments, and `get_message_raw` with `forward_as: attachment`, each
+  in a folder the grants reach. Without the right it answers `403`. A
+  caller with all of `mail.read` notices nothing, nor does a forward of a
+  mail without attachments, or a reply.
 - `benethos-mailbox-service` and `benethos-mailbox-client`: every HTTP
   client of a process shares one TLS context, where each made its own of
   some hundred KiB. The service needs less memory per Gmail, Microsoft

@@ -11,6 +11,7 @@ from ....data.mail import convert
 from ....data.models import (
     Address,
     DraftMessage,
+    Message,
     MessageReference,
     OutgoingAttachment,
     Recipient,
@@ -29,13 +30,26 @@ def require(
     """The operation's right and, with a reference, the right to read: a
     reply quotes the original and a forward passes it on. Attachments of
     other messages need the right to read those. Whoever may only send or
-    write drafts must not get at mail this way. Then the size."""
+    write drafts must not get at mail this way. What a forward carries
+    beyond the text is asked for once the original is read (``carried``).
+    Then the size."""
     access.require(operation, account_id)
     if message.reference is not None:
         access.require("get_message", account_id)
     if message.attachments_from:
         access.require("get_attachment", account_id)
     sized(message.attachments)
+
+
+def carried(reference: MessageReference, original: Message) -> str | None:
+    """The operation that hands out what a forward carries of its original
+    beyond the text: its files, or its whole source. None for a reply, for
+    an original without files and without the quote."""
+    if reference.action != "forward" or not reference.quote:
+        return None
+    if reference.forward_as == "attachment":
+        return "get_message_raw"
+    return "get_attachment" if original.attachments else None
 
 
 def sized(attachments: list[OutgoingAttachment]) -> None:
