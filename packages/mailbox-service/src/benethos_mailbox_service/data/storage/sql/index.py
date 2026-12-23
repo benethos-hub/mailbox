@@ -25,8 +25,8 @@ class SqlMessageIndexRepository:
         self._db = db
 
     def get(self, account_id: str, message_id: str) -> IndexEntry | None:
-        # No id of ours holds a NUL, and PostgreSQL takes none in a text.
-        if "\x00" in message_id:
+        # No id of ours holds what a row may not.
+        if not dialect.storable(message_id):
             return None
         with self._db.connected() as conn:
             row = (

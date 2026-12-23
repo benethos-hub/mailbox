@@ -99,18 +99,36 @@ def test_a_nul_in_any_input_of_the_api_is_no_failure(
     assert walked.let_through == {"GET /v1/links/{secret}"}
 
 
-def test_half_of_a_character_in_any_body_of_the_api_is_no_failure(
-    messages: list[Message], tmp_path: Path
-) -> None:
+def test_half_of_a_character_in_any_body_of_the_api_is_no_failure(world: World) -> None:
     """JSON can carry a lone surrogate, and UTF-8 cannot: a refusal that
-    names what it refuses must be written all the same. Should this fail,
+    names what it refuses must be written all the same, and an id that
+    holds one is the id of no record. Should this fail,
     run it with ``-n 0``: pytest-xdist cannot hand on the log it captured."""
-    world = World(messages, storage="memory", data_dir=tmp_path)
     with TestClient(world.app, raise_server_exceptions=False) as client:
         sent, failed = walk_the_bodies(world, client)
     assert failed == []
     assert sent > 60
-    world.services.close()
+
+
+def test_an_id_with_half_of_a_character_is_the_id_of_no_message(world: World) -> None:
+    path = f"/v1/accounts/{world.last['account_id']}"
+    client = TestClient(
+        world.app,
+        headers={**world.bearer, "Content-Type": "application/json"},
+        raise_server_exceptions=False,
+    )
+    half = '"message_id": "a\\ud800b"'
+    mail = '"to": [{"email": "you@example.org"}], "subject": "s", "text": "t"'
+    for named in (
+        f'"reference": {{{half}, "action": "reply"}}',
+        f'"attachments_from": [{{{half}, "attachment_id": "1"}}]',
+    ):
+        for way in ("drafts", "send"):
+            answer = client.post(f"{path}/{way}", content=f"{{{mail}, {named}}}")
+            assert answer.status_code == 404, answer.text
+            assert "a\ufffdb not found" in answer.json()["error"]["message"]
+    found = client.post(f"{path}/messages/summaries", content='{"ids": ["a\\ud800b"]}')
+    assert (found.status_code, found.json()) == (200, {"items": []})
 
 
 def test_a_refusal_shows_half_of_a_character_as_its_replacement(

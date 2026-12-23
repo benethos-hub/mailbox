@@ -905,6 +905,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- REST API: an id of a message in a body that holds half of a character
+  (`reference`, `attachments_from`, `ids` of the summaries) is the id of
+  no message, answered `404` or left out. It answered `500` on SQLite.
 - `benethos-mailbox-service`: `restore` names the file the previous
   database was kept as, and says so when there was none. It said that one
   was kept in either case.
