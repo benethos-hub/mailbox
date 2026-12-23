@@ -886,6 +886,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- The configuration UI: a time of Send later that is refused is named in
+  the words of the form, and the field is marked.
 - `benethos-mailbox-service`: the file name of an attachment is one line.
   An encoded name could hold line breaks, which the API handed on.
 - `benethos-mailbox-service`: a draft replaced by one without `text` and

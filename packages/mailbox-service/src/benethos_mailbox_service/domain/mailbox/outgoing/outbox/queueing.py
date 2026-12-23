@@ -281,7 +281,9 @@ class Outbox:
         if send_at.tzinfo is None:
             raise BadRequestError("send_at needs a time zone")
         if send_at < now - SLACK:
-            raise BadRequestError("send_at lies in the past")
+            raise BadRequestError("send_at lies in the past", "send_at")
         if send_at > now + FURTHEST:
-            raise BadRequestError(f"send_at lies more than {FURTHEST.days} days ahead")
+            raise BadRequestError(
+                f"send_at lies more than {FURTHEST.days} days ahead", "send_at"
+            )
         return max(send_at, now)
