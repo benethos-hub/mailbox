@@ -238,8 +238,9 @@ Part of [UI.md](../UI.md): section 7.
 - **Keys**: `/` puts the cursor in the page's search field, Escape
   closes the dialog.
 - **No inline style or script**: the content security policy stays.
-  htmx only where a page asks the service again by itself, the
-  sign-in with a code. Every other form is a plain post, and a
+  htmx only where a page asks the service again by itself: the
+  sign-in with a code, and the table of Accounts and the card Service
+  of the overview, which reload every 30 seconds. Every other form is a plain post, and a
   destructive one asks first through `data-confirm`. A redirect
   answered to htmx is `204` with `HX-Redirect`, which htmx follows as
   a whole page. `web/pages/templates.py` alone reads and writes the
