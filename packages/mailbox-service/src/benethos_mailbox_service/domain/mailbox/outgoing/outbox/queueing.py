@@ -53,8 +53,9 @@ def draft_digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-# The drafts a send works on now, by account and draft: one queued, one
-# sent at once, one of a job. Read, sent and deleted is one step.
+# The drafts worked on now, by account and draft: one queued, one sent at
+# once, one of a job, one replaced or deleted. Read, sent and deleted is
+# one step.
 DraftsInHand = KeyedLocks[tuple[str, str]]
 
 

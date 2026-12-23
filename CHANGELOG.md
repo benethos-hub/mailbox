@@ -883,6 +883,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: a draft replaced or deleted while it is
+  being sent answers `409`. On IMAP the new version was stored, answered
+  as saved and then deleted by the send.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It
