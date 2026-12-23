@@ -112,7 +112,8 @@ class ActivityRecord(BaseModel):
     )
     record: str | None = Field(
         description=(
-            "The id of what was touched: a user, token, role, account or webhook."
+            "The id of what was touched: a user, token, role, account, webhook, "
+            "link or connected app."
         )
     )
     source: str | None = Field(description="The client address, null without one.")

@@ -11928,10 +11928,10 @@
                   "type": "null"
                 }
               ],
-              "description": "The id of a user, token, role, account or webhook: what was done to it",
+              "description": "The id of a user, token, role, account, webhook, link or connected app: what was done to it",
               "title": "Record"
             },
-            "description": "The id of a user, token, role, account or webhook: what was done to it"
+            "description": "The id of a user, token, role, account, webhook, link or connected app: what was done to it"
           },
           {
             "name": "after",
@@ -12911,7 +12911,7 @@
               }
             ],
             "title": "Record",
-            "description": "The id of what was touched: a user, token, role, account or webhook."
+            "description": "The id of what was touched: a user, token, role, account, webhook, link or connected app."
           },
           "source": {
             "anyOf": [

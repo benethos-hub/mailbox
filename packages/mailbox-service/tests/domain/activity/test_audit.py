@@ -481,6 +481,7 @@ def test_a_store_filters_pages_and_purges(store: AuditRepository) -> None:
 
 # Fields that name the record an activity is about.
 RECORD_FIELDS = {"account", "user", "role_id", "token_id", "webhook_id"}
+RECORD_FIELDS |= {"app_id", "link_id"}
 
 
 def test_every_audited_activity_about_a_record_names_it() -> None:
