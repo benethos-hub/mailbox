@@ -200,7 +200,11 @@ ROLE_TEMPLATES: dict[str, RoleTemplate] = {
             "Operator",
             "connects and manages every account, reads its audit, manages webhooks",
             ("accounts.connect", "webhooks.manage"),
-            (Grant(accounts=["*"], allow=["accounts.manage", "audit"]),),
+            (
+                Grant(
+                    accounts=["*"], allow=["accounts.read", "accounts.manage", "audit"]
+                ),
+            ),
         ),
     )
 }

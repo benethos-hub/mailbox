@@ -274,7 +274,7 @@ A user and a role have two lists.
   "roles": [],
   "service": ["accounts.connect", "webhooks.manage"],
   "grants": [
-    {"accounts": ["*"], "allow": ["accounts.manage", "mail.read"]}
+    {"accounts": ["*"], "allow": ["accounts.read", "accounts.manage", "mail.read"]}
   ]
 }
 ```
@@ -398,10 +398,12 @@ offers them as templates, not stored until saved and changed at will:
 | Reader | `mail.read` on chosen accounts |
 | Agent | `mail.read`, `mail.write`, `drafts` on chosen accounts. What the MCP server needs to sort and draft, without sending |
 | Sender | `send` with `recipients` required and a daily limit, on chosen accounts |
-| Operator | `accounts.manage`, `audit` on every account, `accounts.connect` and `webhooks.manage` in service |
+| Operator | `accounts.read`, `accounts.manage`, `audit` on every account, `accounts.connect` and `webhooks.manage` in service |
 
 The four need nothing of the API: each is a filled form of the code.
-**Decided 2026-10-05:** these four, the second named Agent.
+**Decided 2026-10-05:** these four, the second named Agent. The Operator
+has `accounts.read` since 2026-12-23: without it a user saw no account
+to manage. A role made from the template before stays as it is.
 
 **A role loads as well.** New role, New user and the page of a user
 offer every role the caller sees under **From a role**, right of **Add

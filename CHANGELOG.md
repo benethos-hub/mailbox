@@ -270,6 +270,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: the role template Operator of the UI holds
+  `accounts.read` as well. A user with a role made from it saw no account
+  on the page Accounts. Roles already made from the template stay as they
+  are: add the right to them where it is missing.
 - `benethos-mailbox-service`: a send waits 300 seconds for the mail
   server's answer to the mail, in place of 30. A server that scans it
   first took it after the service had given up, and the outcome was told
