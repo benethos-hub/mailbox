@@ -175,7 +175,13 @@ def _not_taken(
     if isinstance(exc, smtplib.SMTPSenderRefused):
         if _for_now(exc.smtp_code):
             return _refused_for_now(exc.smtp_code)
-        return BadRequestError(f"the mail server refused the sender {exc.sender!r}")
+        if _about_the_sender(exc.smtp_code, _said(exc.smtp_error)):
+            return BadRequestError(f"the mail server refused the sender {exc.sender!r}")
+        # Such as a message larger than it takes, which it learns here.
+        return BadRequestError(
+            f"the mail server refused the message ({exc.smtp_code}): "
+            f"{_said(exc.smtp_error)}"
+        )
     for code, _ in exc.recipients.values():
         if _for_now(code):
             return _refused_for_now(code)
@@ -282,6 +288,23 @@ def _refused_for_now(code: int) -> ProviderUnavailableError:
     )
 
 
+# As much of a server's own words as an error carries.
+_LONGEST_WORDS = 300
+
+
+def _said(answer: bytes | str) -> str:
+    """The words of a server for an error: on one line, without control
+    characters, and not without end."""
+    line = " ".join(text(answer).split())
+    return "".join(c for c in line if c.isprintable())[:_LONGEST_WORDS]
+
+
+def _about_the_sender(code: int, said: str) -> bool:
+    """Whether a refusal at MAIL FROM is one of the address: by its code,
+    or for a 550 by its enhanced one (RFC 3463, 5.1.x)."""
+    return code in (501, 553) or (code == 550 and said.startswith("5.1."))
+
+
 def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
     if _for_now(exc.smtp_code):
         # 454 4.7.0 and the like: try again later.
@@ -294,9 +317,6 @@ def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
 def _answered(exc: smtplib.SMTPResponseException) -> MailboxServiceError:
     if _for_now(exc.smtp_code):
         return _refused_for_now(exc.smtp_code)
-    said = (
-        text(exc.smtp_error)
-        if isinstance(exc.smtp_error, bytes)
-        else str(exc.smtp_error)
+    return ProviderError(
+        f"the mail server answered {exc.smtp_code}: {_said(exc.smtp_error)}"
     )
-    return ProviderError(f"the mail server answered {exc.smtp_code}: {said}")

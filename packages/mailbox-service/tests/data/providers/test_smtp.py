@@ -110,6 +110,25 @@ def test_an_answer_longer_than_smtplib_reads_is_unclear() -> None:
     assert not isinstance(refused.value, OutcomeUnknownError)
 
 
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        ((552, b"5.3.4 Message size exceeds 25 MB"), r"\(552\): 5.3.4 Message size"),
+        ((550, b"5.7.1 not\r\nby\x1b policy"), r"\(550\): 5.7.1 not by policy$"),
+        ((530, b"x" * 5000), r"\(530\): x{300}$"),
+        ((553, b"no"), "refused the sender 'me@example.com'"),
+        ((550, b"5.1.8 unknown"), "refused the sender 'me@example.com'"),
+    ],
+)
+def test_a_refusal_at_mail_from_says_what_it_is_about(
+    answer: tuple[int, bytes], said: str
+) -> None:
+    """A server learns the size there, and may refuse by its policy."""
+    fake = FakeSmtpServer(answers={"mail": answer})
+    with pytest.raises(BadRequestError, match=said):
+        session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+
+
 def test_xoauth2() -> None:
     fake = FakeSmtpServer(password="token")
     session(fake).verify(SmtpLogin("me@example.com", "token", "xoauth2"))

@@ -1003,6 +1003,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail server that refuses a mail for its
+  size or by its policy is quoted. The answer said that it refused the
+  sender's address.
 - `benethos-mailbox-service`: a send a mail server answered with what is
   no answer of SMTP counts as one whose outcome cannot be told. It
   counted as refused, and the mail may have gone out.
