@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, field_error, icon, invalid with context %}
-{% from "components/grants.html" import grant_editor, role_checks, service_editor %}
+{% from "components/grants.html" import grant_editor, role_checks, service_editor, sign_in_choice %}
 {% block title %}New user · {{ APP_NAME }}{% endblock %}
 {% block heading %}New user{% endblock %}
 {% block subheading %}{{ breadcrumb([("Users", "/ui/users"), ("New user", None)]) }}{% endblock %}
@@ -23,11 +23,9 @@
         {{ field_error("description", bad_text) }}
         <span class="hint" id="h-description">Optional. What this user is or is for.</span>
       </div>
-      <div class="field">
-        {% set to_ui = typed and typed.signs_in_to == "ui" %}
-        <span class="label">Signs in to</span>
-        <label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
-        <label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
+      <div class="field" role="group" aria-labelledby="l-sign-in">
+        <span class="label" id="l-sign-in">Signs in to</span>
+        {{ sign_in_choice(typed and typed.signs_in_to == "ui") }}
         {% if can_set_password %}<label class="check" data-show-for="signs_in_to:ui"><input type="checkbox" name="one_time" value="1"{% if not typed or typed.one_time %} checked{% endif %} /> with the UI: make a one-time password, shown once, changed at the first sign-in</label>{% endif %}
       </div>
     </div>

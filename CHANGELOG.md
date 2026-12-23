@@ -942,6 +942,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: a screen reader names the question of the two
+  choices "the API only, with tokens" and "the UI and the API" on the pages
+  of a user.
 - `benethos-mailbox-service`: importing a role that was deleted meanwhile
   into the form of a new user, a new role or a user's rights keeps what
   was typed. The form came back empty.
