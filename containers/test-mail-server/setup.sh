@@ -23,6 +23,10 @@ domain="mailbox.test"
 hostname="mail.$domain"
 
 say() { printf '%s\n' "$*"; }
+# Runs quietly, and shows the end of what it said when it fails.
+quiet() {
+    out=$("$@" 2>&1) || { printf '%s\n' "$out" | tail -n 20 >&2; return 1; }
+}
 
 for tool in docker openssl; do
     command -v "$tool" >/dev/null || { say "setup: $tool is missing"; exit 1; }
@@ -96,14 +100,14 @@ say "Removing the server and its volumes, if there are any"
 compose down -v >/dev/null 2>&1 || true
 
 say "Bootstrap: the domain $domain"
-compose up -d >/dev/null 2>&1
+quiet compose up -d
 ready
 cli update Bootstrap --json \
     "{\"defaultHostname\":\"$hostname\",\"defaultDomain\":\"$domain\",\"requestTlsCertificate\":false,\"generateDkimKeys\":false}" \
     >/dev/null
 
 say "Recovery mode: certificate, listeners, accounts"
-STALWART_RECOVERY_MODE=true compose up -d --force-recreate >/dev/null 2>&1
+STALWART_RECOVERY_MODE=true quiet compose up -d --force-recreate
 ready
 domain_id=$(cli query Domain --json | sed -n 's/.*"name":"'"$domain"'".*"id":"\([^"]*\)".*/\1/p')
 [ -n "$domain_id" ] || { say "setup: the domain $domain is missing"; exit 1; }
@@ -138,7 +142,7 @@ account test1 "$TEST_MAIL_PASSWORD_1"
 account test2 "$TEST_MAIL_PASSWORD_2"
 
 say "Starting the server"
-compose up -d --force-recreate >/dev/null 2>&1
+quiet compose up -d --force-recreate
 
 # The TLS listeners answer with the certificate of the test CA.
 for port in 30993 30995 30465; do

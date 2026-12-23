@@ -18,6 +18,10 @@
 set -eu
 
 say() { printf 'nvidia-toolkit: %s\n' "$1" >&2; }
+# Runs quietly, and shows the end of what it said when it fails.
+quiet() {
+    out=$("$@" 2>&1) || { printf '%s\n' "$out" | tail -n 20 >&2; return 1; }
+}
 
 if [ "$(id -u)" != 0 ]; then
     say "run it as root"
@@ -45,7 +49,7 @@ nvidia-ctk --version | head -1 >&2
 
 say "the CDI spec"
 mkdir -p /etc/cdi
-nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null 2>&1
+quiet nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
 nvidia-ctk cdi list >&2
 
 if command -v docker >/dev/null 2>&1; then

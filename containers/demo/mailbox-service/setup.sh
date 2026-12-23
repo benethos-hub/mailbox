@@ -20,6 +20,10 @@ umask 077
 export MSYS_NO_PATHCONV=1
 
 say() { printf 'setup: %s\n' "$1" >&2; }
+# Runs quietly, and shows the end of what it said when it fails.
+quiet() {
+    out=$("$@" 2>&1) || { printf '%s\n' "$out" | tail -n 20 >&2; return 1; }
+}
 
 # The folder as Docker on this system reads it: Git Bash has pwd -W.
 cd "$(dirname "$0")"
@@ -79,21 +83,21 @@ $compose run --rm --no-deps -T mailbox-service keys generate > secrets/master_ke
 # The container's user reads it. A key of the demo, so readable.
 chmod 444 secrets/master_key
 # The demo keeps no recovery key: it is made anew each time.
-$compose run --rm --no-deps -T mailbox-service keys init >/dev/null 2>&1
+quiet $compose run --rm --no-deps -T mailbox-service keys init
 one_time=$($compose run --rm --no-deps -T mailbox-service users create-admin 2>/dev/null)
 
 say "Stalwart with the mailboxes anna and ben"
 stalwart_admin=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
-STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" $compose up -d stalwart >/dev/null 2>&1
+STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" quiet $compose up -d stalwart
 STALWART_BOOTSTRAP_PASSWORD="$stalwart_admin" \
     $compose run --rm -T -e STALWART_BOOTSTRAP_PASSWORD tools /env/prepare.py bootstrap
-STALWART_RECOVERY_ADMIN="" $compose up -d --force-recreate stalwart >/dev/null 2>&1
+STALWART_RECOVERY_ADMIN="" quiet $compose up -d --force-recreate stalwart
 $compose run --rm -T tools /env/prepare.py accounts
 # Stalwart takes the certificate and the rule at its next start.
-$compose restart stalwart >/dev/null 2>&1
+quiet $compose restart stalwart
 
 say "the mailbox service"
-$compose up -d --wait mailbox-service >/dev/null 2>&1
+quiet $compose up -d --wait mailbox-service
 SERVICE_ONE_TIME_PASSWORD="$one_time" \
     $compose run --rm -T -e SERVICE_ONE_TIME_PASSWORD tools /env/demo.py service
 $compose run --rm -T tools /env/demo.py seed

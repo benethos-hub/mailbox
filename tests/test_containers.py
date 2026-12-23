@@ -17,8 +17,8 @@ from .compose_helpers import (
     QUIET,
     around_role,
     entries,
-    example_settings,
     guard,
+    host_ports,
     joined,
     made_again,
     services,
@@ -33,26 +33,21 @@ AGENT_FOLDERS = (
     "production/mailbox-agents",
     "live/mailbox-agents",
 )
-# A published port on the loopback address, given or with a default.
-PUBLISHED = re.compile(r'"127\.0\.0\.1:(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+"')
 
 
-def _host_ports(folder: str) -> set[int]:
-    """The host ports the compose files of ``folder`` publish, as its
-    example settings set them where they name the port."""
-    place = CONTAINERS / folder
-    given = example_settings(place)
-    ports: set[int] = set()
-    for compose in place.glob("compose*.yaml"):
-        for name, default, fixed in PUBLISHED.findall(compose.read_text("utf-8")):
-            ports.add(int(fixed or given.get(name, default)))
-    return ports
+def test_no_step_of_a_script_fails_without_a_word() -> None:
+    """The scripts end at the first command that fails. One whose words
+    are thrown away ends them without a line, so it goes through quiet(),
+    or something after it answers its failure."""
+    for path in CONTAINERS.rglob("*.sh"):
+        for line in path.read_text("utf-8").replace("\\\n", " ").splitlines():
+            assert not line.endswith(">/dev/null 2>&1"), f"{path.name}: {line.strip()}"
 
 
 def test_the_agents_folders_publish_ports_apart() -> None:
     """Development, production and the live setup on one host: no port
     of one is a port of another."""
-    found = {folder: _host_ports(folder) for folder in AGENT_FOLDERS}
+    found = {folder: host_ports(folder) for folder in AGENT_FOLDERS}
     assert all(found.values()), found
     for one, other in itertools.combinations(AGENT_FOLDERS, 2):
         assert not found[one] & found[other], (one, other, found[one] & found[other])

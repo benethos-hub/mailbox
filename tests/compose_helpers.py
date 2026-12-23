@@ -182,3 +182,19 @@ def around_role(script: str, role: str) -> tuple[list[str], str]:
     )
     begin = max(i for i, line in enumerate(sql[:given]) if line == "BEGIN;")
     return sql[begin + 1 : given], sql[given + 1]
+
+
+# A published port on the loopback address, given or with a default.
+PUBLISHED = re.compile(r'"127\.0\.0\.1:(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+"')
+
+
+def host_ports(folder: str) -> set[int]:
+    """The host ports the compose files of ``folder`` publish, as its
+    example settings set them where they name the port."""
+    place = CONTAINERS / folder
+    given = example_settings(place)
+    ports: set[int] = set()
+    for compose in place.glob("compose*.yaml"):
+        for name, default, fixed in PUBLISHED.findall(compose.read_text("utf-8")):
+            ports.add(int(fixed or given.get(name, default)))
+    return ports

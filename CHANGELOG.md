@@ -920,6 +920,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `containers/`: a step of a `setup.sh` that fails shows what Docker said,
+  such as a port that is taken. Some ended without a line.
 - `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
   did not answer, while the demo stayed. It ends with an error now and
   keeps the file. `setup.sh` removes an earlier demo whose `.env` is gone.
