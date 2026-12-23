@@ -520,7 +520,7 @@ switches it off, then it answers `404`. Without a token with the right
    `caddy.d/metrics.caddy.example` to `caddy.d/metrics.caddy`, then
    `docker compose up -d`. The token protects the figures either way.
 
-Five alerts to start from come with the service, for `rule_files` of
+Seven alerts to start from come with the service, for `rule_files` of
 Prometheus. The service prints them, so they match the figures of its
 version:
 
@@ -550,6 +550,18 @@ Print it again after an update of the service.
   gone, or it cannot reach its database, which the check of the token
   of `GET /v1/metrics` needs. `mailbox_storage_outages_total` counts the
   times the database went away since the start.
+- `MailboxMemoryHigh`: the process of the service holds more than
+  1.5 GiB for 15 minutes, three quarters of the 2 GiB its container
+  gets in `compose.yaml`. With another limit, change the 1.5 in the
+  file.
+- `MailboxMemoryRises`: the process holds more than 200 MiB above its
+  value of 24 hours before. It counts only once the process runs longer
+  than 26 hours, so that value is its own and lies past the rise a
+  start brings. A restart sets it back.
+
+The two alerts on memory read `process_resident_memory_bytes`, the
+process and not its container. The MCP server writes no figures: its
+net is its limit and the restart.
 
 The figures live in memory and start again after a restart. Each
 scrape counts against the token's limit like any request and writes a

@@ -16,6 +16,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `compose.override.yaml`.
   The limit reaches an installation when it takes the compose files of
   this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
+- `benethos-mailbox-service`: two more alerts in the file `alert-rules`
+  prints, seven in all. `MailboxMemoryHigh` fires when the process
+  holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
+  holds more than 200 MiB above its value of 24 hours before and has
+  run longer than 26 hours. Print the file again and load it.
 - `benethos-mailbox-mcp`: `get_attachment` takes `as_file`. With it an
   attachment of any type comes as the file itself, an embedded
   resource, up to 20 MiB, for a model whose client can open files.

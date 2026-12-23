@@ -370,7 +370,8 @@ tests/                    # what the repository holds, across the five
                           #   the security test's way out, its mail and
                           #   the order of its steps
   test_memory_limits.py   # every container of the service and of the
-                          #   MCP server with its memory limit
+                          #   MCP server with its memory limit, the
+                          #   alert on memory held to it
   test_postgres_image.py  # one PostgreSQL image in every folder of
                           #   containers/, the test database's
   test_test_folders.py    # the three test folders: down.sh removes

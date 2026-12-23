@@ -190,7 +190,7 @@ def test_alert_rules_need_no_key_and_no_oauth_app(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """A file for rule_files of Prometheus: one group, three alerts."""
+    """A file for rule_files of Prometheus: one group, seven alerts."""
     monkeypatch.setenv("MAILBOX_SERVICE_KEY_PROVIDER", "file")
     monkeypatch.delenv("MAILBOX_SERVICE_KEY_FILE", raising=False)
     monkeypatch.setenv("MAILBOX_SERVICE_OAUTH_MICROSOFT_CLIENT_ID", "client-1")
@@ -209,6 +209,8 @@ def test_alert_rules_need_no_key_and_no_oauth_app(
         "- alert: MailboxWebhookFails",
         "- alert: MailboxSendUnknown",
         "- alert: MailboxNotAnswering",
+        "- alert: MailboxMemoryHigh",
+        "- alert: MailboxMemoryRises",
     ]
     assert "\t" not in out
 
