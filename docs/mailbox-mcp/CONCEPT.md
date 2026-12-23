@@ -139,7 +139,7 @@ every parameter and cost far more context than they give. Each tool but
 | `search_messages` | read | `list_all_messages` across accounts, or `list_messages` for one |
 | `get_message` | read | `get_message`, body shortened, `max_chars` param |
 | `get_thread` | read | `get_thread`, then `get_message` for the newest 20 mails: a conversation as text, from a mail of it or its thread id (6.3) |
-| `get_attachment` | read | `get_attachment`: images as images, PDF pages as images, text types as text, other types by name only |
+| `get_attachment` | read | `get_attachment`: images as images, PDF pages as images, text types as text, other types by name only, and with `as_file` any type as the file itself |
 | `share_attachment` | share | `share_attachment`: a link to an attachment for another service, which fetches the file itself (6.3) |
 | `whats_new` | read | `list_all_changes` across accounts, or `list_changes` for one, the "what came in since" tool |
 | `update_messages` | write | `batch_messages`: mark read, star, move (not into the drafts folder), archive, trash, add and take off keywords and labels |
@@ -163,6 +163,35 @@ HTML body does, its hidden parts left out. The conversion happens in the MCP
 server. The API keeps handing out the attachment as it is. A PDF sent as
 an embedded resource was refused by claude.ai in a test: it takes such a
 blob for an image.
+
+**Decided 2026-12-23, an attachment as the file itself:** with
+`as_file`, `get_attachment` hands over an attachment of any type as it
+is, as an embedded resource, up to 20 MiB. The model asks for it, for a
+client that can open files. Without `as_file` the tool answers as
+before, and a type it does not read comes by name, type and size only.
+The name and the type
+of the file are the server's: the attachment's id, a mark of its mail
+and the ending of the sender's name where that is short and plain, an
+image type only for an image a model takes, and `application/pdf` only
+for bytes that start as a PDF. The sender's name and type stay inside
+the foreign-content marker. No type is left out. One file is handed over
+at a time. What a model reads in such a file passes no marker and may
+hold what no reader of the mail sees, so the answer says whose content
+it is.
+
+The bound follows what clients take, measured on 2026-12-23 with
+Claude Desktop over stdio. It took 4 MiB in one result, a file of just
+under 3 MiB since Base64 makes it a third larger, refused more and went
+on. On an answer above 32 MiB, a file of about 24 MiB, it ended the
+connection of the server. So the server hands over 20 MiB at most
+unless told otherwise, and `MAILBOX_MCP_AS_FILE_BYTES` names another
+bound, 50 MiB at most: lower for a client that takes less, higher only
+for one known to take more. The description of the tool names the bound
+in force, so a model that read a size in `get_message` does not ask for
+a file the server would refuse, and it says that some clients take only
+about 3 MiB. A server cannot learn the bound of its client: no client
+names it, and none tells the server of a result it threw away. The
+Claude Desktop extension sets 3,000,000 bytes.
 
 **Decided 2026-09-24:** sending a new mail and sending a draft are two
 tools, `send_message` and `send_draft`. The model may create folders

@@ -39,9 +39,9 @@ The total of each program, and its table one by one:
 
 | Program | Tools | Characters | Tokens, estimated |
 |---------|------:|------------:|------------------:|
-| [`token`](tool-sizes/token.md) | 20 | 50,142 | 12,536 |
-| [`passthrough`](tool-sizes/passthrough.md) | 20 | 49,815 | 12,454 |
-| [`oauth`](tool-sizes/oauth.md) | 20 | 49,815 | 12,454 |
+| [`token`](tool-sizes/token.md) | 20 | 50,467 | 12,617 |
+| [`passthrough`](tool-sizes/passthrough.md) | 20 | 50,140 | 12,535 |
+| [`oauth`](tool-sizes/oauth.md) | 20 | 50,140 | 12,535 |
 
 <!-- /tool-sizes-totals -->
 

@@ -153,8 +153,19 @@ def test_the_settings_are_the_clients() -> None:
         environment.URL_ENV: "${user_config.service_url}",
         environment.ALLOW_HTTP_ENV: "${user_config.allow_http}",
         mcp_config.variable("attach_urls"): "${user_config.attach_urls}",
+        mcp_config.variable("as_file_bytes"): "3000000",
     }
     assert "privacy_policies" not in manifest
+
+
+def test_a_file_of_the_bundles_bound_fits_one_result_of_claude_desktop() -> None:
+    """Claude Desktop took 4 MiB in one result (2026-12-23), the file as
+    base64, a third more, beside the text of the answer. A larger file
+    the server refuses itself, and its description names the bound."""
+    env = _manifest()["server"]["mcp_config"]["env"]
+    bound = int(env[mcp_config.variable("as_file_bytes")])
+    assert -(-bound // 3) * 4 + 64 * 1024 < 4 * 1024 * 1024
+    assert 1 <= bound <= TokenSettings.model_fields["as_file_bytes"].default
 
 
 def test_the_staged_bundle_pins_the_package_on_pypi(tmp_path: Path) -> None:

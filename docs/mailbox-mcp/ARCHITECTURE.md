@@ -72,6 +72,8 @@ packages/mailbox-mcp/
       wording.py        # by_url: a tool as passthrough and oauth list
                         #   it, a file to attach by its content or a
                         #   URL, never a path (BY_URL of tools/compose)
+                        #   worded: the same, and the largest file a
+                        #   server hands over where that is set
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of
@@ -124,6 +126,10 @@ packages/mailbox-mcp/
                         #   is new,
                         #   attachments, a link to one for another
                         #   service
+      handover.py       # how an attachment leaves beyond its text: the
+                        #   pages of a PDF within their time, the file
+                        #   itself one at a time, under a name and a
+                        #   type of the server's. No tool of its own
       writing.py        # change messages, create, rename or move a
                         #   folder
       drafts.py         # list, write, replace, delete drafts
@@ -143,7 +149,8 @@ packages/mailbox-mcp/
                         #   TypedDict per answer, the output schema
       pdf.py            # PDF pages as PNG (pypdfium2)
       images.py         # the size of an image from its header, and
-                        #   the longest side handed over
+                        #   the types, the bytes and the longest side
+                        #   handed over
     attach/             # a new file to attach by its source
       sources.py        # read from the folders or fetched below an
                         #   address, as the settings allow (Allowed)

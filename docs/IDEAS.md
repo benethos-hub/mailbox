@@ -91,7 +91,9 @@ hundreds, or when the IMAP session is rebuilt anyway.
 - Text extraction from PDF and Office documents, so the model can read
   an invoice without a download. Today `get_attachment` hands the pages
   of a PDF over as images, text types as text and images as images
-  (CONCEPT 8), with limits on size, pages and characters.
+  (CONCEPT 8), with limits on size, pages and characters, and with
+  `as_file` the file itself, which a model reads where its client can
+  open files.
 - **Attachments in the summaries.** A listed message says only
   `has_attachments`. Naming its attachments, with name, type, size, id
   and whether inline, would show in search results what is attached

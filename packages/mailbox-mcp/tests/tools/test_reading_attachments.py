@@ -13,59 +13,19 @@ from collections.abc import Callable
 from typing import Any
 
 import anyio
-import httpx
 import pypdfium2 as pdfium
 import pytest
-from mcp.types import ContentBlock, ImageContent, TextContent
 
 from benethos_mailbox_common.mail import beside
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.rendering import images as pictures
 from benethos_mailbox_mcp.rendering import mail, pdf
 from benethos_mailbox_mcp.rendering.images import MAX_IMAGE_SIDE
 from benethos_mailbox_mcp.serving import server
-from benethos_mailbox_mcp.tools import reading
+from benethos_mailbox_mcp.tools import handover, reading
 
-URL = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0"
-
-
-def make_pdf(pages: int, width: int = 612, height: int = 792) -> bytes:
-    """A small valid PDF with ``pages`` pages of text."""
-    kids = b" ".join(b"%d 0 R" % (3 + 2 * i) for i in range(pages))
-    font = 3 + 2 * pages
-    objects = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, pages),
-    ]
-    for i in range(pages):
-        text = b"BT /F1 24 Tf 72 700 Td (Page %d) Tj ET" % (i + 1)
-        objects.append(
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] "
-            b"/Contents %d 0 R /Resources << /Font << /F1 %d 0 R >> >> >>"
-            % (width, height, 4 + 2 * i, font)
-        )
-        objects.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(text), text))
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
-    out = bytearray(b"%PDF-1.4\n")
-    offsets = []
-    for number, body in enumerate(objects, 1):
-        offsets.append(len(out))
-        out += b"%d 0 obj\n%s\nendobj\n" % (number, body)
-    xref = len(out)
-    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
-    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
-    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
-        len(objects) + 1,
-        xref,
-    )
-    return bytes(out)
-
-
-def png_size(data: bytes) -> tuple[int, int]:
-    assert data.startswith(b"\x89PNG\r\n\x1a\n")
-    width, height = struct.unpack(">II", data[16:24])
-    return width, height
-
+from .attachment_helpers import call, images, make_pdf, png_size, serving, texts
 
 # --- rendering ------------------------------------------------------------------------
 
@@ -118,36 +78,6 @@ def test_a_broken_page_is_named_and_costs_none_before_it(
 
 
 # --- the tool -------------------------------------------------------------------------
-
-
-def serving(
-    data: bytes, content_type: str, filename: str = "file"
-) -> Callable[[httpx.Request], httpx.Response]:
-    def handle(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == URL
-        return httpx.Response(
-            200,
-            content=data,
-            headers={
-                "content-type": content_type,
-                "content-disposition": f"attachment; filename*=UTF-8''{filename}",
-            },
-        )
-
-    return handle
-
-
-async def call(**options: int) -> list[ContentBlock]:
-    result = await reading.get_attachment("acc_1", "msg_1", "att_0", **options)
-    return list(result.content)
-
-
-def texts(content: list[ContentBlock]) -> list[str]:
-    return [part.text for part in content if isinstance(part, TextContent)]
-
-
-def images(content: list[ContentBlock]) -> list[ImageContent]:
-    return [part for part in content if isinstance(part, ImageContent)]
 
 
 async def test_a_pdf_comes_as_page_images(make_client: Callable) -> None:
@@ -293,7 +223,7 @@ async def test_a_pdf_that_renders_too_long_is_given_up(
         return pdf.Pages([], 1, 1)
 
     monkeypatch.setattr(pdf, "render", slow)
-    monkeypatch.setattr(reading, "PDF_SECONDS", 0.05)
+    monkeypatch.setattr(handover, "PDF_SECONDS", 0.05)
     make_client(serving(make_pdf(1), "application/pdf", "a.pdf"))
     with pytest.raises(ToolError, match="longer than 0.05 seconds"):
         await call()
@@ -312,10 +242,10 @@ async def test_a_pdf_given_up_before_its_turn_renders_nothing(
         return pdf.Pages([], 1, 1)
 
     monkeypatch.setattr(pdf, "_render", slow)
-    monkeypatch.setattr(reading, "PDF_SECONDS", 0.05)
+    monkeypatch.setattr(handover, "PDF_SECONDS", 0.05)
     for _ in range(2):
         with pytest.raises(ToolError, match="longer than"):
-            await reading._pdf(b"%PDF", 1, 1)
+            await handover.pages(b"%PDF", 1, 1)
     # Both threads are left: the first renders, the second waits its turn.
     await anyio.sleep(1)
     assert runs == [1]
@@ -334,7 +264,7 @@ async def test_calls_given_up_leave_no_thread_behind(
 
     monkeypatch.setattr(pdf, "_render", held)
     monkeypatch.setattr(pdf, "_TURN_SECONDS", 0.02)
-    monkeypatch.setattr(reading, "PDF_SECONDS", 0.05)
+    monkeypatch.setattr(handover, "PDF_SECONDS", 0.05)
     ended = 0
     whole = pdf.render
 
@@ -349,7 +279,7 @@ async def test_calls_given_up_leave_no_thread_behind(
     try:
         for _ in range(4):
             with pytest.raises(ToolError, match="longer than"):
-                await reading._pdf(b"%PDF", 1, 1)
+                await handover.pages(b"%PDF", 1, 1)
         assert started.is_set()
         with anyio.fail_after(5):
             while ended < 3:
@@ -378,7 +308,7 @@ async def test_a_cancelled_call_renders_nothing_later(
     try:
         for _ in range(6):
             with anyio.move_on_after(0.05):
-                await reading._pdf(b"%PDF", 1, 1)
+                await handover.pages(b"%PDF", 1, 1)
         assert started.is_set()
     finally:
         free.set()
@@ -400,7 +330,7 @@ def test_many_pages_share_the_budget_of_one_call() -> None:
 async def test_a_large_image_goes_by_name_only(
     make_client: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(reading, "MAX_IMAGE_BYTES", 10)
+    monkeypatch.setattr(pictures, "MAX_IMAGE_BYTES", 10)
     make_client(serving(b"\x89PNG" + b"x" * 20, "image/png", "photo.png"))
     [text] = texts(await call())
     assert "by name only" in text
@@ -457,6 +387,6 @@ async def test_registered_with_the_right() -> None:
 def test_the_description_names_the_sizes_the_tool_keeps() -> None:
     """The largest image and the largest file, as the code holds them."""
     described = inspect.getdoc(reading.get_attachment) or ""
-    assert f"over {reading.MAX_IMAGE_BYTES // sizes.MIB} MiB" in described
+    assert f"over {pictures.MAX_IMAGE_BYTES // sizes.MIB} MiB" in described
     assert f"over {reading.MAX_ATTACHMENT_BYTES // sizes.MIB} MiB" in described
     assert f"{MAX_IMAGE_SIDE} pixels a side" in described

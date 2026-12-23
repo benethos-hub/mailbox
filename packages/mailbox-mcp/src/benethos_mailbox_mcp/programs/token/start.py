@@ -73,6 +73,7 @@ def with_tools(settings: TokenSettings, environment: Environment) -> serving.Ser
             url=environment.url,
             token_set=bool(environment.token),
             allowed=allowed,
+            as_file_bytes=settings.as_file_bytes,
         )
     except (MailboxError, ToolError) as exc:
         sys.exit(f"{APP}: {exc}")

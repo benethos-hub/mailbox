@@ -47,7 +47,7 @@ FOLDER_LINES = {
     "tools": (
         {"accounts"},
         {"reading", "writing", "drafts", "sending", "status"},
-        {"compose"},
+        {"compose", "handover"},
         {"base"},
     ),
     "rendering": ({"mail", "outbox", "pdf"}, {"answers", "images", "marker"}),

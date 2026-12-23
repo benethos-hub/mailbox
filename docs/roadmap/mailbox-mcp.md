@@ -80,6 +80,11 @@ section numbers the items name.
   `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` and
   `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` cap the files fetched at once
   ([the service's part](mailbox-service.md))
+- **An attachment as the file itself (8)**, decided 2026-12-23, done:
+  `get_attachment` with `as_file` hands over an attachment of any type
+  as an embedded resource, up to 20 MiB or the bound
+  `MAILBOX_MCP_AS_FILE_BYTES` names, one at a time, under a name and a
+  type the server chooses
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an

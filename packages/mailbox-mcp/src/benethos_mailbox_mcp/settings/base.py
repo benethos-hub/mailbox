@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from benethos_mailbox_common.settings import files
+from benethos_mailbox_common.values import sizes
 
 from .config import SERVICE, LogLevel, Named
 
@@ -35,6 +36,14 @@ _OF_SERVING = frozenset(
     }
 )
 _TRUTH = TypeAdapter(bool)
+# The largest attachment handed over as the file itself where no setting
+# says another. As base64 it stays below the 32 MiB a client's reader
+# takes over stdio: an answer above that ended the connection of the
+# server (measured 2026-12-23).
+FILE_BYTES = 20 * sizes.MIB
+# The most a setting may name. One call holds about six times the file
+# in memory while it is handed over (measured 2026-12-23).
+MAX_FILE_BYTES = 50 * sizes.MIB
 
 
 class Base(Named):
@@ -62,6 +71,10 @@ class Base(Named):
     # How many files it fetches to attach at once, for every caller
     # together. One more is refused at once.
     attach_fetches_at_once: int = Field(default=8, ge=1)
+    # The largest attachment get_attachment hands over as the file itself,
+    # in bytes, named in the tool's description. Lower for a client that
+    # takes less in one result, higher only for one known to take more.
+    as_file_bytes: int = Field(default=FILE_BYTES, ge=1, le=MAX_FILE_BYTES)
     # None: the client's default address.
     service_url: str | None = Field(default=None, alias=SERVICE["service_url"])
     service_allow_http: bool = Field(default=False, alias=SERVICE["service_allow_http"])

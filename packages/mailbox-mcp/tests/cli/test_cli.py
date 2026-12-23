@@ -57,6 +57,38 @@ def test_main_runs_stdio_with_the_allowed_tools(
     assert runs == [(ALLOWED, 60, "stdio")]
 
 
+@pytest.mark.parametrize(
+    ("set_to", "built_with"), [(None, 20971520), ("3000000", 3000000)]
+)
+def test_the_largest_file_to_hand_over_reaches_the_server(
+    monkeypatch: pytest.MonkeyPatch, set_to: str | None, built_with: int
+) -> None:
+    """MAILBOX_MCP_AS_FILE_BYTES, or the bound without it."""
+    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "tok")
+    if set_to is not None:
+        monkeypatch.setenv("MAILBOX_MCP_AS_FILE_BYTES", set_to)
+
+    async def operations() -> set[str]:
+        return ALLOWED
+
+    built: list[object] = []
+
+    class Recorded:
+        def run(self, transport: str) -> None:
+            return None
+
+    def build(
+        ops: set[str], connect: object = None, every: float = 0, **given: object
+    ) -> Recorded:
+        built.append(given["as_file_bytes"])
+        return Recorded()
+
+    monkeypatch.setattr(server, "allowed_operations", operations)
+    monkeypatch.setattr(server, "build_server", build)
+    cli.main([])
+    assert built == [built_with]
+
+
 @pytest.mark.parametrize("name", ["httpx", "httpx2"])
 def test_the_log_names_no_request_url(
     name: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture

@@ -245,7 +245,7 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
 | `get_message` | `mail.read` | one mail as plain text, with its attachments listed |
 | `get_thread` | `mail.read` | a conversation across folders |
 | `whats_new` | `mail.read` | mail created, changed or deleted since an earlier call |
-| `get_attachment` | `mail.read` | an attachment: images, PDF pages as images, text |
+| `get_attachment` | `mail.read` | an attachment: images, PDF pages as images, text, or any type as the file itself |
 | `share_attachment` | `mail.share` | a link another service fetches an attachment with, once |
 | `update_messages` | `mail.write` | read state, star, move, keywords, labels, trash |
 | `create_folder` | `mail.write` | a new folder |
