@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `containers/production/`: Caddy sends `Strict-Transport-Security` for a
+  year, so a browser that was at the address once does not ask it in
+  plain HTTP again. It names this host alone, not the names beneath it.
 - The compose files of `containers/production/`, of the two demos and
   of development put a limit on memory: 2 GiB for the container of the
   service, 1 GiB for every container of the MCP server. It keeps a
