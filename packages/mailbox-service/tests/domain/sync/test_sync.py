@@ -13,6 +13,7 @@ from benethos_mailbox_service.data.models import (
     MessageUpdate,
 )
 from benethos_mailbox_service.data.providers.imap import mappers
+from benethos_mailbox_service.domain.sync import SyncState
 from benethos_mailbox_service.errors import (
     MailboxServiceError,
     NotFoundError,
@@ -429,4 +430,4 @@ async def test_an_account_deleted_in_its_pass_keeps_no_state(
     monkeypatch.setattr(adapter, "folder_states", deleted_meanwhile)
     with pytest.raises(MailboxServiceError):
         await imap_services.sync.sync_account(imap_account_id)
-    assert imap_services.sync._runner._states == {}
+    assert imap_services.sync.state(imap_account_id) == SyncState()
