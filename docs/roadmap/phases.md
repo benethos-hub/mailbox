@@ -139,13 +139,15 @@ Everything real mail will depend on, before any real mailbox is connected.
 - **Sign-ins in the service log, a brake per user name (1, 7.5)**, done
 - decided 2026-09-27: the UI takes passwords only, tokens are for the API
   and MCP, every caller a user, a one-time password for the first admin, a
-  second factor later (built in phase 5, AUTHENTICATION.md)
+  second factor later (built since,
+  [the service's roadmap](mailbox-service.md))
 
 ## Phase 4b – UI rework
 
 **Done.**
 
-A rework of the configuration UI before the providers of phase 5.
+A rework of the configuration UI before the further providers
+([the service's roadmap](mailbox-service.md)).
 Scope, page types and the rules for every page in [UI.md](../mailbox-service/UI.md).
 
 - **The frame: palette, sidebar, top bar with breadcrumb, components

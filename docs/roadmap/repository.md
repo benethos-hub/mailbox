@@ -19,8 +19,8 @@ numbers the items name.
 - **Connected apps in operation (7.9, 8.1)**, done 2026-12-19:
   `containers/production/mailbox-service-with-mcp-connector/` runs the
   published images with the service on PostgreSQL, Ory Hydra with a
-  PostgreSQL of its own and its janitor, Caddy, and the MCP server in
-  the way `oauth`, in place of `containers/production/mailbox-service/`
+  PostgreSQL of its own and its janitor, Caddy, and the MCP server's
+  program `oauth`, in place of `containers/production/mailbox-service/`
 - **The agents in operation**, done in 0.12.0:
   `containers/production/mailbox-agents/` runs the published image of
   the agents, a service for each agent, each with its own settings,
@@ -50,6 +50,12 @@ numbers the items name.
   caller of it runs, each stands in `summary.txt` with the reason and
   the instance fails. Before, the instance ended there without a
   summary
+- **The security test reaches connected apps**, done 2026-12-23: a
+  sixth instance, `connect`, with Ory Hydra and a PostgreSQL for Hydra
+  and the service. Two invented apps are connected there, the rights
+  check runs on it as well, schemathesis calls the two operations for
+  connections, and ZAP's scan of the UI meets the pages of an app's
+  sign-in. A scan that did not reach the consent fails the instance
 - **A demo to try**, done 2026-12-15: `containers/demo/mailbox-service/`
   makes the service with a Stalwart of its own, two mailboxes of
   invented mail on `demo.test`, a user `guest` that reads one of them,
@@ -59,7 +65,7 @@ numbers the items name.
   mail server ([its README](../../containers/demo/mailbox-service/README.md))
 - **A demo with the connector**, done 2026-12-19:
   `containers/demo/mailbox-service-with-mcp-connector/` makes the
-  service on PostgreSQL with Ory Hydra, the MCP server in the way
+  service on PostgreSQL with Ory Hydra, the MCP server's program
   `oauth` and the two mailboxes of invented mail, behind one door on
   `127.0.0.1:37443` for a proxy that ends TLS for a public address.
   Only the MCP server, Hydra's public paths and the UI are routed. The

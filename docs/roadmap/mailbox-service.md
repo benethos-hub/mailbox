@@ -172,7 +172,8 @@ the items name.
   their rows with it. Live-checked in `live/mailbox-service/imap.py`
 - **Nothing from another host (6.8)**, decided 2026-12-04, done: the
   page `/docs` is the service's own, with Swagger UI from a pinned copy
-  the service serves itself, and `/redoc` is gone. No page of the
+  the service serves itself, and `/redoc` is gone. Since 0.17.0 the
+  page is `/ui/docs`, behind the sign-in, and `/docs` leads there. No page of the
   service loads a script, a stylesheet, a font or an image from
   elsewhere, held by `tests/test_no_other_host.py`
 - **The times of the UI in the person's zone (UI 3)**, done 2026-12-12:
@@ -219,17 +220,20 @@ the items name.
   IMAP server change while the service runs, 0 switches the syncing off
   and a number on again. The page saved at once, decided 2026-12-21,
   done: one form for every setting changed there, one Save with one
-  proof, the values typed kept and marked after a refusal. The five
-  identities of Microsoft and Google
-  with a secret are an idea
-  ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
+  proof, the values typed kept and marked after a refusal. The apps
+  of the providers done: the app of Microsoft and the client of Google,
+  each with its client id and its secret, for Microsoft the tenant,
+  change while the service runs, in a dialog of the page Settings and
+  with `settings app` on the host. The secret is sealed under the data
+  key and tried at the provider before it is written. Schema 31
 - **Where the MCP server may fetch a file to attach from, per caller
-  (7.10)**, decided 2026-12-21, the service's part done: the setting
-  `attach_urls` for every caller, a list of a user's own kept by an
-  administrator, the right `set_own_attach_urls` for a person's own on
-  a page of the UI ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md)),
-  `GET /v1/me` answering both together (schema 32). The MCP server does
-  not read them yet
+  (7.10)**, decided 2026-12-21, done: the setting `attach_urls` for
+  every caller, a list of a user's own kept by an administrator, the
+  right `set_own_attach_urls` for a person's own on the tab Settings of
+  their page ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md)),
+  `GET /v1/me` answering both together (schema 32). The MCP server's
+  programs `passthrough` and `oauth` fetch below them
+  ([its roadmap](mailbox-mcp.md))
 - **Roles as templates for the rights of a user
   ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md) 8.7)**, decided
   2026-12-21, done: a grant of a role may name no account and gives
@@ -243,19 +247,20 @@ the items name.
   and the client (schema 33), changed with the name at the top of the
   tab Settings of the user's page, shown under the name in the list
   Users and the Overview, found by the search of the list
+- **Connected apps through an authorization server (7.9)**,
+  experimental ([EXPERIMENTAL.md](../EXPERIMENTAL.md)), done: the seam,
+  Ory Hydra behind it, the settings, a token of a connection at the
+  REST API, sign-in and consent in the UI, the connections of a user by
+  REST and on the user's page, the server in the status, a test
+  authorization server of our own and the whole way once against it,
+  `/v1/me` naming the connection, a link to an attachment made by a
+  connection and ended with it (schema 29). In operation with a
+  production folder of its own: [CONNECT.md](../mailbox-service/CONNECT.md)
 
 ## Open
 
 Each planned in the concept:
 
-- Connected apps through an authorization server (7.9): the seam, Ory
-  Hydra behind it, the settings, a token of a connection at the REST
-  API, sign-in and consent in the UI, the connections of a user by REST
-  and on the user's page, the server in the status, a test
-  authorization server of our own and the whole way once against it,
-  `/v1/me` naming the connection, a link to an attachment made by a
-  connection and ended with it (schema 29), done. In operation with a
-  production folder of its own: [CONNECT.md](../mailbox-service/CONNECT.md)
 - Microsoft changes by push, with change-notification subscriptions
   (5.4). The worker polls delta queries today
 - the discovery sources 6 to 8: Microsoft's realm, SRV records and

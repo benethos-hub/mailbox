@@ -194,6 +194,14 @@ has one, `sources`, which fetches a file to attach from a URL.
 `test_server.py` keeps what goes through the server: the choice by
 rights, the bounds of the arguments, the start and the log.
 
+Since 2026-12-21 the modules sit in folders by subject, and the homes
+carry their names: the client package in `service` and `errors`, where
+its records are `service/models.py`, httpx in `attach`, `pypdfium2` in
+`rendering.pdf`, starlette in `serving` and `callers.protected`, uvicorn
+in `serving.http`, the MCP library in `serving`, `callers.protected`,
+`errors` and `tools.base`. The test is `tests/serving/test_server.py`.
+The modules as they are: [the MCP server's architecture](mailbox-mcp/ARCHITECTURE.md).
+
 ## 11. The migrations of the schema
 
 Of 2026-10-05. Each step of the schema is a class of one base. How a

@@ -152,7 +152,10 @@ later:
 
 Collected 2026-10-09. Today the REST API takes a static bearer token
 (CONCEPT 7.5): random, stored as a hash, revocable, with an optional
-expiry of at most ten years. Whoever copies it from a settings file, a log or a proxy can use
+expiry of at most ten years. Since 2026-12 it also takes the token of
+a connected app, short-lived and renewed through an authorization
+server (CONCEPT 7.9, experimental): that is for an app a person allows,
+the steps here are for a script with a token of its own. Whoever copies it from a settings file, a log or a proxy can use
 it until it is revoked or expires. Three steps, each building on the one
 before:
 
@@ -268,46 +271,18 @@ all along.
 - A fix would let a list notice a change of ours as a sync pass does,
   and read again.
 
-## Settings changed while the service runs
+## The settings of the MCP server and the agents changed while they run
 
-Every setting is read once at the start, from the environment or the
-settings file. A change needs the operator at the machine and a restart.
-Many of them are an administrator's matter: a limit, how long a session
-lives, the hosts the sign-in of a connected app may go back to.
+The settings of the service change while it runs, kept in its
+database: built, and designed in
+[CONCEPT 7.10](mailbox-service/concept/settings.md). What is left of
+the idea is beyond the service:
 
-- **One source at a time.** Until an import the environment and the
-  settings file apply as today. `settings import` copies what they name
-  into the database and makes the database the source. It writes no
-  file. From then on a setting is read from the database, and from
-  outside only when someone asks for it.
-- **What stays at the start:** what the process needs before it reads
-  its database and what binds it to its machine. The address and the
-  port, the storage and the master key, where the authorization server
-  is, the hosts that may resolve to private addresses.
-- **What could change while it runs:** the limits and the lifetimes
-  (requests a minute, sessions, links, the lockout of the sign-in), how
-  long records are kept, and the settings of connected apps (the hosts a
-  sign-in may go back to, the MCP servers whose tokens are taken, the
-  second factor). Later what a running part reads: the interval of the
-  sync worker, the retries of webhooks, the pace towards an IMAP server.
-- **How:** a table of settings. `GET` and `PATCH /v1/settings`, naming
-  for each value where it came from: the default, outside, or a change.
-  A right of its own, and every change in the audit of administration.
-  A page under the system pages with, for each setting, a way back to
-  the default and a way to take the value named outside. `settings
-  list`, `set`, `unset` and `import` on the command line, and a command
-  that makes the settings file the source again.
-- **A new installation** would have the database as the source from its
-  first start and take the values named outside once.
-- **In steps:** first a page that only shows what applies and where it
-  comes from, built (CONCEPT 7.10). Then the store with one group of
-  settings, connected apps, built with its commands on the host and the
-  page that changes them (CONCEPT 7.10). Then the others.
-- **Open questions:** whether a client id and its secret for Microsoft
-  or Google belong on a page, encrypted under the master key and never
-  shown again, or stay in files. What the MCP server takes from the
-  service this way: which caller may attach a file from where is a
-  question of its own. The agents and their lists.
+- **The MCP server's own settings.** It reads them once at its start,
+  from the environment or its settings file. Where a caller may fetch
+  a file to attach from it takes from the service already. Which of
+  the others it could take the same way is open.
+- **The agents and their lists.**
 
 ## Changing a setting through the API
 
