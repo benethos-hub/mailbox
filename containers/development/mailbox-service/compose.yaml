@@ -24,6 +24,10 @@ services:
       context: ../../..
       dockerfile: containers/images/mailbox-service/Dockerfile
     restart: unless-stopped
+    # A net for the host, not a sizing: no more than 2 GiB of memory. A
+    # container that asks for more is ended and starts again. What was
+    # measured and how to raise it: docs/mailbox-service/SIZING.md.
+    mem_limit: 2g
     ports:
       - "127.0.0.1:${MAILBOX_SERVICE_HOST_PORT:-8080}:8080"
     volumes:
@@ -53,6 +57,10 @@ services:
       context: ../../..
       dockerfile: containers/images/mailbox-mcp/Dockerfile
     restart: unless-stopped
+    # A net for the host, not a sizing: no more than 1 GiB of memory. A
+    # container that asks for more is ended and starts again. What was
+    # measured and how to raise it: docs/mailbox-service/SIZING.md.
+    mem_limit: 1g
     depends_on:
       mailbox-service:
         condition: service_healthy

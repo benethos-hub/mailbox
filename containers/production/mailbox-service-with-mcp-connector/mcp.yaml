@@ -20,6 +20,10 @@ services:
         max-size: "10m"
         max-file: "5"
     restart: unless-stopped
+    # A net for the host, not a sizing: no more than 1 GiB of memory. A
+    # container that asks for more is ended and starts again. What was
+    # measured and how to raise it: docs/mailbox-service/SIZING.md.
+    mem_limit: 1g
     environment:
       # The service in the same compose project. On another host the
       # instance names the service's https address instead.

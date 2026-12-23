@@ -51,6 +51,10 @@ services:
     <<: *hardened
     image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
     restart: unless-stopped
+    # A net for the host, not a sizing: no more than 2 GiB of memory. A
+    # container that asks for more is ended and starts again. What was
+    # measured and how to raise it: docs/mailbox-service/SIZING.md.
+    mem_limit: 2g
     logging: *logging
     ports:
       - "127.0.0.1:37080:8080"
@@ -78,6 +82,8 @@ services:
     profiles: ["tools"]
     image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
     pull_policy: never
+    # The limit of the service, whose image it runs.
+    mem_limit: 2g
     user: "${MAILBOX_DEMO_USER:-0:0}"
     entrypoint: ["python", "-I", "-B"]
     environment:
@@ -103,6 +109,10 @@ services:
     profiles: ["mcp"]
     image: ${MAILBOX_DEMO_MCP_IMAGE:?run setup.sh first, it writes .env}
     restart: unless-stopped
+    # A net for the host, not a sizing: no more than 1 GiB of memory. A
+    # container that asks for more is ended and starts again. What was
+    # measured and how to raise it: docs/mailbox-service/SIZING.md.
+    mem_limit: 1g
     logging: *logging
     depends_on:
       mailbox-service:
