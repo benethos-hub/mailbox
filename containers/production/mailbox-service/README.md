@@ -339,7 +339,8 @@ on port 8080 of the host.
 docker compose ps
 docker compose logs -f mailbox-service
 
-# update: set MAILBOX_VERSION in .env to the new version, then
+# update: set MAILBOX_VERSION in .env to the new version, fetch the
+# files of that version as below, then
 docker compose pull && docker compose up -d
 
 # backup, while the service runs
@@ -359,6 +360,13 @@ docker compose exec mailbox-service rm /data/backup.mbx
 `docker compose up` with a newer version migrates the database, and no
 older version opens it again. Before an update take the backup as above,
 while the old version still runs: it is the one to go back to.
+
+An update takes `compose.yaml`, `mcp.yaml` and `Caddyfile` of the new
+version as well, fetched from its tag as in
+[Get the folder](#get-the-folder): such things as the limits on memory
+stand in them. `.env`, `service.env`, `compose.override.yaml` and the
+routes in `caddy.d/` are yours and stay. Caddy reads a new `Caddyfile`
+after `docker compose restart caddy`.
 
 `backup` writes over no file. So the one in the volume goes once it is
 copied out, and a backup that failed copies nothing.

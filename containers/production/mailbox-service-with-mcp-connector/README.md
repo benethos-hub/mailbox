@@ -232,7 +232,8 @@ other users of the host: `chmod 600 service.env`.
 docker compose ps
 docker compose logs -f mailbox-service
 
-# update: set MAILBOX_VERSION in .env to the new version, then
+# update: set MAILBOX_VERSION in .env to the new version, fetch the
+# files of that version as below, then
 docker compose pull && docker compose up -d
 
 # backup of the service, while it runs
@@ -266,10 +267,15 @@ of Hydra: a newer one comes with the compose file of a newer release.
 older version opens it again. Before an update take the backup as above,
 while the old version still runs: it is the one to go back to.
 
-An update takes `compose.yaml` of the new version as well, fetched from
-its tag as in [Get the folder](#get-the-folder). The file of 0.19.0
-names the MCP server's program by a setting that is gone: a later
-image does not start with it.
+An update takes `compose.yaml`, `mcp.yaml` and `Caddyfile` of the new
+version as well, fetched from its tag as in
+[Get the folder](#get-the-folder): such things as the limits on memory
+stand in them. `.env`, `service.env`, `compose.override.yaml` and the
+routes in `caddy.d/` are yours and stay. Caddy reads a new `Caddyfile`
+after `docker compose restart caddy`.
+
+The `compose.yaml` of 0.19.0 names the MCP server's program by a
+setting that is gone: a later image does not start with it.
 
 Hydra logs each token it does not take at the level error, such as one
 that ran out. Those lines are no fault

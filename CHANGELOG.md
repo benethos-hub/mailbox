@@ -17,8 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   container that needs more than its limit is ended and started again,
   over and over, until the limit is raised: in
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
-  The limit reaches an installation when it takes the compose files of
-  this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
+  The limit reaches an installation when it takes `compose.yaml` and
+  `mcp.yaml` of this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
 - `benethos-mailbox-service`: three more alerts in the file `alert-rules`
   prints, eight in all. `MailboxMemoryHigh` fires when the process
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it

@@ -34,6 +34,7 @@ from .compose_helpers import (
     services,
     statements,
 )
+from .repository_helpers import repository_files
 
 FOLDER = CONTAINERS / "production/mailbox-service-with-mcp-connector"
 OTHER = CONTAINERS / "production/mailbox-service"
@@ -187,6 +188,23 @@ def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> Non
     assert "reverse_proxy hydra-public:4444" in caddy
     assert "hydra-admin" not in caddy and "4445" not in caddy
     assert "/admin" not in caddy
+
+
+@pytest.mark.parametrize("folder", [FOLDER, OTHER], ids=lambda f: f.name)
+def test_the_update_takes_every_file_the_project_reads(folder: Path) -> None:
+    """Without them a new version runs on the compose files of the old
+    one, and a limit or a health check it brings never arrives."""
+    shipped = {
+        path.name
+        for path in repository_files()
+        if path.parent == folder
+        and path.suffix != ".example"
+        and path.name not in {"README.md", "setup.sh"}
+    }
+    assert {"compose.yaml", "mcp.yaml"} < shipped
+    readme = (folder / "README.md").read_text("utf-8")
+    [update] = re.findall(r"^An update takes (.+?) of the new$", readme, re.M)
+    assert set(re.findall(r"`([^`]+)`", update)) == shipped
 
 
 @pytest.mark.parametrize("folder", [FOLDER, OTHER], ids=lambda f: f.name)
