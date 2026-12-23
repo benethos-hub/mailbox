@@ -936,6 +936,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- REST API: a message, a draft or a reply with `html` alone, of which no
+  text can be made, is refused with a `400` that names `html`. It answered
+  a `500`. With a `text` beside it the message goes out as it is.
 - `benethos-mailbox-service`: the page of a mail no text can be made of,
   and the form that answers it, open in the UI. Both answered with the
   failure page. A line in place of the body says that it is left out, and
