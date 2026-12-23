@@ -103,7 +103,6 @@ LINK_ERRORS: dict[int | str, dict[str, Any]] = {
     },
 }
 
-# A grant may narrow sending (CONCEPT 7.5).
 # A send put into the outbox: the job, at once.
 QUEUED: dict[int | str, dict[str, Any]] = {
     202: {
@@ -115,6 +114,7 @@ QUEUED: dict[int | str, dict[str, Any]] = {
     },
 }
 
+# A grant may narrow sending (CONCEPT 7.5).
 SEND_ERRORS: dict[int | str, dict[str, Any]] = {
     403: {
         "model": ErrorResponse,
