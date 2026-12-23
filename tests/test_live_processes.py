@@ -266,3 +266,24 @@ def test_the_folders_of_a_cut_off_run_are_removed_and_no_other(
     remove_folders(mailbox, "acc_1", ("check", "check 2"))
 
     assert gone == ["inner", "outer"]
+
+
+def test_the_smtp_server_of_the_test_accounts_counts_without_an_imap_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A setting of its own in live/.env, over what discovery found."""
+    monkeypatch.syspath_prepend(str(LIVE))
+    from common.accounts import imap_settings
+
+    env = {"LIVE_SMTP_HOST": "smtp.example.org", "LIVE_SMTP_PORT": "465"}
+    found = {"host": "imap.example.org", "smtp_host": "x", "smtp_security": "tls"}
+
+    assert imap_settings(env, {"username": "a"}, found) == {
+        "host": "imap.example.org",
+        "smtp_host": "smtp.example.org",
+        "smtp_port": 465,
+        "smtp_security": "tls",
+        "username": "a",
+    }
+    named = imap_settings({"LIVE_IMAP_HOST": "own"}, {"username": "a"}, found)
+    assert (named["host"], named["smtp_host"]) == ("own", "x")
