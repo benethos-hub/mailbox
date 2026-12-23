@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from .compose_helpers import CONTAINERS, block, compose_files, section, services
-from .repository_helpers import ROOT
+from .repository_helpers import ROOT, job_of, read
 
 SERVICE, MCP = "2g", "1g"
 GIB = 1024**3
@@ -267,3 +267,19 @@ def test_the_document_names_both_limits() -> None:
     document = (ROOT / "docs/mailbox-service/SIZING.md").read_text("utf-8")
 
     assert "`mem_limit: 2g`" in document and "`mem_limit: 1g`" in document
+
+
+def test_the_ci_reads_the_alerts_with_a_pinned_prometheus() -> None:
+    """The job takes the image from the agents' live setup, by tag and
+    digest, and runs both commands of promtool on files that exist."""
+    job = job_of(read("ci.yml"), "alert-rules")
+    [compose] = re.findall(r"^ +(containers/\S+)\)$", job, re.M)
+    images = re.findall(
+        r"^ *image: (prom/prometheus:.*)$", (ROOT / compose).read_text("utf-8"), re.M
+    )
+    assert len(images) == 1
+    assert re.fullmatch(r"prom/prometheus:v[\d.]+@sha256:[0-9a-f]{64}", images[0])
+    ran = re.findall(r"^ +promtool (\w+) rules /service/(\S+)$", job, re.M)
+    assert [command for command, _ in ran] == ["check", "test"]
+    for _, path in ran:
+        assert (ROOT / "packages/mailbox-service" / path).is_file(), path
