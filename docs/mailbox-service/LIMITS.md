@@ -127,8 +127,9 @@ The limits apply in this order. The first that refuses answers.
      counts against the token.
    - API with the token of a connected app
      ([concept/connect.md](concept/connect.md)): as with an API token, and a valid one counts against its user and
-     app. A refused one answers `401` also while the address is locked
-     out, so that its app renews it, and still counts a failure. The
+     app. A refused one counts a failure as well, and answers `401` also
+     while the address is locked out, so that its app renews it. During
+     the lockout it counts nothing. The
      authorization server away answers `503` and counts no failure.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the

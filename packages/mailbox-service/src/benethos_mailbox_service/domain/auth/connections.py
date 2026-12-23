@@ -7,7 +7,7 @@ seconds at most, and no longer than the token holds. A connection ended
 through the service is dropped from it at once. One ended at the server
 alone shows when its answer runs out. A token that does not hold is
 never kept: it is asked for again each time and counts against its
-source each time, as a wrong API token does."""
+source, as a wrong API token does."""
 
 from __future__ import annotations
 
@@ -242,10 +242,13 @@ class ConnectionAuth:
                 # With connected apps a refused token answers 401 also from
                 # an address locked out, so an app knows to renew it: many
                 # apps share one address behind an MCP server. The failure
-                # still counts, and stops API tokens from that address.
+                # counts and stops API tokens from that address, until it
+                # is locked out: then nothing more counts.
                 if self._tokens is None:
                     self._lockouts.check(source)
-                self._lockouts.failed(source)
+                    self._lockouts.failed(source)
+                elif not self._lockouts.is_locked_out(source):
+                    self._lockouts.failed(source)
             raise
         return access
 

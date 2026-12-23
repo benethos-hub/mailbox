@@ -872,6 +872,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- REST API with connected apps: a refused token of a connected app counts
+  no failure while its address is locked out. The audit holds one
+  `auth.locked_out` per lockout, where it got another one for every ten
+  such requests, the lockout keeps its end, and `auth.lockout_ended` is
+  written. The token still answers `401`.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It
