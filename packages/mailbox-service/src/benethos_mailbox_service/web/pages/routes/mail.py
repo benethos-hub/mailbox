@@ -17,7 +17,6 @@ from fastapi.responses import HTMLResponse, Response
 
 from benethos_mailbox_common.values import text
 
-from ....common.shown_text import shown_text
 from ....common.urls import path_and_query
 from ....data.models import (
     Folder,
@@ -33,6 +32,7 @@ from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...responses import download
 from ...services import Mailbox
+from ..bodies import body_of
 from ..deps import Viewer, account_of, accounts_for, emails_of
 from ..errors import error_page
 from ..filters import Field, FilterBar, Kind, filter_bar
@@ -317,7 +317,7 @@ async def message(
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],
         message=found,
-        body=await shown_text(found.text_body, found.html_body),
+        body=await body_of(request, caller, account_id, found),
         from_html=bool(found.html_body) and not (found.text_body or "").strip(),
         tree=_tree(folders),
         in_trash=any(

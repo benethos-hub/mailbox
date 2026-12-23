@@ -936,6 +936,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: the page of a mail no text can be made of,
+  and the form that answers it, open in the UI. Both answered with the
+  failure page. A line in place of the body says that it is left out, and
+  the log has a warning with the ids and the kind of the failure, and no
+  word of the mail.
 - REST API: an id of a message in a body that holds half of a character
   (`reference`, `attachments_from`, `ids` of the summaries) is the id of
   no message, answered `404` or left out. It answered `500` on SQLite.

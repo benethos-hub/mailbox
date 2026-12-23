@@ -24,7 +24,6 @@ from benethos_mailbox_common.mail import addresses
 from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
-from ...common.shown_text import shown_text
 from ...data.models import (
     Account,
     Address,
@@ -41,6 +40,7 @@ from ...domain.rights import Access
 from ...errors import MailboxServiceError
 from ..errors import status_of
 from ..services import get_mailbox
+from .bodies import body_of
 from .forms import FormError, model_of, text_of, texts_of
 from .navigation import mail_trail, message_url
 from .refusals import in_page_words
@@ -230,7 +230,7 @@ async def show(
         original=original,
         # The original's text, in a fold under what it answers.
         original_text=(
-            await shown_text(original.text_body, original.html_body)
+            (await body_of(request, caller, account_id, original)).text
             if original is not None
             else ""
         ),

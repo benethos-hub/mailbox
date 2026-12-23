@@ -244,6 +244,26 @@ class Erased(Activity):
 
 
 @dataclass(frozen=True, kw_only=True)
+class BodyLeftOut(Activity):
+    """A page showed a mail without its body: no text can be made of its
+    HTML, which may be a fault of the reader. ``reason`` names the kind of
+    the failure, never a word of the mail."""
+
+    name: ClassVar[str] = "body_left_out"
+    level: ClassVar[int] = logging.WARNING
+
+    account_id: str
+    message_id: str
+    reason: str
+
+    def says(self) -> str:
+        return f"opened message {self.message_id} of {self.account_id} without its body"
+
+    def why(self) -> str:
+        return self.reason
+
+
+@dataclass(frozen=True, kw_only=True)
 class LinkShared(Activity):
     """A link to an attachment made. Never its secret, never its URL."""
 

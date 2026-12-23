@@ -167,6 +167,8 @@ packages/mailbox-service/
         address_lists.py  # the two lists of addresses to fetch files
                         #   from: Save in two steps, a dialog between
         mailform.py     # the mail form: fields to a message, shown again
+        bodies.py       # the body of a mail as text, a line of ours where
+                        #   none can be made of its HTML
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds
         files.py        # the files the pages load, from a folder
