@@ -1007,6 +1007,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: an IMAP folder that keeps no flags says so:
+  the account names no marks and no keywords, and a keyword is refused.
+  They were told as kept and were gone with the connection.
 - `benethos-mailbox-service`: a send on Gmail, Microsoft or JMAP whose
   answer cannot be decoded is not sent again by the outbox. The mail had
   gone out.

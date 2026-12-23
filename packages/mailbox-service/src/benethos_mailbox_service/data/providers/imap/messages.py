@@ -257,7 +257,7 @@ def _store(
     box: Mailbox,
     found: dict[int, Any],
     changes: MessageUpdate,
-    permanent: frozenset[str],
+    permanent: frozenset[str] | None,
 ) -> bool:
     """The flag changes, one STORE per set of them. Each set is worked out
     before the first STORE, so a refused keyword changes nothing. Whether
@@ -316,7 +316,7 @@ def _to_delete(
 
 def open_writable(
     box: Mailbox, folder: str, validity: int, uids: list[int]
-) -> tuple[dict[int, Any], frozenset[str]]:
+) -> tuple[dict[int, Any], frozenset[str] | None]:
     """Select a folder read-write and fetch the headers of ``uids``.
     None found when the folder was renumbered."""
     selected = box.session.select_writable(folder)

@@ -79,8 +79,15 @@ class FakeMailBox(FolderCommands):
         self.moves_subscriptions = False
         # The personal namespace (NAMESPACE), e.g. "INBOX." on some servers.
         self.namespace_prefix = ""
-        # What SELECT reports as PERMANENTFLAGS. "\*": any keyword.
-        self.permanent_flags = ["\\Answered", "\\Flagged", "\\Deleted", "\\Seen", "\\*"]
+        # What SELECT reports as PERMANENTFLAGS. "\*": any keyword. None:
+        # the server sends no such code.
+        self.permanent_flags: list[str] | None = [
+            "\\Answered",
+            "\\Flagged",
+            "\\Deleted",
+            "\\Seen",
+            "\\*",
+        ]
         self.writable = False
         # Whether MOVE and COPY report the new UID (UIDPLUS).
         self.copyuid = True

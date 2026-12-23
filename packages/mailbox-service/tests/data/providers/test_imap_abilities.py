@@ -85,3 +85,18 @@ async def test_the_name_of_the_receiving_server_brings_the_sender_check(
     assert Capability.SENDER_CHECK in named.capabilities
     plain = await provider(server).abilities()
     assert Capability.SENDER_CHECK not in plain.capabilities
+
+
+async def test_a_server_that_keeps_no_flag_is_told_from_one_that_says_nothing(
+    server: FakeMailBox,
+) -> None:
+    """RFC 3501 7.1: without the code every flag is permanent, an empty
+    list keeps none, as in a shared folder without the right to."""
+    server.permanent_flags = None
+    found = await provider(server).abilities()
+    assert Capability.KEYWORDS in found.capabilities
+    assert found.marks.written == sorted(Mark)
+    server.permanent_flags = []
+    found = await provider(server).abilities()
+    assert Capability.KEYWORDS not in found.capabilities
+    assert found.marks.written == []

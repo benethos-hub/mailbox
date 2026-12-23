@@ -63,10 +63,12 @@ class Namespace:
 @dataclass(frozen=True)
 class Selected:
     """A folder selected read-write: its UIDVALIDITY and the flags the
-    server keeps (``PERMANENTFLAGS``). ``\\*`` means any keyword."""
+    server keeps (``PERMANENTFLAGS``). ``\\*`` means any keyword. None where
+    the server named none, which means every flag, and empty where it keeps
+    no flag at all (RFC 3501 7.1)."""
 
     uidvalidity: int
-    permanent_flags: frozenset[str]
+    permanent_flags: frozenset[str] | None
 
 
 class FetchedMessage(parse.ParsedMessage):

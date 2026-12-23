@@ -260,8 +260,11 @@ class ImapSession:
             answer = self._select_folder(folder, readonly=False)
         if b"READ-ONLY" in answer:
             raise ProviderError(f"the folder {folder} is read-only on the server")
-        permanent = answer.get(b"PERMANENTFLAGS", ())
-        return Selected(uidvalidity(answer), frozenset(atom(f) for f in permanent))
+        permanent = answer.get(b"PERMANENTFLAGS")
+        return Selected(
+            uidvalidity(answer),
+            None if permanent is None else frozenset(atom(f) for f in permanent),
+        )
 
     def _select_folder(self, folder: str, readonly: bool) -> dict[bytes, Any]:
         """SELECT or EXAMINE. A folder that is gone, e.g. renamed by another

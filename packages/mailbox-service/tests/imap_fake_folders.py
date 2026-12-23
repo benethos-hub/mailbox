@@ -43,7 +43,7 @@ class FolderCommands:
     subscribed: set[str]
     moves_subscriptions: bool
     namespace_prefix: str
-    permanent_flags: list[str]
+    permanent_flags: list[str] | None
     writable: bool
     announced: list[str]
 
@@ -124,15 +124,14 @@ class FolderCommands:
             b"UIDVALIDITY": folder.uidvalidity,
             b"UIDNEXT": folder.uidnext,
             b"EXISTS": len(folder.messages),
-            b"PERMANENTFLAGS": tuple(
-                f.encode()
-                for f in (
-                    self.permanent_flags
-                    if folder.permanent_flags is None
-                    else folder.permanent_flags
-                )
-            ),
         }
+        permanent = (
+            self.permanent_flags
+            if folder.permanent_flags is None
+            else folder.permanent_flags
+        )
+        if permanent is not None:
+            answer[b"PERMANENTFLAGS"] = tuple(f.encode() for f in permanent)
         answer[b"READ-ONLY" if readonly else b"READ-WRITE"] = True
         self.writable = not readonly
         return answer
