@@ -97,9 +97,10 @@ audit record, and no route does.
 
 The recorder takes the client address and the credential from `Access`:
 `Access.source` and `Access.credential_id`. The CLI commands that
-change the database (`users`, `keys`, `restore`) record their activities
-with `host` as the credential. The audit keeps those of `users`, the
-ones marked `audited`.
+change the database (`users`, `settings`, `keys`, `restore`) record
+their activities with `host` as the credential, and so does `backup`.
+The audit keeps those of `users` and of `settings`, the ones marked
+`audited`.
 
 ## 7. Questions answered
 

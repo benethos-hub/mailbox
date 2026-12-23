@@ -110,7 +110,8 @@ past tense, in this order:
 
 - **who**: the user's name and id, `admin (usr_7f3a…)`. When the user
   came with a token, the token's name after it: `Claude Desktop
-  (usr_91c0…, token laptop)`. The service itself is `the service`, `the
+  (usr_91c0…, token laptop)`. Through a connected app, the app's name:
+  `Anna (usr_91c0…, app Claude)`. The service itself is `the service`, `the
   worker`, `the dispatcher`, `the outbox`, or `the host` for a CLI
   command. A caller not known yet is `someone`.
 - **did what**: the verb of the operation: signed in, connected,
@@ -215,8 +216,9 @@ defence, not the first: a line is written as if there were no masking.
    message and the traceback of a line, plain or for a terminal.
 8. **The CLI prints, the service logs.** A command talks to the person
    at the terminal on stderr, and a command that changes the database
-   (`users`, `keys`, `restore`) records the same as an activity. The
-   audit keeps those marked `audited`, which are those of `users`. A
+   (`users`, `keys`, `settings`, `restore`) records the same as an
+   activity, and so does `backup`. The audit keeps those marked
+   `audited`, which are those of `users` and of `settings`. A
    command sets up no log, so a line below WARNING reaches no handler
    and a warning reaches stderr as Python writes it without one. The
    log page shows the lines of its own process alone.

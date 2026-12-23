@@ -54,7 +54,7 @@ the sign-in throttle are in 5.9 with the other limits.
 | Level | Line | Fields | Note |
 |---|---|---|---|
 | INFO | X created user Y: roles, rights, where it signs in | actor, user, roles, counts, ui_sign_in | |
-| INFO | X changed user Y: name, roles, service, grants, disabled, ui_sign_in | actor, user, the fields that changed | |
+| INFO | X changed user Y: name, description, roles, service, grants, disabled, ui_sign_in, attach_urls | actor, user, the fields that changed | |
 | WARNING | X could not disable / enable / give role R to / take role R from user Y in a batch: reason | actor, user, action, role, reason | one per user a batch of the users list refused. Then it changes none |
 | INFO | X made Y an API user: its password is deleted | actor, user | when its UI sign-in is taken |
 | INFO | the host let Y sign in to the UI again | user | `users set-password` for an API user |
