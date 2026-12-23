@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
@@ -347,3 +348,31 @@ def test_empty_form_asks_while_something_was_typed(ui: TestClient) -> None:
     dropped = post(ui, "/ui/roles/new/empty", {"id": "x"}, follow_redirects=False)
     assert dropped.status_code == 303
     assert dropped.headers["location"] == "/ui/roles/new"
+
+
+@pytest.mark.parametrize("where", ["users/new", "roles/new", "user"])
+def test_a_role_that_is_gone_leaves_the_form_as_it_was_typed(
+    ui: TestClient, services: Services, account_id: str, where: str
+) -> None:
+    if where == "user":
+        where = f"users/{services.users.create_user(ADMIN, 'anna', [], []).id}"
+    page = post(
+        ui,
+        f"/ui/{where}/load",
+        {
+            "id": "helpers",
+            "name": "typed name",
+            "grants": "2",
+            "g0_accounts": account_id,
+            "g0_allow": "drafts",
+            "load": "gone",
+        },
+    )
+    assert page.status_code == 400
+    assert "This role does not exist, or no longer." in page.text
+    assert f'name="g0_accounts" value="{account_id}" checked' in page.text
+    assert 'name="g0_allow" value="drafts" checked' in page.text
+    if where == "users/new":
+        assert 'value="typed name"' in page.text
+    if where == "roles/new":
+        assert 'name="id" value="helpers"' in page.text
