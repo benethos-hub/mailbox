@@ -185,8 +185,13 @@ def cut(text: str, max_chars: int) -> Cut:
 def message(account_id: str, item: Message, max_chars: int) -> str:
     """One message as text: our ids and a note outside the foreign-content
     marker, inside it what the sender wrote, the headers and the attachment
-    names as much as the body, which is cut to ``max_chars``."""
-    shortened = cut(body_text(item), max_chars)
+    names as much as the body, which is cut to ``max_chars``. A body no
+    text can be made of is left out with a note: its headers are read all
+    the same, and so are the other mails of its thread."""
+    try:
+        shortened = cut(body_text(item), max_chars)
+    except plaintext.UnreadableError:
+        shortened = Cut("", "left out, no text can be made of its HTML")
     body, note = shortened.text, shortened.note
     ours = [
         f"id: {item.id}",

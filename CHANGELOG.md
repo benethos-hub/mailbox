@@ -1439,6 +1439,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   passkey takes the question back, and works when it is opened again.
 - `benethos-mailbox-service`: a grant added in the editor reads an account
   whose address holds `__i__` as it is called.
+- `benethos-mailbox-mcp`: a mail no text can be made of no longer fails
+  `get_message` and the whole conversation in `get_thread`. Its headers
+  are shown, a note says that the body is left out, and the other mails
+  of the thread read as before. `get_attachment` answers the name of
+  such an HTML file and points to `as_file`.
+- `benethos-mailbox-common`: `plaintext.from_html` and
+  `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
+  for whatever goes wrong while they read a body.
 
 ## [0.19.0] - 2026-12-20
 

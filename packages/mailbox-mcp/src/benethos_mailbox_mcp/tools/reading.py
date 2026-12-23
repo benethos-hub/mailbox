@@ -399,9 +399,15 @@ async def get_attachment(
     decoded = render.decoded(found.data, found.charset)
     if kind == "text/html":
         # What a person sees of it, as of an HTML body: hidden parts out.
-        decoded = await beside.beside_the_loop(
-            len(decoded), plaintext.from_html, decoded
-        )
+        try:
+            decoded = await beside.beside_the_loop(
+                len(decoded), plaintext.from_html, decoded
+            )
+        except plaintext.UnreadableError:
+            return result(
+                f"{head} No text can be made of its HTML. With as_file it comes "
+                "as the file itself.\n\n" + render.foreign(source, name)
+            )
         head += " As text, made from its HTML."
     taken = render.cut(decoded, max_chars)
     text, note = taken.text, taken.note
