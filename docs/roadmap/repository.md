@@ -53,8 +53,8 @@ numbers the items name.
 - **The security test reaches connected apps**, done 2026-12-23: a
   sixth instance, `connect`, with Ory Hydra and a PostgreSQL for Hydra
   and the service. Two invented apps are connected there, the rights
-  check runs on it as well, schemathesis calls the two operations for
-  connections, and ZAP's scan of the UI meets the pages of an app's
+  check runs on it as well, schemathesis calls every operation as
+  the administrator, and ZAP's scan of the UI meets the pages of an app's
   sign-in. A scan that did not reach the consent fails the instance
 - **A demo to try**, done 2026-12-15: `containers/demo/mailbox-service/`
   makes the service with a Stalwart of its own, two mailboxes of

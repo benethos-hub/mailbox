@@ -229,8 +229,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The security test in `containers/pentest/mailbox-service/`: a sixth
   instance, `connect`, with Ory Hydra as its authorization server and
   a PostgreSQL. Two invented apps are connected there, the rights check
-  runs on it as well, schemathesis calls the two operations of a
-  user's connections, and ZAP's scan of the UI meets the pages a
+  runs on it as well, schemathesis calls every operation as the
+  administrator, and ZAP's scan of the UI meets the pages a
   sign-in and a consent of an app show. A scan that did not reach the
   consent fails the instance.
 
