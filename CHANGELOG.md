@@ -1481,6 +1481,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   anything is sent, as every wrong argument is. The first was an error
   of the HTTP library, the second said that the service is not
   reachable.
+- MCP server, program `passthrough`: a client that kept only the stream
+  of its session open for an hour got `404` for its next call once
+  another caller had come in. Its session goes on now.
 
 ## [0.19.0] - 2026-12-20
 
