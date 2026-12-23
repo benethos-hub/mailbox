@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: `restore FILE --recovery-key` with the key
+  provider `env` writes nothing while `MAILBOX_SERVICE_MASTER_KEY` does
+  not hold that key, and says to set it and run again. It restored the
+  database and then ended with an error that did not say so.
 - `benethos-mailbox-service`: `openapi` prints the document whatever the
   environment and the settings file hold. A value the start refuses
   ended it with an error.

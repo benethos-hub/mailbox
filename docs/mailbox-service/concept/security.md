@@ -375,6 +375,9 @@ account and re-issuing every token.
   refuses while the service runs,
   migrates an older schema forward, and refuses a newer one. On a new
   machine, `--recovery-key` also stores the KEK in the new key provider.
+  The provider `env` cannot store one: unless its variable holds that key
+  already, the restore is refused before anything is written
+  (2026-12-23).
 - **`benethos-mailbox-service backup verify <file>`** decrypts and checks a
   backup without restoring it. A backup that was never tested is a hope,
   not a backup.

@@ -494,7 +494,8 @@ the previous database beside the restored one. It refuses while a
 service runs on the database: a running service holds the lock file
 `mailbox.db.lock` beside it. With `--recovery-key` it asks for the
 recovery key, at a hidden prompt or from stdin when piped, for a new
-machine. When the key provider holds another
+machine. The key provider `env` cannot store it: there set
+`MAILBOX_SERVICE_MASTER_KEY` to the recovery key first. When the key provider holds another
 master key there, `restore` refuses: the database kept beside the
 restored one opens with that key alone. Note its recovery key, then pass
 `--replace-master-key`.

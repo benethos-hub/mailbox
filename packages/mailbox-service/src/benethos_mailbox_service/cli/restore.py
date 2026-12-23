@@ -47,6 +47,14 @@ def run(args: argparse.Namespace) -> None:
     master = read_recovery_key() if args.recovery_key else master_key(settings)
     provider = key_provider(settings)
     held = provider.load() if args.recovery_key else master
+    if held != master and not provider.stores:
+        # Before anything is written: the restored database would stand
+        # without the key it opens with.
+        raise UsageError(
+            f"{provider.describe()} does not hold this recovery key, and the "
+            "service cannot write it there. Nothing was restored: set "
+            "MAILBOX_SERVICE_MASTER_KEY to the recovery key and run it again"
+        )
     if held is not None and held != master and not args.replace_master_key:
         # Checked before the restore: afterwards the kept database would
         # open with the key held now alone.

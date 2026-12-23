@@ -39,6 +39,8 @@ from ..conftest import PipedStdin, admin_bearer, create_account
 
 
 class MemoryKeyProvider:
+    stores = True
+
     def __init__(self, key: bytes | None = None) -> None:
         self.key = key
 

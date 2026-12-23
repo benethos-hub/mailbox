@@ -27,6 +27,12 @@ class KeyProviderError(Exception):
 
 
 class KeyProvider(Protocol):
+    @property
+    def stores(self) -> bool:
+        """Whether the provider can keep a key at all, asked before a step
+        that ends with ``store``."""
+        ...
+
     def load(self) -> bytes | None:
         """The master key, or ``None`` if this provider holds none."""
         ...
@@ -62,6 +68,8 @@ def decode_recovery(text: str) -> bytes:
 class EnvKeyProvider:
     """``MAILBOX_SERVICE_MASTER_KEY`` holds the recovery key. Read only."""
 
+    stores = False
+
     def __init__(self, value: str | None) -> None:
         self._value = value
 
@@ -80,6 +88,8 @@ class EnvKeyProvider:
 
 class FileKeyProvider:
     """A file readable by the service user only, e.g. a container secret."""
+
+    stores = True
 
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -114,6 +124,8 @@ class FileKeyProvider:
 
 class KeyringKeyProvider:
     """The operating system's credential store."""
+
+    stores = True
 
     def load(self) -> bytes | None:
         import keyring
