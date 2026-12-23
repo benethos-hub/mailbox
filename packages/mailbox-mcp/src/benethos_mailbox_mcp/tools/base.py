@@ -1,6 +1,7 @@
 """What every tool module shares: the record of a tool with its
-annotations, the REST client all tools call, and a result of text and
-images. The one module of ``tools`` that imports the MCP library."""
+annotations, the REST client all tools call, and a result of text,
+images and a file. The one module of ``tools`` that imports the MCP
+library."""
 
 from __future__ import annotations
 
@@ -11,7 +12,14 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from mcp.types import CallToolResult, ImageContent, TextContent
+from mcp.types import (
+    BlobResourceContents,
+    CallToolResult,
+    ContentBlock,
+    EmbeddedResource,
+    ImageContent,
+    TextContent,
+)
 from pydantic import Field
 
 from ..service import MailboxClient
@@ -128,12 +136,40 @@ def changes(
     )
 
 
-def result(text: str, images: list[tuple[bytes, str]] | None = None) -> ToolResult:
-    content: list[TextContent | ImageContent] = [TextContent(type="text", text=text)]
+@dataclass(frozen=True, slots=True)
+class File:
+    """A file handed over as itself, under a name and a type this server
+    chose."""
+
+    data: bytes
+    kind: str
+    uri: str
+
+
+def result(
+    text: str,
+    images: list[tuple[bytes, str]] | None = None,
+    file: File | None = None,
+) -> ToolResult:
+    """An answer of ``text``, then the images, then the file. The text
+    comes first: a client that drops a block it cannot show still hands
+    the model what the tool said."""
+    content: list[ContentBlock] = [TextContent(type="text", text=text)]
     content += [
-        ImageContent(
-            type="image", data=base64.b64encode(data).decode("ascii"), mimeType=kind
-        )
+        ImageContent(type="image", data=_base64(data), mimeType=kind)
         for data, kind in images or []
     ]
-    return CallToolResult(content=list(content))
+    if file is not None:
+        content.append(
+            EmbeddedResource(
+                type="resource",
+                resource=BlobResourceContents(
+                    uri=file.uri, mimeType=file.kind, blob=_base64(file.data)
+                ),
+            )
+        )
+    return CallToolResult(content=content)
+
+
+def _base64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")

@@ -207,6 +207,9 @@ the version of the server it was made with. Update it with the
 service: download the file of the service's new version and open it the
 same way.
 
+The extension sets `MAILBOX_MCP_AS_FILE_BYTES` to 3,000,000 bytes, what
+Claude Desktop takes of a file in one result (see [Options](#options)).
+
 ## Install
 
 For Claude Desktop see [Claude Desktop extension](#claude-desktop-extension).
@@ -405,6 +408,7 @@ Of every program:
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | – | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` | `8`, how many files to attach this server fetches at once, for every caller together, see below |
+| – | `MAILBOX_MCP_AS_FILE_BYTES` | `20971520`, 20 MiB: the largest attachment `get_attachment` hands over as the file itself, in bytes, see below |
 | `--list-tools` | – | prints the tools of the program and exits, see above |
 | `--version` | – | prints the version and exits |
 
@@ -524,6 +528,19 @@ larger. Over stdio there is no such limit.
 `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` caps the files fetched at once, 8
 by default. A file beyond it is refused at once, to be tried again
 shortly, and nothing is saved or sent.
+
+`MAILBOX_MCP_AS_FILE_BYTES` is the largest attachment `get_attachment`
+hands over as the file itself, with `as_file`: 20 MiB by default, 50 MiB
+at most. The description of the tool names the bound in force, so a
+model does not ask for a larger file. A client may take less than the
+server hands over, and no client tells the server its bound. Claude
+Desktop took 4 MiB in one result in December 2026, a file of just under
+3 MiB since Base64 makes it a third larger, and over stdio it ended the
+connection of the server on an answer above 32 MiB, a file of about
+24 MiB. Set the bound lower for such a client, `3000000` for one that
+takes 4 MiB, and higher only for a client known to take more. A larger
+PDF is still read as pages, and `share_attachment` makes a link for
+another service.
 
 In `passthrough` and `oauth` a file to attach comes by its content or
 by a URL, never by a path, since the server reads no file from its
@@ -792,7 +809,7 @@ beside `server_status`, and it lists no account. The tools:
 | `get_message` | `mail.read` | one mail as plain text, cut to `max_chars`, 4,000 by default, with its headers, `bcc` and `reply_to` among them, its folders, its marks in words, its keywords, its attachments with id, type and size, an inline one such as a logo marked `(inline)`, and for a draft the mail it answers |
 | `get_thread` | `mail.read` | a conversation in every folder, oldest first, from a mail of it such as a search hit or from its thread id: the newest 20 mails as plain text, sharing `max_chars`, 12,000 by default, each mail at least 200 characters |
 | `whats_new` | `mail.read` | mail created, updated or deleted since the `state` of an earlier call, ids only, in one account, several or all |
-| `get_attachment` | `mail.read` | an attachment: images up to 5 MiB as images, PDF pages as PNG images (`first_page`, `pages`, up to 10, 4 megapixels a page and 12 together), text as text, HTML as the text a reader sees, both cut to `max_chars`, 20,000 by default. Other types go by name only. So do images over 5 MiB or 8000 pixels a side, and images whose header does not read as their type. An image, PDF or text above 10 MiB is refused, and a PDF whose pages take longer than 30 seconds to render. |
+| `get_attachment` | `mail.read` | an attachment: images up to 5 MiB as images, PDF pages as PNG images (`first_page`, `pages`, up to 10, 4 megapixels a page and 12 together), text as text, HTML as the text a reader sees, both cut to `max_chars`, 20,000 by default. Other types go by name only. So do images over 5 MiB or 8000 pixels a side, and images whose header does not read as their type. An image, PDF or text above 10 MiB is refused, and a PDF whose pages take longer than 30 seconds to render. With `as_file` any type comes as the file itself, an embedded resource, up to 20 MiB or the bound `MAILBOX_MCP_AS_FILE_BYTES` names, for a model whose client can open files. Its name and its type are the server's, the sender's stay inside the marker. One file is handed over at a time. |
 | `share_attachment` | `mail.share` | a link to an attachment for another service, which fetches the file itself without it passing through the model: a URL that service fetches once, without a token, until it ends, after the service's setting `link_seconds`, 120 by default, or sooner with `expires_in`, with when it ends, the type, the size and the file name |
 | `update_messages` | `mail.write` | up to 100 mails of one account: read or unread, star, move (folder id or role such as `archive`, not the drafts folder), add and take off keywords, a word of your own or a mark the account writes, such as `$junk`, add and take off labels where a mail can be in several folders at once, or into the trash |
 | `create_folder` | `mail.write` | a new folder, named in up to 200 characters, at the top or in a parent (id or role) |
@@ -811,9 +828,9 @@ Every client loads these definitions in every session. Each program
 lists its own, here with the tokens
 by an estimate, the characters divided by four:
 
-- `token`: 20 tool definitions, 50,142 characters, about 12,536 tokens
-- `passthrough`: 20 tool definitions, 49,815 characters, about 12,454 tokens
-- `oauth`: 20 tool definitions, 49,815 characters, about 12,454 tokens
+- `token`: 20 tool definitions, 50,467 characters, about 12,617 tokens
+- `passthrough`: 20 tool definitions, 50,140 characters, about 12,535 tokens
+- `oauth`: 20 tool definitions, 50,140 characters, about 12,535 tokens
 
 Their sizes one by one stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).
@@ -860,6 +877,10 @@ saying the same of `from`, `subject` and `snippet`, a list of drafts of `to` and
 `subject`, which a reply takes from the mail it answers. HTML is turned
 into text without its hidden parts: text not shown, too small or faint
 to read, pushed off the page or in the colour of its own background.
+An attachment a model asks for as the file itself, with `as_file` of
+`get_attachment`, passes no marker: the model opens the file with its
+client's own means and reads what the file holds, hidden text among it.
+The answer beside the file says whose content it is.
 
 Each summary carries `sender_check`, and `get_message` and `get_thread`
 name it in a line before the markers, such as

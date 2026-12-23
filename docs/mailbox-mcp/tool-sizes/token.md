@@ -17,7 +17,7 @@ the list `benethos-mailbox-mcp token --list-tools` prints.
 | `get_message` | 528 | 1,219 | 305 |
 | `get_thread` | 543 | 1,432 | 358 |
 | `whats_new` | 463 | 2,198 | 550 |
-| `get_attachment` | 518 | 1,514 | 378 |
+| `get_attachment` | 687 | 1,839 | 460 |
 | `share_attachment` | 567 | 1,500 | 375 |
 | `update_messages` | 657 | 3,153 | 788 |
 | `create_folder` | 353 | 1,195 | 299 |
@@ -31,6 +31,6 @@ the list `benethos-mailbox-mcp token --list-tools` prints.
 | `list_outbox` | 312 | 2,283 | 571 |
 | `cancel_send` | 361 | 1,733 | 433 |
 | `server_status` | 486 | 791 | 198 |
-| **20 tools** | 9,696 | **50,142** | **12,536** |
+| **20 tools** | 9,865 | **50,467** | **12,617** |
 
 <!-- /tool-sizes -->

@@ -35,7 +35,9 @@ class Instance:
     """One server while it runs: what ``server_status`` tells of it,
     where its tools attach files from, its one caller and what follows
     that caller's rights in the token program, or its ``callers`` in
-    pass-through, and when it last asked the service's version."""
+    pass-through, when it last asked the service's version, and the
+    largest attachment it hands over as the file itself, None for the
+    tool's own bound."""
 
     running: Running = field(default_factory=Running)
     allowed: attach.Allowed = field(default_factory=attach.Allowed)
@@ -43,6 +45,7 @@ class Instance:
     rights: Follows | None = None
     callers: Callers | None = None
     looked_at: float | None = None
+    as_file_bytes: int | None = None
 
     def allowed_for(self, caller: Caller) -> attach.Allowed:
         """Where a tool may attach a file from for ``caller``: what the

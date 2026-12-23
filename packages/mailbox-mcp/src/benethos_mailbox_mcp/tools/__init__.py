@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import accounts, drafts, reading, sending, status, writing
 from .base import MAX_LIMIT, Tool, calling, client
 from .compose import BY_URL
+from .handover import UP_TO, handing_over, up_to
 from .status import Running, Seen, reporting, saw, seen_at_start
 
 TOOLS = (
@@ -25,6 +26,7 @@ __all__ = [
     "BY_URL",
     "MAX_LIMIT",
     "TOOLS",
+    "UP_TO",
     "Running",
     "Seen",
     "Tool",
@@ -32,11 +34,13 @@ __all__ = [
     "calling",
     "client",
     "drafts",
+    "handing_over",
     "reading",
     "reporting",
     "saw",
     "seen_at_start",
     "sending",
     "status",
+    "up_to",
     "writing",
 ]

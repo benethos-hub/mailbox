@@ -81,6 +81,7 @@ def with_callers(
         transport=settings.transport,
         way=way,
         fetches=fetches,
+        as_file_bytes=settings.as_file_bytes,
     )
     attach.started_per_caller(fetches)
     return built

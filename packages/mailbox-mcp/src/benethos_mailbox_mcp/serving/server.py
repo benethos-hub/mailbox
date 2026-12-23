@@ -37,11 +37,20 @@ from ..callers import IN_SCOPE, Caller, Callers, Way, of, operations_of, serving
 from ..errors import MailboxError, ToolError, for_the_model, reason
 from ..service import Connect, ConnectAs, MailboxClient
 from ..settings import APP
-from ..tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
+from ..tools import (
+    TOOLS,
+    Running,
+    Seen,
+    calling,
+    client,
+    handing_over,
+    reporting,
+    seen_at_start,
+)
 from .instance import Instance, always, chosen, names
 from .listeners import Listeners, Middleware, withdrawn
 from .rights import Rights, changes, warn
-from .wording import by_url
+from .wording import worded
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +72,7 @@ def build_server(
     transport: str = "stdio",
     seen: Seen | None = None,
     allowed: attach.Allowed | None = None,
+    as_file_bytes: int | None = None,
 ) -> Offering:
     """A server with the tools ``operations`` allow. While it runs, its
     tools call a client of its own that ``connect`` makes. It asks what
@@ -71,10 +81,13 @@ def build_server(
     allows. ``server_status`` names ``transport``, counts its uptime
     from here and starts from what the start ``seen`` of the service.
     Its tools attach files from where ``allowed`` says, else from
-    nowhere."""
+    nowhere, and hand over an attachment as the file itself up to
+    ``as_file_bytes``, which its list of tools names, else up to the
+    tool's own bound."""
     held = Instance(
         running=Running(transport, seen=seen or Seen()),
         allowed=allowed or attach.Allowed(),
+        as_file_bytes=as_file_bytes,
     )
     held.one.token_valid = held.running.seen.token_valid
     held.one.shown = names(chosen(set(operations)))
@@ -96,6 +109,7 @@ def build_server(
 
     server = Offering(
         lambda: held.caller().shown,
+        worded=worded(False, as_file_bytes),
         lifespan=lifespan,
         middleware=[
             listeners.middleware,
@@ -120,6 +134,7 @@ def build_passthrough(
     clock: Callable[[], float] = time.monotonic,
     fetching: attach.Fetching | None = None,
     fetches: attach.Fetches | None = None,
+    as_file_bytes: int | None = None,
 ) -> Offering:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
@@ -131,10 +146,12 @@ def build_passthrough(
     keeps no token of its own. Its tools attach a file from no folder, and
     fetch one only below the addresses the service names for the caller,
     through ``fetching``, else over the network, as many at once as
-    ``fetches`` allows."""
+    ``fetches`` allows. An attachment leaves as the file itself up to
+    ``as_file_bytes``, else up to the tool's own bound."""
     held = Instance(
         running=Running(transport, seen=Seen(token_set=True)),
         allowed=attach.Allowed(transport=fetching, fetches=fetches),
+        as_file_bytes=as_file_bytes,
     )
     listeners = Listeners(lambda: held.caller().subject)
 
@@ -160,7 +177,7 @@ def build_passthrough(
 
     server = Offering(
         lambda: held.caller().shown,
-        worded=by_url,
+        worded=worded(True, as_file_bytes),
         lifespan=lifespan,
         middleware=[
             _as_caller(held, every),
@@ -305,7 +322,11 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
     async def run(*args: Any, **kwargs: Any) -> Any:
         caller = held.caller()
         try:
-            with calling(caller.client), attach.allowing(held.allowed_for(caller)):
+            with (
+                calling(caller.client),
+                attach.allowing(held.allowed_for(caller)),
+                handing_over(held.as_file_bytes),
+            ):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.saw(caller, exc)
@@ -392,10 +413,12 @@ def start(
     url: str,
     token_set: bool,
     allowed: attach.Allowed | None = None,
+    as_file_bytes: int | None = None,
 ) -> Offering:
     """The server with the tools the token may use, as the service at
     ``url`` answers at start, asked again every ``every`` seconds, its
-    files attached from where ``allowed`` says. Raises ``MailboxError``
+    files attached from where ``allowed`` says, an attachment handed
+    over as the file itself up to ``as_file_bytes``. Raises ``MailboxError``
     or ``ToolError`` when the service cannot be asked."""
     found = anyio.run(_at_start, connect)
     built = build_server(
@@ -405,6 +428,7 @@ def start(
         transport=transport,
         seen=seen_at_start(token_set, found.version),
         allowed=allowed,
+        as_file_bytes=as_file_bytes,
     )
     started(found.operations, transport, url)
     return built

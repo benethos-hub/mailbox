@@ -6,7 +6,7 @@ set at all."""
 from __future__ import annotations
 
 from . import config
-from .base import Base
+from .base import FILE_BYTES, MAX_FILE_BYTES, Base
 from .config import (
     APP,
     ENV_FILE,
@@ -33,8 +33,10 @@ __all__ = [
     "CALLERS",
     "ENV_FILE",
     "ENV_FILE_VARIABLE",
+    "FILE_BYTES",
     "Folders",
     "LogLevel",
+    "MAX_FILE_BYTES",
     "Seen",
     "Transport",
     "ascii_host",

@@ -7,8 +7,21 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
-__all__ = ["MAX_IMAGE_SIDE", "dimensions"]
+from benethos_mailbox_common.values import sizes
 
+__all__ = [
+    "IMAGE_TYPES",
+    "MAX_IMAGE_BYTES",
+    "MAX_IMAGE_SIDE",
+    "dimensions",
+    "taken",
+]
+
+# Image types Claude takes as images.
+IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+# An image goes to the model in one piece, base64 in the result. Larger
+# ones go by name only.
+MAX_IMAGE_BYTES = 5 * sizes.MIB
 # The longest side, in pixels, of an image handed to a model. A larger
 # one is refused by the model's API, and a client that keeps the result
 # in the conversation then fails on every turn.
@@ -41,6 +54,16 @@ def dimensions(data: bytes, kind: str) -> Size | None:
     if found is None or min(found) < 1:
         return None
     return Size(*found)
+
+
+def taken(data: bytes, kind: str) -> bool:
+    """Whether a model takes ``data`` as an image of media type ``kind``:
+    a type it knows, within the bytes and the side handed over, and a
+    header that reads as that type."""
+    if kind not in IMAGE_TYPES or len(data) > MAX_IMAGE_BYTES:
+        return False
+    seen = dimensions(data, kind)
+    return seen is not None and max(seen.width, seen.height) <= MAX_IMAGE_SIDE
 
 
 def _png(data: bytes) -> tuple[int, int] | None:

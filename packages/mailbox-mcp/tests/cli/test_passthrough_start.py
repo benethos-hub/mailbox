@@ -124,6 +124,32 @@ def test_passthrough_starts_on_loopback_without_asking_the_service(
     ) in caplog.text
 
 
+@pytest.mark.parametrize("program", ["passthrough", "oauth"])
+def test_the_largest_file_to_hand_over_reaches_the_server(
+    monkeypatch: pytest.MonkeyPatch, program: str
+) -> None:
+    """MAILBOX_MCP_AS_FILE_BYTES in the programs per caller as well."""
+    _passing_through(
+        monkeypatch,
+        MAILBOX_MCP_AS_FILE_BYTES="3000000",
+        MAILBOX_MCP_PUBLIC_URL="http://127.0.0.1:8000/mcp",
+        MAILBOX_MCP_AUTHORIZATION_SERVER="https://auth.example.org",
+    )
+    if program == "passthrough":
+        monkeypatch.delenv("MAILBOX_MCP_PUBLIC_URL")
+        monkeypatch.delenv("MAILBOX_MCP_AUTHORIZATION_SERVER")
+    real = cli.serving.build_passthrough
+    given: list[object] = []
+
+    def build(*args: object, **kwargs: object) -> object:
+        given.append(kwargs["as_file_bytes"])
+        return real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(cli.serving, "build_passthrough", build)
+    cli.main([program])
+    assert given == [3_000_000]
+
+
 def test_passthrough_does_not_start_for_an_address_the_client_refuses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
