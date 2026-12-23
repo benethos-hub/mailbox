@@ -83,9 +83,13 @@ def check_account(run: Run, mailbox: SyncMailboxClient, account_id: str) -> None
     check, a refusal of the API named with its code."""
     try:
         verified = mailbox.verify_account(account_id)
-        run.check("verify logs in over IMAP and SMTP", True, verified.status)
+        run.check(
+            "verify logs in over IMAP and SMTP",
+            verified.status == "connected",
+            verified.status,
+        )
         roles = sorted(f.role for f in mailbox.list_folders(account_id) if f.role)
-        run.check("folders", True, ", ".join(roles) or "no roles")
+        run.check("folders", "inbox" in roles, ", ".join(roles) or "no roles")
         inbox = mailbox.list_messages(account_id, limit=3)
         run.check("the inbox lists", True, f"{len(inbox.items)} shown")
         status = mailbox.get_account(account_id).status
