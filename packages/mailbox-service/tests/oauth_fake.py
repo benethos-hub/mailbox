@@ -185,7 +185,7 @@ class Tokens:
     async def access_token(self) -> SecretStr:
         return SecretStr(self.values[0])
 
-    def reject(self) -> None:
+    def reject(self, token: str) -> None:
         self.rejected += 1
         if len(self.values) > 1:
             self.values.pop(0)

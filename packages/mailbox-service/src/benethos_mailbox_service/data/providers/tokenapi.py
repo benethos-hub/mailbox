@@ -29,10 +29,11 @@ async def signed(
         with rules.before_the_send():
             return (await tokens.access_token()).get_secret_value()
 
-    answer = await send(await token())
+    sent = await token()
+    answer = await send(sent)
     if answer.status != 401:
         return answer
-    tokens.reject()
+    tokens.reject(sent)
     return await send(await token())
 
 

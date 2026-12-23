@@ -43,9 +43,10 @@ class TokenSource(Protocol):
         """A token valid for at least another minute."""
         ...
 
-    def reject(self) -> None:
-        """The provider refused the token before it ran out, e.g. after a
-        revocation: the next call fetches a new one."""
+    def reject(self, token: str) -> None:
+        """The provider refused ``token`` before it ran out, e.g. after a
+        revocation: the next call fetches a new one, unless another request
+        had one fetched since."""
         ...
 
     def forget_refusal(self) -> None:
