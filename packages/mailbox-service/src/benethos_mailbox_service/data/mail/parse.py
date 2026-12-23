@@ -97,10 +97,13 @@ def has_attachments(parts: Iterable[PartShape]) -> bool:
     """Whether a person sees one of the parts as an attachment, counted
     as ``ParsedMessage.attachments`` and ``attached`` count them in a
     whole message: a part with a name, a Content-ID or a message inside,
-    not the text of the body."""
+    or marked as an attachment, not the text of the body."""
     for part in parts:
         listed = (
-            part.content_id or part.filename or part.content_type == "message/rfc822"
+            part.content_id
+            or part.filename
+            or part.content_type == "message/rfc822"
+            or part.disposition == "attachment"
         )
         if not listed or _is_text_body(
             part.content_type, part.filename, part.disposition
@@ -238,9 +241,9 @@ class ParsedMessage:
 
     @cached_property
     def attachments(self) -> list[ParsedAttachment]:
-        """Every part with a name, a Content-ID or a mail inside, but the
-        text of the body. Exchange gives the body a Content-ID when files
-        are added to a draft one by one."""
+        """Every part with a name, a Content-ID or a mail inside, or marked
+        as an attachment, but the text of the body. Exchange gives the body
+        a Content-ID when files are added to a draft one by one."""
         sizes = parts.Sizes()
         return [
             found
@@ -254,10 +257,10 @@ def _attachment(part: MimePart, sizes: parts.Sizes) -> ParsedAttachment | None:
     if part.get_content_maintype() == "multipart":
         return None
     named = _file_name(part)
+    disposition = _disposition(part)
     if part.get("Content-ID") is None and named is None:
-        if content_type != "message/rfc822":
+        if content_type != "message/rfc822" and disposition != "attachment":
             return None
-    disposition = (part.get_content_disposition() or "").lower()
     if _is_text_body(content_type, named, disposition):
         return None
     return ParsedAttachment(
@@ -280,12 +283,20 @@ _MISLABELLED = frozenset({"ascii", "cp1252", "iso8859-1", "iso8859-15"})
 
 def _bodies(parsed: MailMessage, types: tuple[str, ...]) -> list[str]:
     """Each part of the body of one of ``types``, decoded, in the order
-    and by the rule of imap-tools: not a container, without a name."""
+    and by the rule of imap-tools: not a container, without a name. Nor
+    one marked as an attachment, which is listed as one."""
     return [
         _decoded(parts.content(part), _charset(part))
         for part in parts.walked(parsed.obj)
-        if part.get_content_type() in types and not _file_name(part)
+        if part.get_content_type() in types
+        and not _file_name(part)
+        and _disposition(part) != "attachment"
     ]
+
+
+def _disposition(part: MimePart) -> str:
+    """ "attachment", "inline" or "" when the part names none."""
+    return (part.get_content_disposition() or "").lower()
 
 
 def _charset(part: MimePart) -> str | None:

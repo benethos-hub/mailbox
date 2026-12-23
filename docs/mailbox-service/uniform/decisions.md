@@ -105,6 +105,10 @@ Decided 2026-10-12, each with the options weighed and why.
     `BODYSTRUCTURE` beside the headers, a little more per page. POP3
     reads the headers with `TOP` only, so its list keeps the header
     guess (decided 2026-10-15).
+    A part its sender marked `Content-Disposition: attachment` is listed
+    also without a file name, and a text so marked is not part of the
+    body. A part with neither a name nor a disposition is not listed,
+    such as the report inside a bounce or a signature (2026-12-23).
 11. **Where the capabilities live.** Under R4 they depend on the server,
     so they are found when the account connects and when it is
     verified. (a) Stored with the account in the database, a new

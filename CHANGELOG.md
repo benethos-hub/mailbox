@@ -883,6 +883,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   to it for each message, not for the time between two.
 
 ### Fixed
+- `benethos-mailbox-service`: an attachment without a file name is listed
+  when the sender marked it as an attachment, with `filename` null, and
+  counts for `has_attachments`. It was in no list and had no id. A text
+  marked so is an attachment and no longer joined to the body.
 - `benethos-mailbox-service`: the attachments a draft keeps count toward
   its 25 MiB, so a draft no longer grows beyond them over several saves.
   A send or a draft that is larger than 40 MiB as a whole answers `400`:

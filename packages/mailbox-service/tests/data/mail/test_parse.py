@@ -46,6 +46,41 @@ def test_a_text_marked_as_an_attachment_stays_one() -> None:
     assert notes.payload.strip() == b"Notes"
 
 
+def _marked(content_type: str, more: str = "") -> bytes:
+    """A mail with a text and a part of ``content_type`` without a name."""
+    return (
+        "Subject: Files\r\nMIME-Version: 1.0\r\n"
+        'Content-Type: multipart/mixed; boundary="b"\r\n\r\n'
+        "--b\r\nContent-Type: text/plain\r\n\r\nSee the file.\r\n"
+        f"--b\r\nContent-Type: {content_type}\r\n{more}\r\nthe bytes\r\n--b--\r\n"
+    ).encode()
+
+
+@pytest.mark.parametrize("content_type", ["application/pdf", "text/plain", "text/html"])
+def test_a_part_marked_as_an_attachment_needs_no_name(content_type: str) -> None:
+    """RFC 2183 leaves the name to the sender."""
+    raw = _marked(content_type, "Content-Disposition: attachment\r\n")
+    parsed = ParsedMessage(raw)
+    fields = convert.message_fields(parsed)
+    [listed] = fields["attachments"]
+    assert (listed.id, listed.filename) == ("att_0", None)
+    assert listed.content_type == content_type
+    assert fields["has_attachments"]
+    assert convert.attachment(parsed, "att_0").data == b"the bytes"
+    assert (parsed.text or "").strip() == "See the file." and parsed.html is None
+    assert has_attachments([PartShape(content_type, None, "attachment")])
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    ["application/pdf", "message/delivery-status", "application/pgp-signature"],
+)
+def test_a_part_neither_named_nor_marked_is_not_listed(content_type: str) -> None:
+    """Such as the report of a bounce and a signature."""
+    parsed = ParsedMessage(_marked(content_type))
+    assert parsed.attachments == []
+
+
 def test_a_named_text_is_an_attachment() -> None:
     mail = EmailMessage()
     mail.set_content("Hello")
