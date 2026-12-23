@@ -84,6 +84,12 @@ def header(text: str) -> str:
     return line if len(line) <= HEADER_CHARS else line[:HEADER_CHARS] + "..."
 
 
+def named(filename: str | None, kind: str) -> str:
+    """The name and the type of a file as the sender chose them, the name
+    on one line. They stay inside the marker."""
+    return f"filename: {header(filename or '-')}\ntype: {kind}"
+
+
 def summary(item: MessageSummary) -> answers.Summary:
     """A message in a list, without what the model does not need."""
     found: answers.Summary = {

@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import inspect
 import re
+import struct
 from collections.abc import Callable
 from typing import Any
 
@@ -177,6 +178,35 @@ async def test_an_image_a_model_takes_keeps_its_type(
     monkeypatch.setattr(pictures, "MAX_IMAGE_BYTES", 10)
     [file] = files(await as_file(make_client, picture, "image/png", "p.png"))
     assert file.resource.mime_type == "application/octet-stream"
+
+
+def _png(width: int, size: int = 24) -> bytes:
+    """The header of a PNG ``width`` pixels wide, filled up to ``size``."""
+    header = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
+    return (header + struct.pack(">II", width, 1)).ljust(size, b"x")
+
+
+@pytest.mark.parametrize(
+    ("data", "kind", "taken"),
+    [
+        (_png(8000), "image/png", True),
+        (_png(8001), "image/png", False),
+        (_png(1, pictures.MAX_IMAGE_BYTES), "image/png", True),
+        (_png(1, pictures.MAX_IMAGE_BYTES + 1), "image/png", False),
+        (_png(1), "image/gif", False),
+        (b"<svg/>", "image/svg+xml", False),
+    ],
+    ids=["widest", "too wide", "largest", "too large", "another type", "unknown"],
+)
+async def test_a_file_is_stated_as_an_image_when_it_is_read_as_one(
+    make_client: Callable, data: bytes, kind: str, taken: bool
+) -> None:
+    """One rule for both: an image a model's API refuses fails every later
+    turn of a conversation that keeps it."""
+    make_client(serving(data, kind))
+    assert bool(images(await call())) is taken
+    [file] = files(await call(as_file=True))
+    assert (file.resource.mime_type == kind) is taken
 
 
 async def test_a_file_has_a_bound_of_its_own(
