@@ -1588,6 +1588,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   not granted to the agent's user is taken up once the grant is back, that
   of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
   read on past it without a word. The state file goes to schema 12.
+- `benethos-mailbox-agents`: the help of `--env-file` says that the layout
+  of the working directory decides which settings file is read, not whether
+  a file is there.
 
 ## [0.19.0] - 2026-12-20
 

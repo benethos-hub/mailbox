@@ -52,7 +52,12 @@ def test_the_help_names_every_place_of_the_settings_file(
     main([])
     said = " ".join(capsys.readouterr().out.split())
     assert ENV_FILE_VARIABLE in said
-    assert DEFAULT_ENV_FILE.as_posix() in said
+    # Decided by the folder, not by the file: a clone without a .env reads
+    # none, also when one lies in the folder of the operating system.
+    assert (
+        f"{DEFAULT_ENV_FILE.as_posix()} where the working directory has the "
+        "repository's layout" in said
+    )
     assert "the config folder of the operating system" in said
 
 
