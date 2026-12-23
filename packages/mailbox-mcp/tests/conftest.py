@@ -103,7 +103,9 @@ def no_text_of(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
     def fail_at(word: str) -> None:
         def from_html(html: str) -> str:
             if word in html:
-                raise plaintext.UnreadableError("no text can be made of the HTML")
+                raise plaintext.UnreadableError(
+                    "no text can be made of the HTML (KeyError)"
+                )
             return reads(html)
 
         monkeypatch.setattr(plaintext, "from_html", from_html)

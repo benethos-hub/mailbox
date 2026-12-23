@@ -1448,7 +1448,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `get_message` and the whole conversation in `get_thread`. Its headers
   are shown, a note says that the body is left out, and the other mails
   of the thread read as before. `get_attachment` answers the name of
-  such an HTML file and points to `as_file`.
+  such an HTML file and points to `as_file`. The log has a warning with
+  the ids and the kind of the failure, and no word of the mail.
 - `benethos-mailbox-common`: `plaintext.from_html` and
   `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
   for whatever goes wrong while they read a body.

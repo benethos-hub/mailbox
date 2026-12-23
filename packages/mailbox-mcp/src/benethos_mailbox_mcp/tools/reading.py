@@ -3,6 +3,7 @@ them."""
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any
 
 from pydantic import Field
@@ -26,6 +27,8 @@ from .base import (
     reads,
     result,
 )
+
+logger = logging.getLogger(__name__)
 
 
 async def list_folders(account_id: AccountId) -> list[answers.Folder]:
@@ -400,7 +403,8 @@ async def get_attachment(
             decoded = await beside.beside_the_loop(
                 len(decoded), plaintext.from_html, decoded
             )
-        except plaintext.UnreadableError:
+        except plaintext.UnreadableError as exc:
+            logger.warning("left out the text of attachment %s: %s", source, exc)
             return result(
                 f"{head} No text can be made of its HTML. With as_file it comes "
                 "as the file itself.\n\n" + render.foreign(source, name)

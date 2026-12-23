@@ -148,16 +148,25 @@ def test_the_description_names_the_numbers_the_tool_keeps() -> None:
 
 
 async def test_a_mail_without_a_readable_body_hides_no_other(
-    api: Callable, no_text_of: Callable[[str], None]
+    api: Callable,
+    no_text_of: Callable[[str], None],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """One sender's HTML takes neither the conversation nor the headers of
-    that mail from the model."""
+    that mail from the model. The log names the mail by its id and what
+    failed, for whoever runs the server, and no word of the mail."""
     no_text_of("broken")
     hostile = {**mail(2), "text_body": None, "html_body": "<p>broken</p>"}
     api(routes=routes(1, 2, 3, msg_2=hostile))
     text = await reading.get_thread("acc_1", thread_id="thr_1")
     assert text.count("Hello") == 2
     assert text.count("note: body left out, no text can be made of its HTML") == 1
+    [line] = caplog.records
+    assert (line.levelname, line.getMessage()) == (
+        "WARNING",
+        "left out the body of mail msg_2 of account acc_1: "
+        "no text can be made of the HTML (KeyError)",
+    )
     alone = await reading.get_message("acc_1", "msg_2")
     ours, theirs = alone.split("<mail-content", 1)
     assert "note: body left out, no text can be made of its HTML" in ours
