@@ -872,6 +872,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- The change feed, webhooks and the agents no longer miss a change when
+  the database fails, or the service ends, while a pass of the
+  synchronisation is written. What the pass learned of the mailbox and
+  the changes it tells are stored together or not at all, and the next
+  pass finds them again.
 - REST API: without its master key the service answers `503
   setup_required` with "the service holds no master key". The message
   named the path of the key file on the server. The commands name it

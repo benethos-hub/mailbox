@@ -204,13 +204,19 @@ class SyncRunner:
             gone = found.gone
             await self._read_folders(account_id, states, found, now)
         stored = {f: s.stored() for f, s in states.items() if s is not None}
-        self._index.apply(account_id, IndexChanges(states=stored))
+        states_alone = IndexChanges(states=stored)
         if not before:
+            self._index.apply(account_id, states_alone)
             return Counts(len(folders))
         created, updated, deleted = found.outcome()
-        self._feed.record(MessagesCreated(account_id, created, found.where))
-        self._feed.record(MessagesUpdated(account_id, updated, found.where))
-        self._feed.record(MessagesDeleted(account_id, deleted, found.gone_from))
+        # Together or not at all: the tokens stored point past the changes,
+        # so one not told now is never told.
+        with self._activity.atomic():
+            self._index.apply(account_id, states_alone)
+            self._feed.keep(MessagesCreated(account_id, created, found.where))
+            self._feed.keep(MessagesUpdated(account_id, updated, found.where))
+            self._feed.keep(MessagesDeleted(account_id, deleted, found.gone_from))
+        self._feed.tidy()
         return Counts(len(folders), len(created), len(updated), len(deleted))
 
     async def _read_folders(
@@ -328,13 +334,20 @@ class SyncRunner:
             # No await between this check and the writing below.
             if self._writes.overtaken(account_id, mark):
                 return Overtaken(len(states))
-            self._index.apply(account_id, changes)
-            changes = replace(changes, added=self._taken(account_id, changes.added))
-            if before:
-                found = report(account_id, seen, moved, changes, flagged, len(states))
-                for change in found.changes:
-                    self._feed.record(change)
-                counts = found.counts
+            # The folder states with what the pass tells of them, together or
+            # not at all: the next pass compares with these states and finds
+            # nothing more to tell.
+            with self._activity.atomic():
+                self._index.apply(account_id, changes)
+                changes = replace(changes, added=self._taken(account_id, changes.added))
+                if before:
+                    found = report(
+                        account_id, seen, moved, changes, flagged, len(states)
+                    )
+                    for change in found.changes:
+                        self._feed.keep(change)
+                    counts = found.counts
+            self._feed.tidy()
             merged = self._threads.join(account_id, changes.added, seen.headers)
             created = {e.id for e in changes.added}
         merged.update(await self._threads.backfill(account_id))
