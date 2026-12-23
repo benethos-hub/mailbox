@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
+from benethos_mailbox_agents.agents.counting.agent import Counting
 from benethos_mailbox_agents.evaluation.gold import GoldItem
+from benethos_mailbox_agents.evaluation.report import build
 from benethos_mailbox_agents.evaluation.scoring import (
     FieldScore,
     LabelScore,
@@ -13,6 +17,10 @@ from benethos_mailbox_agents.evaluation.scoring import (
     score,
 )
 from benethos_mailbox_agents.records import LABEL, Decision, Evidence
+
+from ..agents_helpers import settings
+
+WHEN = datetime(2026, 12, 23, tzinfo=UTC)
 
 
 def gold(label: str, **fields: str | None) -> GoldItem:
@@ -72,6 +80,25 @@ def test_a_label_in_another_case_is_one_label() -> None:
         1,
         0,
     )
+
+
+def test_a_declared_label_has_one_name_in_the_report() -> None:
+    """The one the agent declares, however the gold set spells it. A label
+    it does not declare is numbered."""
+    rules = "baseline"
+    outcomes = [
+        Outcome(
+            gold(" Counted "), decided("counted", rules), decided("counted", rules)
+        ),
+        Outcome(gold("counted"), decided("COUNTED", rules), decided("Private", rules)),
+    ]
+
+    report = build(Counting(settings()), "alias", outcomes, WHEN)
+
+    assert set(report["model"]["labels"]) == {"counted", "label-1"}
+    assert set(report["baseline"]["labels"]) == {"counted"}
+    assert report["model"]["labels"]["counted"]["true_positive"] == 1
+    assert report["baseline"]["labels"]["counted"]["true_positive"] == 2
 
 
 def test_no_answer_and_a_refusal_count_as_unanswered() -> None:

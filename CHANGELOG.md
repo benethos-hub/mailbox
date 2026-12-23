@@ -910,7 +910,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `eval` compares a label with case and
   whitespace made uniform, as it compares a field. For a gold file that
   writes a label in another case than the agent, a new report shows other
-  numbers than one of before: each such line counted as a miss.
+  numbers than one of before: each such line counted as a miss. The
+  report names a label of the agent as the agent does, however the gold
+  file writes it.
 - `benethos-mailbox-agents`: of two groups of a list that share a keyword
   the message names the groups, no longer the keyword.
 

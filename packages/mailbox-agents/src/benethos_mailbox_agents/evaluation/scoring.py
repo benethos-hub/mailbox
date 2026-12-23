@@ -3,7 +3,8 @@
 For the label, precision and recall per label. For each field, how often
 the value is right, wrong, missing or invented, and how often the field is
 rightly empty. Labels and values are compared with case and whitespace made
-uniform, and a label counts under the spelling of the gold set.
+uniform. A label counts under one spelling, the one the agent declares,
+else that of the gold set.
 A decision the evidence check refused counts as no answer, since the agent
 does not act on it. For every field the model gave, gold line or not, how
 often its quote was found and the field kept, and how often the evidence
@@ -154,11 +155,15 @@ class Scores:
             counted[evidence.field] += 1
 
 
-def score(outcomes: Iterable[Outcome]) -> tuple[Scores, Scores]:
+def score(
+    outcomes: Iterable[Outcome], declared: Iterable[str] = ()
+) -> tuple[Scores, Scores]:
     """The scores of the model and of the rules, over the same messages. A
-    label the gold set spells in several ways counts under the first."""
+    label counts under its spelling in ``declared``, the labels of the
+    agent. One not declared counts as the gold set spells it, the first
+    way of several."""
     outcomes = list(outcomes)
-    spelled: dict[str, str] = {}
+    spelled = {_uniform(label): label for label in sorted(declared)}
     for outcome in outcomes:
         spelled.setdefault(_uniform(outcome.item.label), outcome.item.label)
     model, rules = Scores(spelled=spelled), Scores(spelled=spelled)
