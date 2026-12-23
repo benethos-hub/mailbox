@@ -997,6 +997,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a mail server that sends more than an
+  answer may hold no longer takes the memory of the service: an IMAP
+  answer is read up to 80 MiB, one of POP3 up to 41 MiB and 2,000,000
+  lines, whatever size the server states.
 - `benethos-mailbox-service`: a mail server that answers a move with more
   new ids than messages were moved, or with ids that are none, no longer
   takes the memory of the service or turns the move into a `500`. The

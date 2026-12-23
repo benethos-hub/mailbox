@@ -1,5 +1,10 @@
 """One IMAP session: the connection, the login, the selected folder and
-IDLE. Its folders and messages are ``folders`` and ``messages``."""
+IDLE. Its folders and messages are ``folders`` and ``messages``.
+
+IMAPClient reads through a connection of ``imaplib`` that it makes itself.
+``_Client`` makes it here, so that what a server sends is capped and its
+socket is known (``steps``). Beside it only ``responses.with_code``
+reaches into the library."""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ from typing import Any
 from imapclient import IMAPClient
 from imapclient.exceptions import LoginError
 from imapclient.imap4 import IMAP4WithTimeout
+from imapclient.tls import IMAP4_TLS
 
 from ....errors import (
     BadRequestError,
@@ -21,12 +27,17 @@ from ....errors import (
     ProviderUnavailableError,
     missing,
 )
-from ..steps import Line
+from ..steps import Line, too_much
 from ..transport import Server, refuse_line_ends, text
 from .folders import Folders
 from .messages import Messages
 from .responses import capabilities, quietly_logout, translated, uidvalidity
-from .values import MAX_MESSAGE_BYTES, Selected, command_folder
+from .values import (
+    MAX_ANSWER_BYTES,
+    MAX_MESSAGE_BYTES,
+    Selected,
+    command_folder,
+)
 
 ClientFactory = Callable[..., Any]
 
@@ -45,9 +56,41 @@ _FOR_NOW = ("[UNAVAILABLE]", "[INUSE]", "[LIMIT]", "[SERVERBUG]")
 _FOR_NOW_TEXT = re.compile(r"too many|try again later", re.IGNORECASE)
 
 
-class _Plain(IMAP4WithTimeout):
+class _Capped(imaplib.IMAP4):
+    """Counts what the server sends in answer to one call, and reads no
+    further than ``MAX_ANSWER_BYTES``: the size of a literal is the
+    server's to state, and the library reads it whole."""
+
+    _taken = 0
+
+    def begin(self) -> None:
+        self._taken = 0
+
+    def read(self, size: int) -> bytes:
+        self._take(size)
+        return super().read(size)
+
+    def readline(self) -> bytes:
+        line = super().readline()
+        self._take(len(line))
+        return line
+
+    def _take(self, size: int) -> None:
+        self._taken += size
+        if self._taken > MAX_ANSWER_BYTES:
+            raise too_much(self.sock)
+
+
+class _Encrypted(_Capped, IMAP4_TLS):
+    """A connection over TLS. Its socket tells the line itself."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+
+
+class _Plain(_Capped, IMAP4WithTimeout):
     """A connection not encrypted yet, whose line hears of the socket
-    before the greeting is read. An encrypted one tells it itself."""
+    before the greeting is read."""
 
     def __init__(self, line: Line, *args: Any) -> None:
         self._line = line
@@ -64,11 +107,15 @@ class _Client(IMAPClient):
         self._line = line
         super().__init__(*args, **kwargs)
 
-    def _create_IMAP4(self) -> Any:  # noqa: N802 - the library's name
-        if self.ssl:
-            return super()._create_IMAP4()
+    def _create_IMAP4(self) -> _Capped:  # noqa: N802 - the library's name
         connect = getattr(self._timeout, "connect", None)
+        if self.ssl:
+            return _Encrypted(self.host, self.port, self.ssl_context, connect)
         return _Plain(self._line, self.host, self.port, connect)
+
+    def begin(self) -> None:
+        """A new call: what earlier ones read counts no more."""
+        self._imap.begin()
 
 
 def default_client(server: Server, timeout: float) -> Any:
@@ -125,6 +172,8 @@ class ImapSession:
         if self._client is None:
             raise ProviderError("not connected")
         self._server.line.used()
+        if isinstance(self._client, _Client):
+            self._client.begin()
         return self._client
 
     # --- the connection -------------------------------------------------------------

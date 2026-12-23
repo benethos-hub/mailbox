@@ -150,8 +150,9 @@ def uid_set(value: str, most: int) -> list[int]:
 def with_code(client: Any, code: str, command: Callable[[], Any]) -> list[Any]:
     """Run a command and return the response code it produced, e.g. the
     ``[COPYUID ...]`` of a move, or else the command's own answer. imaplib
-    files such codes in the client's untagged responses. This is the one
-    place that reaches into it."""
+    files such codes in the client's untagged responses. Beside the
+    connection ``session`` makes, this is the one place that reaches into
+    it."""
     codes = client._imap.untagged_responses
     codes.pop(code, None)
     answer = command()

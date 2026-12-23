@@ -8,7 +8,7 @@ the event loop shuts the socket it reads from, and the read ends.
 ``bounded`` runs a step. The ``Line`` of each connection knows its socket,
 and tells the step that uses it. On Windows a read that waits with nothing
 arriving ends at its own timeout, so a step ends at its bound and at most
-one such timeout after it.
+one such timeout after it. ``too_much`` ends an answer that is too long.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ import anyio
 from ...errors import (
     AccountChangedError,
     OutcomeUnknownError,
+    ProviderError,
     ProviderUnavailableError,
 )
 
@@ -73,6 +74,14 @@ class Line:
                 descriptor = found.detach()
                 if descriptor != -1:
                     socket.close(descriptor)
+
+
+def too_much(sock: socket.socket) -> ProviderError:
+    """The refusal of an answer that goes beyond what is read of one. The
+    connection ends: what is left of the answer is in the way of the next."""
+    with suppress(OSError):
+        sock.shutdown(socket.SHUT_RDWR)
+    return ProviderError("the mail server sent more than an answer may hold")
 
 
 class _Step:

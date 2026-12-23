@@ -16,6 +16,9 @@ DEFAULT_PORTS = {"tls": 993, "starttls": 143}
 MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
 # Headers beyond this are cut off: a list reads many at once.
 MAX_HEADER_BYTES = 256 * 1024
+# What the server may send in answer to one call, whatever was asked: the
+# largest message, or the headers of the longest list, with room to spare.
+MAX_ANSWER_BYTES = 2 * MAX_MESSAGE_BYTES
 
 
 def command_folder(name: str) -> str:

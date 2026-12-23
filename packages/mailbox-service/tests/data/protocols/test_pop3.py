@@ -54,7 +54,7 @@ def recorded(monkeypatch: pytest.MonkeyPatch) -> type[Recorded]:
     Recorded.made = []
     Recorded.stls_failure = None
     monkeypatch.setattr(pop3_protocol, "_Plain", Recorded)
-    monkeypatch.setattr(poplib, "POP3_SSL", RecordedSsl)
+    monkeypatch.setattr(pop3_protocol, "_Encrypted", RecordedSsl)
     return Recorded
 
 
