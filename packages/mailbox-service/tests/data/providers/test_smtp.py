@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import base64
 import smtplib
+import socket
 
 import pytest
 from pydantic import SecretStr
 
+from benethos_mailbox_service.data.protocols import smtp
 from benethos_mailbox_service.data.protocols.imap import ImapSession
 from benethos_mailbox_service.data.protocols.smtp import (
     Server,
@@ -127,6 +129,33 @@ def test_a_refusal_at_mail_from_says_what_it_is_about(
     fake = FakeSmtpServer(answers={"mail": answer})
     with pytest.raises(BadRequestError, match=said):
         session(fake).send(LOGIN, "me@example.com", ["you@example.com"], b"x")
+
+
+def test_the_answer_to_the_message_may_take_longer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Through smtplib itself, over a pair of sockets: how long each answer
+    is waited for."""
+    ours, far = socket.socketpair()
+    ours.settimeout(7)
+    waits: list[tuple[int, float | None]] = []
+    real = smtplib.SMTP.getreply
+
+    def getreply(self: smtplib.SMTP) -> tuple[int, bytes]:
+        waited = self.sock.gettimeout()
+        code, answer = real(self)
+        waits.append((code, waited))
+        return code, answer
+
+    monkeypatch.setattr(smtplib.SMTP, "getreply", getreply)
+    monkeypatch.setattr(socket, "create_connection", lambda *args, **kwargs: ours)
+    with far:
+        far.sendall(b"220 hi\r\n354 go on\r\n250 taken\r\n221 bye\r\n")
+        server = Server("smtp.example.com", 587, "starttls")
+        connection = smtp._Plain(server.line, "smtp.example.com", 587, timeout=7)
+        assert connection.data(b"Subject: Hi\r\n\r\nHi\r\n") == (250, b"taken")
+        connection.quit()
+    assert waits == [(220, 7), (354, 7), (250, smtp.LAST_ANSWER), (221, 7)]
 
 
 def test_xoauth2() -> None:

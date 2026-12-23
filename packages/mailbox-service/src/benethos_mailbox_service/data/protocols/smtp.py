@@ -29,6 +29,9 @@ from .steps import Line
 from .transport import Server, refuse_line_ends, text
 
 DEFAULT_PORTS = {"tls": 465, "starttls": 587}
+# How long the answer to the message may take, in seconds: a server may
+# scan and deliver it first. RFC 5321 4.5.3.2.6 asks for ten minutes.
+LAST_ANSWER = 300.0
 # What no address in MAIL FROM or RCPT TO may hold: a blank, which ends
 # the path, or a control character. smtplib raises a ValueError for CR LF.
 _NOT_IN_ADDRESS = re.compile(r"[\s\x00-\x1f\x7f]")
@@ -43,9 +46,33 @@ class SmtpLogin:
     auth: str = "password"  # or "xoauth2"
 
 
-class _Plain(smtplib.SMTP):
+class _Patient(smtplib.SMTP):
+    """Waits ``LAST_ANSWER`` seconds for the answer to the message, and as
+    long as it was made to for every other."""
+
+    def data(self, msg: Any) -> tuple[int, bytes]:
+        waits = self.sock.gettimeout() if self.sock is not None else None
+        try:
+            return super().data(msg)
+        finally:
+            if self.sock is not None:
+                self.sock.settimeout(waits)
+
+    def getreply(self) -> tuple[int, bytes]:
+        code, answer = super().getreply()
+        if code == 354 and self.sock is not None:
+            # The message follows, and then its answer.
+            self.sock.settimeout(LAST_ANSWER)
+        return code, answer
+
+
+class _Encrypted(_Patient, smtplib.SMTP_SSL):
+    """A connection over TLS. Its socket tells the line itself."""
+
+
+class _Plain(_Patient):
     """A connection not encrypted yet, whose line hears of the socket
-    before the greeting is read. An encrypted one tells it itself."""
+    before the greeting is read."""
 
     def __init__(self, line: Line, *args: Any, **kwargs: Any) -> None:
         self._line = line
@@ -59,7 +86,7 @@ class _Plain(smtplib.SMTP):
 def _default_connection(server: Server, timeout: float) -> Any:
     address, context = server.endpoint()
     if server.security == "tls":
-        return smtplib.SMTP_SSL(address, server.port, context=context, timeout=timeout)
+        return _Encrypted(address, server.port, context=context, timeout=timeout)
     connection = _Plain(server.line, address, server.port, timeout=timeout)
     try:
         connection.starttls(context=context)

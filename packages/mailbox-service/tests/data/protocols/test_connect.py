@@ -48,7 +48,7 @@ class Library:
 def library(monkeypatch: pytest.MonkeyPatch) -> type[Library]:
     Library.made = []
     monkeypatch.setattr(imap, "_Client", Library)
-    monkeypatch.setattr(smtp.smtplib, "SMTP_SSL", Library)
+    monkeypatch.setattr(smtp, "_Encrypted", Library)
     monkeypatch.setattr(smtp, "_Plain", Library)
     return Library
 

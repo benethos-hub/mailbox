@@ -265,6 +265,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: a send waits 300 seconds for the mail
+  server's answer to the mail, in place of 30. A server that scans it
+  first took it after the service had given up, and the outcome was told
+  as unknown.
 - `benethos-mailbox-service`: a change of an account's `security` or
   `smtp_security` needs the credentials again, as a change of the host or
   the port does, and so does a port that was left to its default and
