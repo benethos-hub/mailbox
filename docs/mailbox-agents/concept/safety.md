@@ -23,6 +23,9 @@ Further rules:
   ([agent contract](agent-contract.md)).
 - **Mail content is data.** The request names it as the content of a mail
   and never as an instruction, and the step that reads it has no tools.
+  A subject, a name, an address and a file name come into a record as one
+  line, each run of line breaks a space (2026-12-23): an encoded subject
+  can hold breaks, and what followed one stood like a line of the prompt.
   The text of a mail handed to another agent begins with a line that says
   so ([agent-handover.md](agent-handover.md), 2026-12-23).
 - **The sender is not proof.** From is not authenticated. A move that

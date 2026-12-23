@@ -1794,6 +1794,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the sign-in and the error page of the cockpit
   have a main part and a heading of the first level, as the pages of the
   service, for a screen reader. They look the same.
+- `benethos-mailbox-agents`: a line break in the subject, a name or a file
+  name of a mail becomes a space where the mail is read. An encoded
+  subject can hold breaks, and what followed one stood in the request to
+  the model like a line of its own. No version of a prompt changes: a
+  mail without such a break is asked about as before.
 
 ## [0.19.0] - 2026-12-20
 

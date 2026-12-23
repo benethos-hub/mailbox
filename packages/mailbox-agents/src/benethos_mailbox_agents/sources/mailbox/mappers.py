@@ -1,5 +1,6 @@
 """The answers of the mailbox client as records of :mod:`records`, each
-text made sound and each record built only of what the API describes.
+text made sound, what is one line by its nature made one, and each
+record built only of what the API describes.
 The folders of a message come in from the caller, which asks the
 service for them."""
 
@@ -9,6 +10,7 @@ from collections.abc import Iterable
 
 from benethos_mailbox_client import models as wire
 from benethos_mailbox_common.mail import plaintext
+from benethos_mailbox_common.values import text as text_values
 
 from ...errors import MessageUnreadableError
 from ...records import (
@@ -25,8 +27,16 @@ from ..answers import as_described, sound, sound_or_none
 __all__ = ["as_headline", "as_message", "as_thread", "as_thread_entry"]
 
 
+def _one_line(value: str | None) -> str | None:
+    """What a sender wrote where one line is meant, such as a subject. An
+    encoded word may hold line breaks, and a prompt puts the value on a
+    line of its own: each run of breaks becomes a space."""
+    return None if value is None else text_values.joined(sound(value))
+
+
 def _record(found: wire.Address) -> Address:
-    return Address(email=sound(found.email), name=sound_or_none(found.name))
+    email = text_values.joined(sound(found.email))
+    return Address(email=email, name=_one_line(found.name))
 
 
 def _address(found: wire.Address | None) -> Address | None:
@@ -50,7 +60,7 @@ def _text(found: wire.Message) -> str:
 
 def as_headline(ref: MessageRef, found: wire.MessageSummary) -> Headline:
     with as_described():
-        subject = sound_or_none(found.subject)
+        subject = _one_line(found.subject)
         return Headline(ref=ref, subject=subject, sender=_address(found.sender))
 
 
@@ -63,7 +73,7 @@ def as_message(
             ref=ref,
             thread_id=found.thread_id,
             folders=folders,
-            subject=sound_or_none(found.subject),
+            subject=_one_line(found.subject),
             sender=_address(found.sender),
             to=_addresses(found.to),
             cc=_addresses(found.cc),
@@ -73,7 +83,7 @@ def as_message(
             text=_text(found),
             attachments=tuple(
                 Attachment(
-                    filename=sound_or_none(a.filename),
+                    filename=_one_line(a.filename),
                     content_type=a.content_type,
                     size=a.size,
                     inline=a.inline,
@@ -96,7 +106,7 @@ def as_thread_entry(
             ref=MessageRef(account_id=account_id, message_id=item.id),
             thread_id=item.thread_id,
             folders=folders,
-            subject=sound_or_none(item.subject),
+            subject=_one_line(item.subject),
             sender=_address(item.sender),
             to=_addresses(item.to),
             date=item.date,
