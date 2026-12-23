@@ -872,6 +872,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: `serve` believes the headers of a proxy on
+  `127.0.0.1` alone while `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` is empty,
+  as the documentation says. It took the variable `FORWARDED_ALLOW_IPS`
+  of the environment, which uvicorn reads by itself, and believed `::1`
+  as well.
 - `benethos-mailbox-service`: at `MAILBOX_SERVICE_LOG_LEVEL=trace` the
   log no longer holds the path and the query of each request as they
   came, with the secret of an attachment link or the code of a sign-in

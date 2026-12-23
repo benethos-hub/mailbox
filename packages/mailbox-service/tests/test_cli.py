@@ -50,6 +50,22 @@ def test_serve_starts_uvicorn(
     assert "settings: " not in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("named", "believed"), [(None, "127.0.0.1"), ("10.0.0.7", "10.0.0.7")]
+)
+def test_the_setting_alone_says_which_proxy_is_believed(
+    monkeypatch: pytest.MonkeyPatch, named: str | None, believed: str
+) -> None:
+    """uvicorn reads a variable without the service's prefix by itself."""
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "*")
+    if named is not None:
+        monkeypatch.setenv("MAILBOX_SERVICE_FORWARDED_ALLOW_IPS", named)
+    seen: list[Any] = []
+    no_server(monkeypatch, seen)
+    assert main(["serve", "--port", "9999"]) == 0
+    assert seen[0].forwarded_allow_ips == believed
+
+
 def test_a_server_that_never_started_ends_as_uvicorn_does(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
