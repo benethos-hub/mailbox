@@ -153,7 +153,9 @@ class Json(Redacting):
     name), ``message``, ``traceback`` where there is one, and the fields
     ``fields_of`` gives, which never replace these. A noted secret is
     masked in each text before it is encoded, since JSON writes quotes,
-    backslashes and line breaks anew."""
+    backslashes and line breaks anew. What the other lines write as an
+    escape is one of JSON's here, so whoever reads the line gets the
+    character back."""
 
     def __init__(self, fields_of: FieldsOf | None = None) -> None:
         super().__init__()
@@ -175,7 +177,9 @@ class Json(Redacting):
             key: redact.redact(value) if isinstance(value, str) else value
             for key, value in found.items()
         }
-        return json.dumps(masked, ensure_ascii=False)
+        line = json.dumps(masked, ensure_ascii=False)
+        # Each stands within a string, for JSON has none of them outside.
+        return _UNSAFE.sub(lambda at: f"\\u{ord(at.group()):04x}", line)
 
 
 def formatter(

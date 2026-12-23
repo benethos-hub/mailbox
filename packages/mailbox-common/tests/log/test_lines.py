@@ -189,6 +189,18 @@ def test_a_json_line_is_one_line_with_its_fields() -> None:
     assert found["traceback"].endswith("RuntimeError: boom")
 
 
+def test_a_json_line_holds_no_character_a_line_must_not() -> None:
+    """For a reader that breaks lines where Unicode does, for a terminal,
+    and for a stream that takes no half of a surrogate pair."""
+    strange = "a\x9b2J\u202egnp.exe\u2028NEXT\x85LINE \x7f\ud83d end"
+    line = Json(lambda _: {"path": strange}).format(_record(message=strange))
+    assert len(line.splitlines()) == 1
+    assert not set("\x9b\u202e\u2028\x85\x7f\ud83d") & set(line)
+    found = json.loads(line)
+    assert (found["message"], found["path"]) == (strange, strange)
+    assert line.encode("utf-8")
+
+
 def test_a_json_line_without_a_traceback_has_no_such_field() -> None:
     assert "traceback" not in json.loads(Json().format(_record()))
 

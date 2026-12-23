@@ -1451,6 +1451,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   characters a URL needs not encode, such as `~` as `%7E`, and in JSON
   that escapes the slash. A provider that repeats a request in its
   error may write it so.
+- `benethos-mailbox-service`: a log line in JSON writes control
+  characters, line breaks beyond ASCII and the marks that turn a text
+  around as JSON escapes, as the other lines write them as escapes. A
+  text of a stranger no longer looks like two lines to a collector.
 
 ## [0.19.0] - 2026-12-20
 
