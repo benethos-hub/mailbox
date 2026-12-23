@@ -244,8 +244,10 @@ class _Text(HTMLParser):
         return bool(drawings) and (not held or drawings[-1] > held[-1])
 
     def _between_cells(self) -> bool:
-        """Whether what comes next stands in a table and in no cell."""
-        return self._last(elements.PARTS_AROUND_CELLS) > self._last(elements.CELLS)
+        """Whether what comes next stands in a table and in no cell. A
+        part of a table in a drawing, with no table open, is none."""
+        around = self._last(elements.PARTS_AROUND_CELLS)
+        return bool(self._at["table"]) and around > self._last(elements.CELLS)
 
     def _last(self, tags: tuple[str, ...]) -> int:
         """Where the innermost open element of ``tags`` stands, else -1."""
