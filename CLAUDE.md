@@ -369,6 +369,9 @@ tests/                    # what the repository holds, across the five
                           #   do not meet, the files a README downloads,
                           #   the security test's way out, its mail and
                           #   the order of its steps
+  test_memory_limits.py   # every container of the service and of the
+                          #   MCP server with its memory limit, the
+                          #   alert on memory held to it
   test_postgres_image.py  # one PostgreSQL image in every folder of
                           #   containers/, the test database's
   test_test_folders.py    # the three test folders: down.sh removes
@@ -443,6 +446,8 @@ docs/
     architecture/         #   the modules of the service (section 3)
                           #   and the rules (sections 5 to 17)
     LIMITS.md             # every rate limit and how they work together
+    SIZING.md             # the memory a run measured, the limits of
+                          #   the containers, the alerts on memory
     PERMISSIONS.md        # users, roles and rights
     LOGGING.md            # what the service log holds, at which level,
                           #   the rules for a line

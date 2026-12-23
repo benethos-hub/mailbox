@@ -5,11 +5,16 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
+
+import pytest
 
 from benethos_mailbox_service.data.models import Account, AccountStatus, ProviderType
 from benethos_mailbox_service.domain.sync import SyncState, WorkerState
 from benethos_mailbox_service.domain.system import AccountHealth, Figures, OutboxCounts
 from benethos_mailbox_service.domain.webhooks import WebhookCounts
+from benethos_mailbox_service.web.api import exposition as module
 from benethos_mailbox_service.web.api.exposition import (
     CONTENT_TYPE,
     alert_rules,
@@ -162,16 +167,66 @@ def test_the_answer_is_the_text_format() -> None:
     assert CONTENT_TYPE.startswith("text/plain")
 
 
-def test_every_figure_an_alert_names_is_written() -> None:
-    """A figure renamed here would leave an operator's alert silent."""
+def a_process_on_linux(monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
+    """The process's own figures come from /proc, which only Linux has.
+    This hands the collector a /proc of one process, on every system."""
+    fields = ["0"] * 40
+    fields[11], fields[12] = "150", "50"  # user and system time, in ticks
+    fields[19] = "4200"  # the start, in ticks after the boot
+    fields[20], fields[21] = str(900 * 1024 * 1024), "40000"  # bytes, pages
+    (folder / "7").mkdir()
+    (folder / "7" / "stat").write_text("7 (python) S " + " ".join(fields[1:]))
+    (folder / "stat").write_text(f"cpu 1 2 3\nbtime {int(SECONDS)}\n")
+    monkeypatch.setattr(
+        module,
+        "ProcessCollector",
+        partial(module.ProcessCollector, proc=str(folder), pid=lambda: 7),
+    )
+
+
+def test_every_figure_an_alert_names_is_written(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A figure renamed here would leave an operator's alert silent. Two
+    alerts stand on the process's own figures, which the library names."""
+    a_process_on_linux(monkeypatch, tmp_path)
     every = AccountHealth(
         IMAP, SyncState(last_sync_at=AT, passes=1), synced=True, watching=True
     )
     written = {name.partition("{")[0] for name in lines(figures(every))}
     expressions = re.findall(r"^\s*expr: (.+)$", alert_rules(), re.M)
-    named = {n for e in expressions for n in re.findall(r"\bmailbox_\w+", e)}
-    assert len(expressions) == 5 and named
+    named = {
+        n for e in expressions for n in re.findall(r"\b(?:mailbox|process)_\w+", e)
+    }
+    assert len(expressions) == 7
+    assert {"mailbox_info", "process_resident_memory_bytes"} <= named
+    assert "process_start_time_seconds" in named
     assert named <= written, named - written
+
+
+def test_the_memory_of_the_process_is_its_resident_pages(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """What the two alerts on memory read: the process, not its container."""
+    a_process_on_linux(monkeypatch, tmp_path)
+
+    found = lines(figures())
+
+    assert found["process_resident_memory_bytes"] >= 40000 * 4096
+    assert found["process_start_time_seconds"] > SECONDS
+
+
+def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
+    """After a start the value of 24 hours ago belongs to the process
+    before, and every start brings a rise of its own."""
+    rise = next(
+        e for e in re.findall(r"^\s*expr: (.+)$", alert_rules(), re.M) if "offset" in e
+    )
+    assert rise == (
+        "process_resident_memory_bytes - process_resident_memory_bytes offset 24h"
+        " > 200 * 1024 * 1024"
+        " and time() - process_start_time_seconds > 26 * 3600"
+    )
 
 
 def test_a_send_of_unknown_outcome_needs_a_look() -> None:

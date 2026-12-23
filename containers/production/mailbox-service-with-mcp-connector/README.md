@@ -249,6 +249,14 @@ docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
 docker compose up -d
 ```
 
+The container of the service gets no more than 2 GiB of memory, the
+connector and every further instance of the MCP server 1 GiB,
+`mem_limit` in `compose.yaml` and `mcp.yaml`. It is a net for the host,
+not a sizing: a container that asks for more is ended and starts
+again. What a run measured, and how to raise a limit:
+[SIZING.md](../../../docs/mailbox-service/SIZING.md). Caddy, Hydra and
+the two PostgreSQL have no limit.
+
 `docker compose pull` brings the fixes of Caddy and PostgreSQL within
 their lines. Hydra's image names one version, so a pull brings no fix
 of Hydra: a newer one comes with the compose file of a newer release.
