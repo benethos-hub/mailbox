@@ -27,9 +27,25 @@ from ..postgres_helpers import (
     role,
 )
 
+# The number of the lock, any one no other test takes.
+_COCKPIT_ROLES = 7_305_112
+
 
 @pytest.fixture
-def named(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[str]:
+def alone() -> Iterator[None]:
+    """The roles of the cockpit have fixed names, one pair for the whole
+    server. A test that makes and drops them holds this lock, so no other
+    process of the run takes them away under it."""
+    with connect() as conn:
+        conn.execute("SELECT pg_advisory_lock(%s)", (_COCKPIT_ROLES,))
+        yield
+        # Given back as the connection ends.
+
+
+@pytest.fixture
+def named(
+    alone: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Iterator[str]:
     """Settings of a state on the server under a new name, its role and
     database gone after the test, the roles of the cockpit too."""
     from psycopg import sql
