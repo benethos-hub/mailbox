@@ -9,19 +9,18 @@ import itertools
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from .compose_helpers import (
     CONTAINERS,
     ISOLATED,
-    QUIET,
-    around_role,
+    compose_files,
     entries,
-    guard,
     host_ports,
     joined,
-    made_again,
+    published,
     services,
 )
 from .content_helpers import ADDRESS
@@ -52,6 +51,57 @@ def test_the_agents_folders_publish_ports_apart() -> None:
     assert all(found.values()), found
     for one, other in itertools.combinations(AGENT_FOLDERS, 2):
         assert not found[one] & found[other], (one, other, found[one] & found[other])
+
+
+# Caddy is the door of the two production folders and listens on every
+# address, HTTP for the certificate and the redirect.
+OPEN = {
+    f"production/{folder}/compose.yaml": ["80:80", "443:443", "443:443/udp"]
+    for folder in ("mailbox-service", "mailbox-service-with-mcp-connector")
+}
+
+
+def _open_ports(root: Path) -> dict[str, list[str]]:
+    """The ports published on more than the loopback address, by file."""
+    found = {
+        path.relative_to(root).as_posix(): [
+            entry
+            for entry in published(path.read_text("utf-8"))
+            if not entry.startswith("127.0.0.1:")
+        ]
+        for path in compose_files(root)
+    }
+    return {name: entries for name, entries in found.items() if entries}
+
+
+def test_only_caddy_listens_beyond_the_loopback_address() -> None:
+    """The service speaks plain HTTP and the test folders have test
+    passwords: published without 127.0.0.1 they answer the network."""
+    assert len(compose_files()) > 15
+    assert _open_ports(CONTAINERS) == OPEN
+
+
+@pytest.mark.parametrize(
+    ("name", "entry"),
+    [
+        ("compose.yaml", '"9090:9090"'),
+        ("compose.other.yaml", "0.0.0.0:9090:9090"),
+        ("mcp.yaml", '"9090:9090" # Prometheus'),
+        ("compose.override.yaml.example", "target: 9090"),
+    ],
+)
+def test_the_check_of_the_loopback_address_reads_every_form(
+    name: str, entry: str, tmp_path: Path
+) -> None:
+    text = "services:\n  one:\n    ports:\n      # a comment\n"
+    good = '      - "127.0.0.1:8080:8080"\n'
+    (tmp_path / name).write_text(f"{text}{good}", "utf-8")
+    assert _open_ports(tmp_path) == {}
+    (tmp_path / name).write_text(f"{text}{good}      - {entry}\n", "utf-8")
+    assert list(_open_ports(tmp_path)) == [name]
+    (tmp_path / name).write_text('services:\n  one:\n    ports: ["1:1"]\n', "utf-8")
+    with pytest.raises(AssertionError, match="not one entry per line"):
+        _open_ports(tmp_path)
 
 
 # The folders with compose files the step of ci.yml that checks them
@@ -444,41 +494,3 @@ def test_the_check_of_no_way_out_counts_a_name_that_resolves(
 
     monkeypatch.setattr(closed.socket, "getaddrinfo", unknown)
     assert closed.main() == 0
-
-
-@pytest.mark.parametrize(
-    "folder",
-    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
-)
-def test_the_production_setup_lets_no_other_user_read_a_secret(folder: str) -> None:
-    """Every mode it sets on a file of secrets/ gives other users of the
-    host no right. Caddy needs the folder secrets/tls open, inside
-    secrets/, which is the owner's alone, and a CA is no secret."""
-    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
-    modes = re.findall(r"chmod (\d{3}) (\S+)", script)
-    secret = [(mode, path) for mode, path in modes if "secrets" in path]
-    assert ("700", "secrets") in modes
-    for mode, path in secret:
-        if path != "secrets/tls" and not path.endswith("ca.pem"):
-            assert mode.endswith("0"), (mode, path)
-
-
-def test_the_role_password_stands_in_no_log_of_the_database() -> None:
-    """setup.sh of production makes the role mailbox with a password. The
-    statement runs in a transaction that logs none of its statements,
-    also when it fails, so the server's log never holds the password."""
-    script = (CONTAINERS / "production/mailbox-service/setup.sh").read_text("utf-8")
-    assert around_role(script, "mailbox") == ([*QUIET, guard("mailbox")], "COMMIT;")
-
-
-@pytest.mark.parametrize(
-    "folder",
-    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
-)
-def test_the_production_setup_runs_again_after_a_stop(folder: str) -> None:
-    """A run stopped after it made a role and before it wrote the
-    role's password file enters the same step again. Nothing it makes
-    there may fail for being there."""
-    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
-    assert "CREATE ROLE" in script
-    assert made_again(script) == []

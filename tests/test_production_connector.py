@@ -27,6 +27,7 @@ from .compose_helpers import (
     environment,
     guard,
     internal,
+    made_again,
     neighbours,
     networks_of,
     ports_elsewhere,
@@ -406,3 +407,35 @@ def test_the_readme_says_to_close_the_settings_of_the_service(readme: Path) -> N
     text = readme.read_text("utf-8")
     settings = text.split("\n## Settings\n", 1)[1].split("\n## ", 1)[0]
     assert "`chmod 600 service.env`" in settings
+
+
+@pytest.mark.parametrize("folder", [FOLDER, OTHER], ids=lambda f: f.name)
+def test_the_production_setup_lets_no_other_user_read_a_secret(folder: Path) -> None:
+    """Every mode it sets on a file of secrets/ gives other users of the
+    host no right. Caddy needs the folder secrets/tls open, inside
+    secrets/, which is the owner's alone, and a CA is no secret."""
+    script = (folder / "setup.sh").read_text("utf-8")
+    modes = re.findall(r"chmod (\d{3}) (\S+)", script)
+    secret = [(mode, path) for mode, path in modes if "secrets" in path]
+    assert ("700", "secrets") in modes
+    for mode, path in secret:
+        if path != "secrets/tls" and not path.endswith("ca.pem"):
+            assert mode.endswith("0"), (mode, path)
+
+
+def test_the_role_password_stands_in_no_log_of_the_database() -> None:
+    """setup.sh of production makes the role mailbox with a password. The
+    statement runs in a transaction that logs none of its statements,
+    also when it fails, so the server's log never holds the password."""
+    script = (OTHER / "setup.sh").read_text("utf-8")
+    assert around_role(script, "mailbox") == ([*QUIET, guard("mailbox")], "COMMIT;")
+
+
+@pytest.mark.parametrize("folder", [FOLDER, OTHER], ids=lambda f: f.name)
+def test_the_production_setup_runs_again_after_a_stop(folder: Path) -> None:
+    """A run stopped after it made a role and before it wrote the
+    role's password file enters the same step again. Nothing it makes
+    there may fail for being there."""
+    script = (folder / "setup.sh").read_text("utf-8")
+    assert "CREATE ROLE" in script
+    assert made_again(script) == []

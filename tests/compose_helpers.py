@@ -117,14 +117,31 @@ def internal(compose: str, network: str) -> bool:
     return "internal: true" in [line.strip() for line in lines]
 
 
+def compose_files(root: Path = CONTAINERS) -> list[Path]:
+    """Every file under ``root`` compose reads as a project or as a part
+    of one, the example a person copies among them."""
+    return sorted(
+        path
+        for pattern in ("compose*.yaml", "mcp.yaml", "compose*.yaml.example")
+        for path in root.rglob(pattern)
+    )
+
+
 def published(compose: str) -> list[str]:
-    """The entries of every ports: list of a compose file."""
-    blocks = re.findall(r"ports:\n((?:[ \t]+- .+\n)+)", compose)
-    return [
-        entry.strip().removeprefix("- ").strip('"')
-        for block in blocks
-        for entry in block.splitlines()
-    ]
+    """The entries of every ports: list of a compose file, as they stand.
+    A list this reader does not follow fails instead of being left out."""
+    found: list[str] = []
+    inside = False
+    for line in compose.splitlines():
+        entry = line.strip()
+        if re.match(r"\s+ports:", line):
+            assert entry.split(" #")[0] == "ports:", f"not one entry per line: {entry}"
+            inside = True
+        elif inside and entry.startswith("- "):
+            found.append(entry.removeprefix("- ").split(" #")[0].strip("\"'"))
+        elif entry and not entry.startswith("#"):
+            inside = False
+    return found
 
 
 def example_settings(folder: Path) -> dict[str, str]:
