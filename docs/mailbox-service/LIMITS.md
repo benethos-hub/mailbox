@@ -265,7 +265,11 @@ lookup still counts.
 
 **The log.** Each limit writes one line when it engages, not one per
 refused request: a lockout when it starts and when it ends, a limit on
-requests when a caller first runs out. The limit on sends is the
+requests when a caller first runs out. It engages anew once the caller
+kept within it for as long as its burst takes to fill, about 30 seconds.
+One that goes on above its rate stays one line, though a request of it
+passes now and then. At 2 or 3 a minute the burst is one request, so
+each that passes counts as a new start. The limit on sends is the
 exception: each send it stops writes a line, and a record in the audit
 of sends. The access log has every refused request.
 

@@ -128,7 +128,8 @@ UNLIMITED = frozenset({"/health"})
 @dataclass(frozen=True)
 class Refusal:
     """A request refused: when the next one would pass, and whether the
-    caller was refused for the first time since it last passed."""
+    caller was refused for the first time since it kept within the limit,
+    long enough for its burst to be whole again."""
 
     seconds: int
     first: bool
@@ -152,7 +153,7 @@ class Buckets:
         self._clock = clock
         self._max_callers = max_callers
         self._buckets: OrderedDict[str, TokenBucket] = OrderedDict()
-        # The callers refused since they last passed.
+        # The callers refused since their bucket was last full.
         self._refused: set[str] = set()
         # A page may be answered in a worker thread.
         self._lock = threading.Lock()
@@ -184,9 +185,13 @@ class Buckets:
                 gone, _ = self._buckets.popitem(last=False)
                 self._refused.discard(gone)
         self._buckets.move_to_end(caller)
+        rested = bucket.full()
         wait = bucket.take()
         if not wait:
-            self._refused.discard(caller)
+            # One that goes on above its rate passes a request with each
+            # token too: the limit engaged once, and is told once.
+            if rested:
+                self._refused.discard(caller)
             return None
         first = caller not in self._refused
         self._refused.add(caller)

@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a caller that goes on above its rate is
+  written to the log and the audit once, when the limit engages. Each
+  request that passed in between began a new line and a new record, some
+  7,000 an hour for one looping token.
 - The change feed, webhooks and the agents no longer miss a change when
   the database fails, or the service ends, while a pass of the
   synchronisation is written. What the pass learned of the mailbox and

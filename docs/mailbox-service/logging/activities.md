@@ -214,7 +214,8 @@ requests without, both as tokens per minute with a burst, in
 are in [LIMITS.md](../LIMITS.md) sections 1 to 3. The OpenAPI document
 names the `429` in its description and at every operation that takes a
 token. The line of this limit is the row above, once per caller when
-the limit engages, not per refused request.
+the limit engages, not per refused request, and not anew for a caller
+that goes on above its rate.
 
 ### 5.10 The MCP server
 

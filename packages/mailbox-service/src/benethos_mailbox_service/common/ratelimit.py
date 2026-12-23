@@ -62,6 +62,12 @@ class TokenBucket:
         self._tokens -= 1
         return 0.0
 
+    def full(self) -> bool:
+        """Whether the whole burst is there, so nobody took from it for as
+        long as it takes to fill."""
+        self._refill()
+        return self._tokens >= self._burst
+
     def _refill(self) -> None:
         now = self._clock()
         self._tokens = min(self._burst, self._tokens + (now - self._last) * self._rate)
