@@ -8,7 +8,6 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from benethos_mailbox_common.mail import beside, plaintext
-from benethos_mailbox_common.values import sizes
 
 from ..errors import ToolError
 from ..rendering import answers, images
@@ -278,9 +277,6 @@ async def get_thread(
     )
 
 
-MAX_ATTACHMENT_BYTES = 10 * sizes.MIB
-
-
 MAX_PAGES = 10
 
 
@@ -343,15 +339,16 @@ async def get_attachment(
     if as_file:
         return await handover.as_file(account_id, message_id, attachment_id)
     found = await client().get_attachment(
-        account_id, message_id, attachment_id, max_bytes=MAX_ATTACHMENT_BYTES
+        account_id, message_id, attachment_id, max_bytes=handover.MAX_READ_BYTES
     )
     kind = found.content_type
     source = f"{account_id}/{message_id}/{attachment_id}"
     size = (
         f"{len(found.data)} bytes"
         if found.complete
-        else f"over {MAX_ATTACHMENT_BYTES} bytes"
+        else f"over {handover.MAX_READ_BYTES} bytes"
     )
+    otherwise = handover.otherwise(len(found.data) if found.complete else None)
     head = f"Attachment {source}: {size}."
     # The sender chose the name and the type, so they stay inside the
     # marker, the name on one line.
@@ -360,19 +357,19 @@ async def get_attachment(
     readable = kind in images.IMAGE_TYPES or kind == "application/pdf" or _is_text(kind)
     if not readable:
         return result(
-            f"{head} This tool does not hand over its content.\n\n"
+            f"{head} Its content is not read. {otherwise}.\n\n"
             + render.foreign(source, name)
         )
     if not found.complete:
         raise ToolError(
-            f"the attachment has more than the {MAX_ATTACHMENT_BYTES} bytes "
-            "this tool hands over",
+            f"the attachment has more than the {handover.MAX_READ_BYTES} bytes "
+            f"this tool reads. {otherwise}",
             kind="the attachment is too large",
         )
     if kind in images.IMAGE_TYPES and len(found.data) > images.MAX_IMAGE_BYTES:
         return result(
-            f"{head} Images over {images.MAX_IMAGE_BYTES} bytes go by name only.\n\n"
-            + render.foreign(source, name)
+            f"{head} Images over {images.MAX_IMAGE_BYTES} bytes go by name only. "
+            f"{otherwise}.\n\n" + render.foreign(source, name)
         )
     seen = images.dimensions(found.data, kind) if kind in images.IMAGE_TYPES else None
     if kind in images.IMAGE_TYPES and (

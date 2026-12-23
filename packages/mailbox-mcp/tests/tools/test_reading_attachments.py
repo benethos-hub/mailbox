@@ -150,13 +150,41 @@ async def test_other_types_only_by_name(make_client: Callable) -> None:
     make_client(serving(b"PK\x03\x04", "application/zip", "archive.zip"))
     [text] = texts(await call())
     assert "archive.zip" in text
-    assert "does not hand over its content" in text
+    assert "Its content is not read. With as_file it comes as the file itself." in text
+
+
+async def test_an_answer_without_the_content_names_the_way_to_the_file(
+    make_client: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file itself where this server hands over one so large, else a
+    link: no answer sends a model into a call that is refused."""
+    monkeypatch.setattr(handover, "MAX_READ_BYTES", 20)
+    monkeypatch.setattr(pictures, "MAX_IMAGE_BYTES", 10)
+
+    async def said(bound: int, size: int, kind: str) -> str:
+        make_client(serving(b"x" * size, kind, "a.bin"))
+        with handover.handing_over(bound):
+            try:
+                return texts(await call())[0].partition("<mail-content")[0]
+            except ToolError as exc:
+                return str(exc)
+
+    # A type not read, an image too large, and one of an unknown size.
+    for size, kind in ((15, "application/zip"), (15, "image/png")):
+        assert "With as_file it comes as the file itself." in await said(15, size, kind)
+        less = await said(14, size, kind)
+        assert "as_file" not in less and "share_attachment makes a link" in less
+    for kind in ("text/plain", "application/zip"):
+        found = await said(30, 21, kind)
+        assert "With as_file it comes as the file itself, up to 30 bytes" in found
+        less = await said(20, 21, kind)
+        assert "as_file" not in less and "share_attachment makes a link" in less
 
 
 async def test_too_large(
     make_client: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(reading, "MAX_ATTACHMENT_BYTES", 10)
+    monkeypatch.setattr(handover, "MAX_READ_BYTES", 10)
     make_client(serving(b"x" * 11, "text/plain"))
     with pytest.raises(ToolError, match="more than the 10"):
         await call()
@@ -388,7 +416,7 @@ def test_the_description_names_the_sizes_the_tool_keeps() -> None:
     """The largest image and the largest file, as the code holds them."""
     described = inspect.getdoc(reading.get_attachment) or ""
     assert f"over {pictures.MAX_IMAGE_BYTES // sizes.MIB} MiB" in described
-    assert f"over {reading.MAX_ATTACHMENT_BYTES // sizes.MIB} MiB" in described
+    assert f"over {handover.MAX_READ_BYTES // sizes.MIB} MiB" in described
     assert f"{MAX_IMAGE_SIDE} pixels a side" in described
 
 

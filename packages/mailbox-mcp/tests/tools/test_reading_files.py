@@ -182,7 +182,7 @@ async def test_a_file_has_a_bound_of_its_own(
 ) -> None:
     """Larger than a PDF read as pages, and refused above it. The
     refusal names both ways that are left."""
-    monkeypatch.setattr(reading, "MAX_ATTACHMENT_BYTES", 10)
+    monkeypatch.setattr(handover, "MAX_READ_BYTES", 10)
     with handover.handing_over(20):
         [file] = files(await as_file(make_client, b"x" * 20, "application/pdf"))
         assert len(base64.b64decode(file.resource.blob)) == 20
@@ -306,7 +306,7 @@ async def test_files_are_handed_over_one_at_a_time(
             await call(as_file=True)
         assert refused.value.kind == "another file is handed over"
         make_client(plain)
-        assert "does not hand over" in texts(await call())[0]
+        assert "With as_file" in texts(await call())[0]
         free.set()
     assert len(files(done[0])) == 1
     assert files(await call(as_file=True))

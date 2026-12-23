@@ -24,6 +24,8 @@ from .answered import once_answered
 from .base import File, ToolResult, client, result
 from .turns import Turns
 
+# The largest attachment read as pages, as an image or as text.
+MAX_READ_BYTES = 10 * sizes.MIB
 # How long one call may render the pages of a PDF.
 PDF_SECONDS = 30
 # What a client with a bound of 4 MiB on one result takes of a file,
@@ -51,6 +53,11 @@ _ONE_FILE = Turns()
 _bound: ContextVar[int] = ContextVar("bound", default=FILE_BYTES)
 # Who the turns of the files count the call for, set beside it.
 _who: ContextVar[str] = ContextVar("who", default="")
+# The way for a file this server does not hand over itself.
+_A_LINK = (
+    "For another service that fetches the file itself, share_attachment "
+    "makes a link, where you are offered it"
+)
 # An id as the service makes it, and the ending of a file name: both go
 # into the name of the file, which no marker stands around.
 _PLAIN_ID = re.compile(r"[A-Za-z0-9_-]{1,40}")
@@ -81,6 +88,19 @@ def up_to(max_bytes: int | None) -> str | None:
     whole, rest = divmod(max_bytes, sizes.MIB)
     size = f"{max_bytes} bytes" if rest else f"{whole} MiB"
     return f"up to {size} on this server"
+
+
+def otherwise(size: int | None) -> str:
+    """The way to an attachment of ``size`` bytes that is not read: the
+    file itself, where this server hands over one so large, else a link.
+    None for one over ``MAX_READ_BYTES``, how large is not known."""
+    bound = _bound.get()
+    if size is None:
+        if bound > MAX_READ_BYTES:
+            return f"With as_file it comes as the file itself, up to {bound} bytes"
+    elif size <= bound:
+        return "With as_file it comes as the file itself"
+    return _A_LINK
 
 
 async def pages(data: bytes, first_page: int, count: int) -> pdf.Pages:
@@ -138,9 +158,7 @@ async def _handed_over(
         raise ToolError(
             f"the attachment has more than the {bound} bytes this "
             "server hands over as a file. Without as_file a PDF, an "
-            "image or a text is read as before. For another service "
-            "that fetches the file itself, share_attachment makes a link, "
-            "where you are offered it",
+            f"image or a text is read as before. {_A_LINK}",
             kind="the attachment is too large",
         )
     source = f"{account_id}/{message_id}/{attachment_id}"
