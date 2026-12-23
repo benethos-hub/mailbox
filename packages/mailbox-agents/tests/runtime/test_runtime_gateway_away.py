@@ -3,6 +3,7 @@ and the mail that needs no model while others wait for it."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -16,6 +17,7 @@ from benethos_mailbox_agents.contract import (
     Trigger,
 )
 from benethos_mailbox_agents.records import Decision, MailMessage
+from benethos_mailbox_agents.store import MessageRow
 
 from ..agents_fake import ACCOUNT, wire_message
 from ..agents_helpers import Echo, Wired, settings, worker
@@ -161,3 +163,27 @@ async def test_nothing_is_held_against_a_mail_that_ended_at_its_fetch(
 
     assert state_of(world, "m1") == "failed"
     assert run._held == set() == run.runner.watch.suspected
+
+
+async def test_a_pass_reads_each_waiting_mail_a_few_times_at_most(
+    world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """However many wait for the gateway, and in their order."""
+    run = worker(world)
+    await run.run_pass()
+    waiting = [f"w{i:04}" for i in range(1000)]
+    _queue(world, *waiting)
+    run._held = {ref(name) for name in waiting}
+    read: list[int] = []
+    due = world.store.due
+
+    def counted(now: datetime, limit: int) -> list[MessageRow]:
+        found = due(now, limit)
+        read.append(len(found))
+        return found
+
+    monkeypatch.setattr(world.store, "due", counted)
+    await run.run_pass()
+
+    assert run._waiting == run._held
+    assert sum(read) < 6 * len(waiting)
