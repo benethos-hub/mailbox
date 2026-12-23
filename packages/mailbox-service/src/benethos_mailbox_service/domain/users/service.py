@@ -247,7 +247,9 @@ class UserService:
         """One change to each of several users: ``UserBatch.run``."""
         return self._batch.run(access, user_ids, action, role)
 
-    async def delete_user(self, access: Access, user_id: str) -> None:
+    async def delete_user(self, access: Access, user_id: str) -> int:
+        """The user gone with its credentials and its webhooks, and how
+        many webhooks those were."""
         user = self._rules.managed(access, "delete_user", user_id)
         if user_id == access.user_id:
             raise ConflictError("a user cannot delete itself")
@@ -267,3 +269,4 @@ class UserService:
         # not hold the deletion up.
         if self._connections is not None:
             await self._connections.user_deleted(access, user)
+        return removed

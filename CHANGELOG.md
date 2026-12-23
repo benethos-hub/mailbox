@@ -270,6 +270,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: the card that deletes a user, its question
+  and the message after it name the webhooks that go with the user.
 - `benethos-mailbox-service`: the role template Operator of the UI holds
   `accounts.read` as well. A user with a role made from it saw no account
   on the page Accounts. Roles already made from the template stay as they

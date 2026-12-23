@@ -346,9 +346,9 @@
 
 {% if can_delete %}
 {% if connections %}
-{{ danger_card("Delete", "Deletes the user and all its tokens, and ends its connected apps. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens and its connected apps?") }}
+{{ danger_card("Delete", "Deletes the user, all its tokens and its webhooks, and ends its connected apps. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens, its webhooks and its connected apps?") }}
 {% else %}
-{{ danger_card("Delete", "Deletes the user and all its tokens. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ " and its tokens?") }}
+{{ danger_card("Delete", "Deletes the user, all its tokens and its webhooks. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens and its webhooks?") }}
 {% endif %}
 {% endif %}
 {% endblock %}
