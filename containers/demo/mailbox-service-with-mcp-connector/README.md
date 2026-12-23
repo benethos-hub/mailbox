@@ -66,6 +66,9 @@ apps work, and what each part does:
   The door itself tells the parts behind it that the request came over
   HTTPS.
 
+The service gets no more than 2 GiB of memory and the MCP server 1 GiB,
+as in production: [SIZING.md](../../../docs/mailbox-service/SIZING.md).
+
 A sign-in page behind a public address is reachable by anyone who has
 the address. Remove the setup after a trial.
 

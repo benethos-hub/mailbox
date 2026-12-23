@@ -292,6 +292,8 @@ which is [experimental](#experimental):
   and the rules for new code
 - [docs/mailbox-service/LIMITS.md](docs/mailbox-service/LIMITS.md): every rate limit and how they work
   together
+- [docs/mailbox-service/SIZING.md](docs/mailbox-service/SIZING.md): the memory a run measured, the limits
+  of the containers and the alerts on memory
 - [docs/mailbox-service/PERMISSIONS.md](docs/mailbox-service/PERMISSIONS.md): users, roles and rights
 - [docs/mailbox-service/AUTHENTICATION.md](docs/mailbox-service/AUTHENTICATION.md): signing in to the
   configuration UI, the password and the second factor

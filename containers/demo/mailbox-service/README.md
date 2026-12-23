@@ -34,6 +34,10 @@ The demo listens on two ports of the loopback address alone:
 `127.0.0.1:37080` for the UI and the API, `127.0.0.1:37000` for the MCP
 server.
 
+The service gets no more than 2 GiB of memory and the MCP server 1 GiB,
+as in production. In a measured run the demo took far less:
+[SIZING.md](../../../docs/mailbox-service/SIZING.md).
+
 ## Start it
 
 ```

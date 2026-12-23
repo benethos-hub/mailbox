@@ -12,8 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   service, 1 GiB for every container of the MCP server. It keeps a
   container that grows without end from taking the host down. A
   container that needs more than its limit is ended and started again,
-  over and over, until the limit is raised in
-  `compose.override.yaml`.
+  over and over, until the limit is raised: in
+  `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
   The limit reaches an installation when it takes the compose files of
   this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
 - `benethos-mailbox-service`: two more alerts in the file `alert-rules`
@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
   holds more than 200 MiB above its value of 24 hours before and has
   run longer than 26 hours. Print the file again and load it.
+- `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
+  server took in a measured run, with the date, the commit and the
+  conditions, what an account more costs, and how the limits and the
+  alerts follow from the numbers.
 - `benethos-mailbox-mcp`: `get_attachment` takes `as_file`. With it an
   attachment of any type comes as the file itself, an embedded
   resource, up to 20 MiB, for a model whose client can open files.

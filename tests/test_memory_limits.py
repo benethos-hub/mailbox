@@ -1,7 +1,7 @@
 """The memory limits of containers/: every container of the service has
 2 GiB and every container of the MCP server 1 GiB, in the folders an
 operator runs, in the demos and in development. A limit is a net for
-the host, not a sizing."""
+the host, not a sizing: docs/mailbox-service/SIZING.md."""
 
 from __future__ import annotations
 
@@ -175,3 +175,10 @@ def test_the_alert_on_memory_fires_at_three_quarters_of_the_limit() -> None:
 
     assert threshold is not None
     assert float(threshold.group(1)) * GIB == 0.75 * limit
+
+
+def test_the_document_names_both_limits() -> None:
+    """SIZING.md is where an operator reads what a limit stands on."""
+    document = (ROOT / "docs/mailbox-service/SIZING.md").read_text("utf-8")
+
+    assert "`mem_limit: 2g`" in document and "`mem_limit: 1g`" in document

@@ -446,6 +446,8 @@ docs/
     architecture/         #   the modules of the service (section 3)
                           #   and the rules (sections 5 to 17)
     LIMITS.md             # every rate limit and how they work together
+    SIZING.md             # the memory a run measured, the limits of
+                          #   the containers, the alerts on memory
     PERMISSIONS.md        # users, roles and rights
     LOGGING.md            # what the service log holds, at which level,
                           #   the rules for a line

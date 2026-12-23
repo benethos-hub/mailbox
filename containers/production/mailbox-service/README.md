@@ -363,6 +363,13 @@ error, the service stops with it, and `restart: unless-stopped` starts
 it anew. For a log collector, `MAILBOX_SERVICE_LOG_FORMAT=json` in
 `service.env` writes each line as one JSON object.
 
+The container of the service gets no more than 2 GiB of memory and
+every instance of the MCP server 1 GiB, `mem_limit` in `compose.yaml`
+and `mcp.yaml`. It is a net for the host, not a sizing: a container
+that asks for more is ended and starts again. What a run measured, and
+how to raise a limit in `compose.override.yaml`:
+[SIZING.md](../../../docs/mailbox-service/SIZING.md).
+
 ## PostgreSQL
 
 SQLite in the volume `data` is the default and needs nothing. PostgreSQL
@@ -560,8 +567,9 @@ Print it again after an update of the service.
   start brings. A restart sets it back.
 
 The two alerts on memory read `process_resident_memory_bytes`, the
-process and not its container. The MCP server writes no figures: its
-net is its limit and the restart.
+process and not its container. What a run measured and how the numbers
+follow: [SIZING.md](../../../docs/mailbox-service/SIZING.md). The MCP
+server writes no figures: its net is its limit and the restart.
 
 The figures live in memory and start again after a restart. Each
 scrape counts against the token's limit like any request and writes a
