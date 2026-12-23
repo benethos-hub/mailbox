@@ -38,6 +38,16 @@ def test_the_cli_of_the_mail_server_gets_no_folder_of_the_host() -> None:
         assert not re.search(r"\s(-v|--volume|--mount)\b", run), run
 
 
+def test_the_mail_server_stops_at_an_object_that_was_not_made() -> None:
+    """The id is the last step of a pipeline, whose status hides that of
+    the CLI: left empty, the setup went on and ended elsewhere."""
+    setup = (CONTAINERS / "test-mail-server" / "setup.sh").read_text("utf-8")
+    ids = re.findall(r"^(\w+_id)=\$\(cli ", setup, re.M)
+    assert ids
+    for name in ids:
+        assert f'[ -n "${name}" ] || {{ say "' in setup, name
+
+
 @pytest.mark.parametrize("folder", FOLDERS)
 def test_the_readme_runs_down_in_run_it(folder: str) -> None:
     readme = (CONTAINERS / folder / "README.md").read_text("utf-8")

@@ -115,6 +115,7 @@ domain_id=$(cli query Domain --json | sed -n 's/.*"name":"'"$domain"'".*"id":"\(
 certificate_id=$(cli create Certificate --json \
     "{\"certificate\":{\"@type\":\"Text\",\"value\":\"$(pem "$tls/server.pem")\"},\"privateKey\":{\"@type\":\"Text\",\"secret\":\"$(pem "$tls/server.key")\"}}" |
     created)
+[ -n "$certificate_id" ] || { say "setup: Stalwart made no certificate"; exit 1; }
 cli update SystemSettings --json \
     "{\"defaultCertificateId\":\"$certificate_id\",\"defaultHostname\":\"$hostname\"}" >/dev/null
 
