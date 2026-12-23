@@ -217,7 +217,7 @@ and that each is listed here.
 | `mailbox.link_used` | a link to an attachment used |
 | `mailbox.link_returned` | a link to an attachment used, but the mail server failed: it holds again |
 | `mailbox.link_refused` | a link to an attachment refused |
-| `mailbox.links_purged` | links to attachments used or ended, purged |
+| `mailbox.links_purged` | links to attachments that ended, used or not, purged |
 | `sync.worker_started` | the worker started |
 | `sync.synced` | a pass over an account, with counts |
 | `sync.pass_overtaken` | a pass a change overtook, ours or another client's move, read again |

@@ -52,7 +52,9 @@ class LinkRepository(Protocol):
         ...
 
     def purge(self, now: datetime) -> int:
-        """Remove every link used or ended by ``now``: how many."""
+        """Remove every link ended by ``now``, used or not: how many. A
+        used one that has not ended stays, since ``release`` may give it
+        back while its attachment is still read."""
         ...
 
 
@@ -82,7 +84,4 @@ class InMemoryLinkRepository:
             self._links[link_id] = replace(link, redeemed_at=None, redeemed_by=None)
 
     def purge(self, now: datetime) -> int:
-        return drop_where(
-            self._links,
-            lambda _, link: link.redeemed_at is not None or link.expires_at <= now,
-        )
+        return drop_where(self._links, lambda _, link: link.expires_at <= now)

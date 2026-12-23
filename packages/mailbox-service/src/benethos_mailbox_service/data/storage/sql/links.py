@@ -77,9 +77,7 @@ class SqlLinkRepository:
     def purge(self, now: datetime) -> int:
         removed = table_rows.rows_changed(
             self._db,
-            sa.delete(attachment_links).where(
-                sa.or_(_l.redeemed_at.is_not(None), _l.expires_at <= iso(now))
-            ),
+            sa.delete(attachment_links).where(_l.expires_at <= iso(now)),
         )
         if removed:
             self._db.shrink()

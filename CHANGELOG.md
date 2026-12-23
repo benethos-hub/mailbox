@@ -875,6 +875,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261223, the image of the MCP server mcp 2.4.1.
 
 ### Fixed
+- `benethos-mailbox-service`: a link to an attachment works on the next
+  try after the mail server failed, also when the hourly purge ran while
+  it was read. The purge takes links that ended alone, a used one once
+  its time is over.
 - `benethos-mailbox-service`: the OpenAPI document names `502` for every
   operation that takes a token. The authorization server of connected
   apps can cause one (`connect_error`), and 34 operations did not say

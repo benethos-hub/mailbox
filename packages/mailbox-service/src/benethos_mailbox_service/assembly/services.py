@@ -87,7 +87,7 @@ class Services:
     apps: UnusedApps | None = None
     # What removes records older than the days to keep: the audit, the
     # change feed, the audit of sends, the ended sends of the outbox, and
-    # the links used or ended. Each runs once when the service starts,
+    # the links that ended. Each runs once when the service starts,
     # then as new records come in.
     purges: tuple[Callable[[], None], ...] = ()
     # What runs once when the service starts alone on its database

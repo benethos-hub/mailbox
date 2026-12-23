@@ -71,13 +71,27 @@ def test_a_link_cannot_be_used_once_it_ended(links: LinkRepository) -> None:
     assert links.redeem("lnk_unknown", NOW, "x") is False
 
 
-def test_the_purge_takes_the_links_used_and_ended(links: LinkRepository) -> None:
-    for name, seconds in (("used", 120), ("ended", 60), ("kept", 120)):
+def test_the_purge_takes_the_links_that_ended_used_or_not(
+    links: LinkRepository,
+) -> None:
+    for name, seconds in (("used", 60), ("ended", 60), ("kept", 120)):
         links.add(link(name, seconds))
     links.redeem("lnk_used", NOW, "x")
     assert links.purge(NOW + timedelta(seconds=60)) == 2
     assert links.find("hash-kept") is not None
     assert links.find("hash-used") is None and links.find("hash-ended") is None
+
+
+def test_a_link_in_use_outlasts_a_purge_and_can_be_given_back(
+    links: LinkRepository,
+) -> None:
+    links.add(link("a", seconds=120))
+    links.redeem("lnk_a", NOW, "x")
+    assert links.purge(NOW + timedelta(seconds=1)) == 0
+    # Used, so nobody else gets it meanwhile.
+    assert links.redeem("lnk_a", NOW + timedelta(seconds=2), "y") is False
+    links.release("lnk_a")
+    assert links.find("hash-a") == link("a")
 
 
 def test_a_link_of_a_connection_keeps_its_user_and_app(
