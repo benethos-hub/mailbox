@@ -198,23 +198,50 @@ def test_a_shell_that_waits_is_given_up(
         folder.DockerHost(shell)
 
 
+class _Shell:
+    """The shell of a Docker host with the project on it, whose folder
+    is gone. ``down`` is what compose answers to a down."""
+
+    def __init__(self, down: int) -> None:
+        self.down, self.there, self.scripts = down, True, list[str]()
+
+    def __call__(self, script: str, stdin: bytes | None = None) -> Any:
+        self.scripts.append(script)
+        code, said = 0, b""
+        if script.startswith('cd "$HOME') or script.startswith("test -e"):
+            code = 1
+        elif " down " in script:
+            code, self.there = self.down, self.down != 0
+        elif "docker ps" in script and self.there:
+            said = b"an-id"
+        return subprocess.CompletedProcess([], code, said, b"")
+
+
 def test_the_check_removes_its_own_project_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """By the project's name, whatever folder the shell is in."""
+    """By the project's name, also when the folder is gone."""
     folder = _folder()
-    host = folder.DockerHost("")
-    scripts: list[str] = []
-
-    def run(script: str, stdin: bytes | None = None) -> Any:
-        scripts.append(script)
-        return subprocess.CompletedProcess([], 1, b"", b"")
-
-    monkeypatch.setattr(host, "run", run)
+    host, shell = folder.DockerHost(""), _Shell(down=0)
+    monkeypatch.setattr(host, "run", shell)
 
     assert folder.remove(host, built=False)
-    [down] = [s for s in scripts if " down " in s]
-    assert f"docker compose -p {folder.PROJECT} --profile janitor down -v" in down
+    [down] = [s for s in shell.scripts if " down " in s]
+    assert f"docker compose -p {folder.PROJECT} down -v" in down
+    assert f"rm -rf {folder.HERE}" in shell.scripts
+
+
+def test_the_folder_stays_while_the_project_does(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its secrets fit the volumes, and a new run would make others."""
+    folder = _folder()
+    host, shell = folder.DockerHost(""), _Shell(down=1)
+    monkeypatch.setattr(host, "run", shell)
+
+    assert folder.left(host)
+    assert not folder.remove(host, built=False)
+    assert not [s for s in shell.scripts if "rm -rf" in s]
 
 
 def test_the_folders_of_a_cut_off_run_are_removed_and_no_other(
