@@ -32,7 +32,8 @@ class ServiceUnavailableError(MailboxError):
 
 
 class ServiceTimeoutError(MailboxError):
-    """mailbox-service took the request but did not answer in time."""
+    """mailbox-service took the request but did not answer in time, or no
+    connection of the client came free for it."""
 
 
 class ApiError(MailboxError):

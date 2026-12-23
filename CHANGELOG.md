@@ -1467,6 +1467,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `send_message` refuses a message with
   `outbox` or `send_at` with a `ValueError` that names `queue_message`.
   It answered `Sent` for a mail that waits in the outbox.
+- `benethos-mailbox-client`: a call that reads and whose connection
+  broke says that the service ended it, and one that got no connection
+  of the client says that all are in use. The first said to start a
+  service that runs, the second to narrow the request.
 
 ## [0.19.0] - 2026-12-20
 

@@ -136,12 +136,18 @@ def unreadable(*, reads: bool = True) -> ApiError:
 def failure(
     exc: httpx.TransportError, base_url: str, seconds: float, *, reads: bool = True
 ) -> MailboxError:
-    """What went wrong on the way: a service that answers too slowly is
-    running, one that cannot be reached is not. A call that writes may
-    have been done all the same once it went out, so nobody is told to
-    change it: a send changed is another send, and one repeated as it was
-    goes out once."""
+    """What went wrong on the way: a service that answers too slowly, or
+    ends the connection, is running, one that cannot be reached is not.
+    Without a connection free the client asked nobody. A call that writes
+    may have been done all the same once it went out, so nobody is told
+    to change it: a send changed is another send, and one repeated as it
+    was goes out once."""
     done = not reads and not isinstance(exc, _NEVER_SENT)
+    if isinstance(exc, httpx.PoolTimeout):
+        return ServiceTimeoutError(
+            "every connection of this client is in use, so the request never "
+            "went out. Make fewer calls at once."
+        )
     if isinstance(exc, httpx.TimeoutException) and not isinstance(
         exc, httpx.ConnectTimeout
     ):
@@ -155,6 +161,11 @@ def failure(
             f"mailbox-service at {base_url} ended the connection before it "
             f"answered. {MAY_BE_DONE}",
             may_be_done=True,
+        )
+    if not isinstance(exc, _NEVER_SENT):
+        return ServiceUnavailableError(
+            f"mailbox-service at {base_url} ended the connection before it "
+            "answered whole. Try again."
         )
     return ServiceUnavailableError(
         f"mailbox-service is not reachable at {base_url}. "
