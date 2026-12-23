@@ -1003,6 +1003,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `auth.locked_out` per lockout, where it got another one for every ten
   such requests, the lockout keeps its end, and `auth.lockout_ended` is
   written. The token still answers `401`.
+- `benethos-mailbox-service`: a JMAP account whose password the server
+  refused does not send it again until it is replaced or the account is
+  verified, as on every other account. Each call sent it once more, which
+  makes a server lock the account.
 - `benethos-mailbox-service`: a folder of an IMAP account whose name the
   server hands out unencoded, such as `R&D`, no longer fails the list of
   every folder and the sync with a `400`. It is left out.

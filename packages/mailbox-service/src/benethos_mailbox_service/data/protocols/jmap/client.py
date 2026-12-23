@@ -18,6 +18,7 @@ from ....errors import (
     BadRequestError,
     MailboxServiceError,
     NotSupportedError,
+    ProviderAuthError,
     ProviderError,
     ProviderUnavailableError,
 )
@@ -120,6 +121,14 @@ class JmapClient:
         self._limiter: anyio.CapacityLimiter | None = None
         # Until when the server asked to be left alone (Retry-After).
         self._rest_until = 0.0
+        # Whether the server refused the credential: it is not sent again,
+        # as repeating a wrong one is what locks an account.
+        self._refused = False
+
+    def try_again(self) -> None:
+        """Forget that the server refused the credential, before a
+        deliberate new attempt."""
+        self._refused = False
 
     # --- the session ----------------------------------------------------------------
 
@@ -242,6 +251,7 @@ class JmapClient:
         async with self._http.lines(
             self._server.url(path), headers=headers, wait=wait
         ) as (answer, lines):
+            self._note(answer)
             if not answer.ok:
                 raise _failure(answer, "event source")
             yield _state_changes(lines)
@@ -281,9 +291,20 @@ class JmapClient:
         if answer.status in (429, 503):
             until = self._clock() + answer.retry_after
             self._rest_until = max(self._rest_until, until)
+        self._note(answer)
         return answer
 
+    def _note(self, answer: Answer) -> None:
+        # A 403 took the credential and refused the request.
+        if answer.status == 401:
+            self._refused = True
+
     def _headers(self) -> dict[str, str]:
+        if self._refused:
+            raise ProviderAuthError(
+                "the JMAP server refused the credential before: no new attempt "
+                "until it is replaced or the account is verified"
+            )
         return {"Authorization": self._authorization(), "Accept": "application/json"}
 
 

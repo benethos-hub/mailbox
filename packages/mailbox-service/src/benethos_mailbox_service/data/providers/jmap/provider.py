@@ -177,7 +177,9 @@ class JmapProvider:
         return Abilities.of(found, written=set(Mark))
 
     async def verify(self) -> None:
-        """A fresh session, then one call: both need the credential."""
+        """A fresh session, then one call: both need the credential, which
+        is tried also when the server refused it before."""
+        self._account.client.try_again()
         session = await self._account.client.session(fresh=True)
         self._changes.forget()
         await self._account.one(
