@@ -75,6 +75,7 @@ async def test_the_recognizer_invoice_alone_in_the_space_of_invoices(
         )
         report = build(alone, "alias", outcomes, WHEN)
 
+    assert report["agent_version"] == alone.version == agent.version
     assert (report["agent"], report["prompt_version"]) == (
         "categorization",
         "invoice-v5",

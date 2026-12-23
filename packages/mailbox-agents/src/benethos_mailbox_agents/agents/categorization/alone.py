@@ -25,6 +25,7 @@ from .choice import Choice
 from .dimensions import Category, Dimension
 from .groups import NONE
 from .invoice import Invoice
+from .recognizers import VERSION
 
 __all__ = ["ALONE", "InvoiceAlone", "alone"]
 
@@ -60,7 +61,7 @@ class InvoiceAlone(Classifier):
     """The recognizer invoice of categorization alone."""
 
     name = "categorization"
-    version = "3"
+    version = VERSION
     description = "The recognizer invoice of categorization alone, for eval."
     triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset()

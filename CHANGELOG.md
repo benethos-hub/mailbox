@@ -1592,6 +1592,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the help of `--env-file` says that the layout
   of the working directory decides which settings file is read, not whether
   a file is there.
+- `benethos-mailbox-agents`: `eval --agent categorization --recognizer
+  invoice` files its report under the version of `categorization`, 4, no
+  longer under 3.
 
 ## [0.19.0] - 2026-12-20
 

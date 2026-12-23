@@ -31,6 +31,7 @@ from .schema import answer_for, parts, render, system_for
 __all__ = [
     "PROMPT",
     "RECOGNIZERS",
+    "VERSION",
     "Alike",
     "Choice",
     "Invoice",
@@ -40,6 +41,8 @@ __all__ = [
     "Topic",
 ]
 
+# The version of categorization, the one of a recognizer scored alone too.
+VERSION = "4"
 # The version of the fixed text of the prompt of ``topic``.
 PROMPT = "v1"
 

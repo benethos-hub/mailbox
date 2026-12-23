@@ -52,7 +52,7 @@ from .plan import (
     refreshed,
     requests_for,
 )
-from .recognizers import PROMPT
+from .recognizers import PROMPT, VERSION
 from .summary import candidates, fates, likeness, parts_of
 
 __all__ = ["NONE", "PROMPT", "Categorization"]
@@ -60,7 +60,7 @@ __all__ = ["NONE", "PROMPT", "Categorization"]
 
 class Categorization(Classifier):
     name = "categorization"
-    version = "4"
+    version = VERSION
     description = (
         "Sorts mail into the categories of its list, one dimension after "
         "another, by its sender or by what it says, and marks it with the "
