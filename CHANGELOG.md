@@ -1021,6 +1021,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a draft replaced or deleted while it is
   being sent answers `409`. On IMAP the new version was stored, answered
   as saved and then deleted by the send.
+- `benethos-mailbox-service`: an account moved to another mail server
+  sends its new password to the new server alone. An operation under way
+  on the settings before could log in with it at the old server, and the
+  account was told to need a new sign-in. Such an operation now ends with
+  `502 provider_unavailable`, asked again it goes by the new settings.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It

@@ -9,8 +9,9 @@ that use it do, and hand it accounts the caller may act on.
 from __future__ import annotations
 
 import builtins
+import threading
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import TypeVar
 
 from pydantic import SecretStr
@@ -28,6 +29,7 @@ from ...data.providers import (
 from ...data.secrets import CredentialVault
 from ...data.storage import AccountRepository
 from ...errors import (
+    AccountChangedError,
     MailboxServiceError,
     NotSupportedError,
     ProviderAuthError,
@@ -45,6 +47,38 @@ RELEARN_PAUSE = 60.0
 
 # The credential of an OAuth account: its refresh token.
 REFRESH_TOKEN = "refresh_token"
+
+
+class _Credential:
+    """One adapter's way to the credential of its account, from the vault
+    and back. Ended before the account changes: an adapter that still has
+    a step under way then gets no credential stored for another server,
+    and stores none over it. A step reads in a worker thread, so a read
+    and the end never cross."""
+
+    def __init__(self, vault: CredentialVault, account_id: str) -> None:
+        self._vault = vault
+        self._account_id = account_id
+        self._lock = threading.Lock()
+        self._ended = False
+
+    def read(self, field: str) -> SecretStr:
+        with self._lock:
+            self._check()
+            return self._vault.read(self._account_id, field)
+
+    def store_refresh(self, value: SecretStr) -> None:
+        with self._lock:
+            self._check()
+            self._vault.store(self._account_id, REFRESH_TOKEN, value)
+
+    def end(self) -> None:
+        with self._lock:
+            self._ended = True
+
+    def _check(self) -> None:
+        if self._ended:
+            raise AccountChangedError
 
 
 class Adapters:
@@ -79,6 +113,8 @@ class Adapters:
         # each client keeps its adapter until the account goes or the
         # service stops.
         self._others: dict[tuple[str, OAuthClient | None], Reads] = {}
+        # The way of each adapter of an account to its credential.
+        self._links: dict[str, list[_Credential]] = {}
         # The status as last read or written, so a call does not read the
         # record again to see whether it changed.
         self._status: dict[str, AccountStatus] = {}
@@ -139,16 +175,18 @@ class Adapters:
             adapter = self._swapped(account_id)
         if adapter is None:
             account = self.record(account_id)
+            link = _Credential(self._vault, account_id)
             adapter = self.build(
                 account.provider,
                 self._repository.settings(account_id),
-                lambda field: self._vault.read(account_id, field),
-                lambda value: self._vault.store(account_id, REFRESH_TOKEN, value),
+                link.read,
+                link.store_refresh,
                 on_refresh=lambda: self._activity.record(
                     said.TokenRefreshed(by=SERVICE, account=account)
                 ),
             )
             self._providers[account_id] = adapter
+            self._links.setdefault(account_id, []).append(link)
             self._built[account_id] = (
                 account.provider,
                 self._oauth.get(account.provider),
@@ -271,16 +309,32 @@ class Adapters:
     async def _called(
         self, account_id: str, operation: Callable[[Reads], Awaitable[T]]
     ) -> T:
+        adapter = self.get(account_id)
+
+        def tell(status: AccountStatus, reason: str | None = None) -> None:
+            # What the adapter of the settings before went through says
+            # nothing about the account as it is now.
+            if self._holds(account_id, adapter):
+                self.set_status(account_id, status, reason)
+
         try:
-            result = await operation(self.get(account_id))
+            result = await operation(adapter)
         except ProviderAuthError as exc:
-            self.set_status(account_id, AccountStatus.NEEDS_REAUTH, exc.message)
+            tell(AccountStatus.NEEDS_REAUTH, exc.message)
             raise
         except ProviderUnavailableError as exc:
-            self.set_status(account_id, AccountStatus.UNREACHABLE, exc.message)
+            tell(AccountStatus.UNREACHABLE, exc.message)
             raise
-        self.set_status(account_id, AccountStatus.CONNECTED)
+        tell(AccountStatus.CONNECTED)
         return result
+
+    def _holds(self, account_id: str, adapter: Reads) -> bool:
+        """Whether ``adapter`` is one of the account as it is now."""
+        return self._providers.get(account_id) is adapter or any(
+            kept is adapter
+            for (owner, _), kept in self._others.items()
+            if owner == account_id
+        )
 
     def build(
         self,
@@ -323,9 +377,13 @@ class Adapters:
         )
         await tokens.access_token()
 
-    async def drop(self, account_id: str) -> None:
-        """Forget the adapter and what is known of the account: the next
-        use reads the record and builds a new one."""
+    def detach(self, account_id: str) -> builtins.list[Reads]:
+        """Forget the adapters and what is known of the account: the next
+        use reads the record and builds a new one. Called before a change
+        is stored: from here on none of them reads or stores a credential
+        of the account. The adapters, for ``close_all``."""
+        for link in self._links.pop(account_id, []):
+            link.end()
         self._status.pop(account_id, None)
         self._relearned.pop(account_id, None)
         self._built.pop(account_id, None)
@@ -335,14 +393,17 @@ class Adapters:
             if kept[0] == account_id
         ]
         adapter = self._providers.pop(account_id, None)
-        for each in [*adapters, *([adapter] if adapter is not None else [])]:
-            await each.close()
+        return [*adapters, *([adapter] if adapter is not None else [])]
+
+    async def close_all(self, adapters: Iterable[Reads]) -> None:
+        for adapter in adapters:
+            await adapter.close()
 
     async def close(self) -> None:
         """Close every adapter, e.g. when the service stops."""
         adapters = [*self._providers.values(), *self._others.values()]
         self._providers, self._others = {}, {}
         self._built.clear()
+        self._links.clear()
         self._status.clear()
-        for adapter in adapters:
-            await adapter.close()
+        await self.close_all(adapters)
