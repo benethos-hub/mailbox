@@ -940,6 +940,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: a user who may write drafts and not read
+  mail in the drafts folder saves a draft in the UI without an error page.
+  The list Drafts follows, says why the draft does not open, and links the
+  drafts that do.
 - `benethos-mailbox-service`: **Older** on the mail page of a folder stays
   in that folder after a folder form was refused. It led to the inbox.
 - `benethos-mailbox-service`: the mail search, the sends, the webhooks and

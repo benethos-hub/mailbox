@@ -216,7 +216,7 @@
     </div>
     <div class="field wide{{ ' invalid' if on.folders }}">
       <span class="label">Only in the folders</span>
-      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), row.folders.splitlines(), "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), row.folders.splitlines(), "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder. To open drafts, name the drafts folder too.") }}
       {{ field_error("g" ~ i ~ "_folders", on.folders) }}
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">

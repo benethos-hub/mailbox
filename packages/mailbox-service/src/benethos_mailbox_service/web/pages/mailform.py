@@ -34,6 +34,7 @@ from ...data.models import (
     DraftMessage,
     Message,
     MessageReference,
+    MessageSummary,
     OutboxJob,
     OutgoingAttachment,
     Recipient,
@@ -335,3 +336,27 @@ async def message_if_readable(
         return await get_mailbox(request).get_message(caller, account_id, message_id)
     except MailboxServiceError:
         return None
+
+
+# Beside "Draft saved." where the caller may not open it.
+CLOSED = "You cannot open it here: that takes the right to read mail in its folder."
+
+
+async def openable(
+    request: Request, caller: Access, account_id: str, drafts: Sequence[MessageSummary]
+) -> set[str]:
+    """The ids of the ``drafts`` the caller may open in the form. Writing a
+    draft takes the right ``drafts`` alone, opening one the right to read
+    mail in its folder (decided 2026-12-23). Of drafts in the same folders
+    one is asked."""
+    if not caller.allows("get_message", account_id):
+        return set()
+    if caller.folder_scopes("get_message", account_id) is None:
+        return {draft.id for draft in drafts}
+    reads: dict[frozenset[str], bool] = {}
+    for draft in drafts:
+        place = frozenset(draft.folder_ids)
+        if place not in reads:
+            found = await message_if_readable(request, caller, account_id, draft.id)
+            reads[place] = found is not None
+    return {draft.id for draft in drafts if reads[frozenset(draft.folder_ids)]}

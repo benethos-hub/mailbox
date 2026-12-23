@@ -13,6 +13,9 @@
 {% set addressed = addressed if addressed is defined else false %}
 {# ``queued``, where given: the sends waiting in the outbox, by draft. #}
 {% set queued = queued if queued is defined else {} %}
+{# ``closed``, where given: the ids of drafts the caller may write but
+   not open. #}
+{% set closed = closed if closed is defined else [] %}
 {% if messages %}
 {# The pager above the rows as well, so a long page needs no scroll to go on. #}
 {{ pager(pages) }}
@@ -37,7 +40,7 @@
         <td class="who" title="{{ m.sender | address }}"><span class="line">{{ m.sender | sender_name }}</span>{% if m.sender_check.result == "fail" %} {{ sender_check(m.sender_check) }}{% endif %}</td>
         {% endif %}
         <td class="name">
-          <span class="line">{% if m.unread %}<span class="unread-dot" aria-hidden="true" title="Unread"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ m.account_id }}/{{ open_as }}/{{ m.id }}{% if list_query %}?{{ {"list": list_query} | urlencode }}{% endif %}" title="{{ m.subject | or_missing }}">{{ m.subject | or_missing }}</a></span>
+          <span class="line">{% if m.unread %}<span class="unread-dot" aria-hidden="true" title="Unread"></span><span class="sr">unread: </span>{% endif %}{% if m.id in closed %}<span title="{{ m.subject | or_missing }}">{{ m.subject | or_missing }}</span>{% else %}<a href="/ui/accounts/{{ m.account_id }}/{{ open_as }}/{{ m.id }}{% if list_query %}?{{ {"list": list_query} | urlencode }}{% endif %}" title="{{ m.subject | or_missing }}">{{ m.subject | or_missing }}</a>{% endif %}</span>
           {% if m.snippet %}<span class="sub line">{{ m.snippet }}</span>{% endif %}
         </td>
         {% set at = m.date or m.received %}<td class="date" title="{{ at | when }}">{{ at | short_date }}</td>
