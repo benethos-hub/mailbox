@@ -116,6 +116,19 @@ def test_a_lockout_keeps_the_end_it_was_given(clock: Clock) -> None:
     assert caught.value.retry_after == 60
 
 
+def test_a_failure_during_a_lockout_counts_nothing(
+    throttle: SignInThrottle, clock: Clock
+) -> None:
+    assert [throttle.failed("a") for _ in range(3)] == [False, False, True]
+    until = throttle._locked["a"]
+    clock.tick(minutes=1)
+    assert not any(throttle.failed("a") for _ in range(4))
+    assert throttle._locked["a"] == until
+    # The first failure after it starts a new count.
+    clock.tick(minutes=15)
+    assert [throttle.failed("a") for _ in range(3)] == [False, False, True]
+
+
 def test_success_clears_the_source(throttle: SignInThrottle) -> None:
     throttle.failed("a")
     throttle.failed("a")

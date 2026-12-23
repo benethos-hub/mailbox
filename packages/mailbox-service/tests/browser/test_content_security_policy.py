@@ -4,16 +4,24 @@ A page that breaks the policy works in no browser as written."""
 
 from __future__ import annotations
 
+import socket
 from collections import deque
+from dataclasses import replace
+from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
+import httpx
 from playwright.sync_api import Browser, Error, Page, Response
+from pydantic import SecretStr
 
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import ProviderType
+from benethos_mailbox_service.data.models import Candidate, Discovery, ProviderType
+from benethos_mailbox_service.data.protocols import App, OAuthClient
+from benethos_mailbox_service.data.protocols.http import ApiClient
+from benethos_mailbox_service.data.providers.gmail.signin import endpoints
 
-from ..conftest import browser_admin, create_account
+from ..conftest import CHEAP, browser_admin, create_account
 from .conftest import apart, served, sign_in, violations
 
 # Enough to reach every kind of page from the overview. Links that differ
@@ -109,3 +117,57 @@ def _crawl(page: Page, base: str, engine: str) -> tuple[set[str], dict[str, list
         )
         queue.extend(link.split("#")[0] for link in links)
     return seen, broken
+
+
+class _AtGoogle:
+    """The discovery of a mailbox at Google, without a network."""
+
+    async def discover(self, caller: Any, email: str) -> Discovery:
+        gmail = Candidate(
+            provider=ProviderType.GMAIL,
+            name="Gmail",
+            credential="oauth",
+            oauth_provider="gmail",
+            source="preset",
+            confirmed=True,
+        )
+        return Discovery(email=email, domain="gmail.example", candidates=[gmail])
+
+
+def _refused(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(400)
+
+
+def test_a_sign_in_leaves_for_a_provider_set_while_the_service_runs(
+    page: Page, master_key: None
+) -> None:
+    """A browser holds the redirect after a form to the policy of the
+    form's page. The provider is a port of this machine: a route of the
+    browser does not see a redirect, so an address elsewhere would be
+    asked for real. That the browser connects to it is the answer."""
+    settings = Settings(storage="memory", sync_interval=0)
+    clients: dict[ProviderType, OAuthClient] = {}
+    services = build_services(settings, password_hasher=CHEAP, oauth_clients=clients)
+    services.vault.initialize()
+    found = replace(services, discovery=cast(Any, _AtGoogle()))
+    with (
+        served(settings, found) as base,
+        socket.create_server(("127.0.0.1", 0)) as provider,
+    ):
+        sign_in(page, base, *apart(browser_admin, services))
+        port = provider.getsockname()[1]
+        app = App(
+            replace(endpoints(), authorize_url=f"https://127.0.0.1:{port}/auth"),
+            "an-id",
+            SecretStr("invented"),
+        )
+        api = ApiClient(transport=httpx.MockTransport(_refused))
+        clients[ProviderType.GMAIL] = OAuthClient(app, api)
+        page.goto(f"{base}/ui/accounts/new")
+        look_up = 'form[action="/ui/accounts/discover"]'
+        page.fill(f'{look_up} input[name="email"]', "me@gmail.example")
+        page.click(f'{look_up} button[type="submit"]')
+        page.click('form[action="/ui/oauth/gmail/start"] button', no_wait_after=True)
+        provider.settimeout(5)
+        reached, _ = provider.accept()
+        reached.close()

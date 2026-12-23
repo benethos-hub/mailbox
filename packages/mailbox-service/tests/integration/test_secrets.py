@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from benethos_mailbox_service.assembly import build_services, key_provider
+from benethos_mailbox_service.assembly import build_services, create_app, key_provider
 from benethos_mailbox_service.cli import main
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ProviderType
@@ -31,13 +31,16 @@ from benethos_mailbox_service.errors import (
     ConflictError,
     CredentialError,
     CredentialMissingError,
+    MasterKeyMissingError,
     SetupRequiredError,
 )
 
-from ..conftest import PipedStdin, create_account
+from ..conftest import PipedStdin, admin_bearer, create_account
 
 
 class MemoryKeyProvider:
+    stores = True
+
     def __init__(self, key: bytes | None = None) -> None:
         self.key = key
 
@@ -263,14 +266,20 @@ def test_vault_needs_keys_before_storing() -> None:
         vault().store("acc_1", "password", SecretStr("x"))
 
 
-def test_vault_without_master_key_asks_for_import() -> None:
-    provider = MemoryKeyProvider()
+def test_a_vault_without_its_master_key_names_no_place(tmp_path: Path) -> None:
+    """A caller of the API reads the message: the path of the key file is
+    for the operator."""
+    path = tmp_path / "keys" / "master.key"
+    provider = FileKeyProvider(path)
     keys_repo, creds = InMemoryKeyRepository(), InMemoryCredentialRepository()
-    CredentialVault(keys_repo, creds, provider).initialize()
-    provider.key = None
-    fresh = CredentialVault(keys_repo, creds, provider)
-    with pytest.raises(SetupRequiredError, match="keys import"):
-        fresh.store("acc_1", "password", SecretStr("x"))
+    first = CredentialVault(keys_repo, creds, provider)
+    first.initialize()
+    first.store("acc_1", "password", SecretStr("x"))
+    path.unlink()
+    with pytest.raises(MasterKeyMissingError) as refused:
+        CredentialVault(keys_repo, creds, provider).read("acc_1", "password")
+    assert refused.value.message == "the service holds no master key"
+    assert str(path) in refused.value.where
 
 
 def test_vault_rejects_a_wrong_master_key() -> None:
@@ -376,6 +385,33 @@ def test_api_refuses_credentials_before_keys_exist(client: TestClient) -> None:
     assert client.get("/v1/accounts").json()["items"] == []
 
 
+def test_api_names_no_place_of_a_missing_master_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "master.key"
+    services = build_services(
+        Settings(storage="memory", sync_interval=0), keys=FileKeyProvider(path)
+    )
+    services.vault.initialize()
+    path.unlink()
+    monkeypatch.setattr(services.vault, "_dek", None)
+    client = TestClient(create_app(Settings(storage="memory"), services))
+    answer = client.post(
+        "/v1/accounts",
+        json={
+            "provider": "memory",
+            "email": "a@example.com",
+            "credentials": {"password": "hunter2"},
+        },
+        headers=admin_bearer(services),
+    )
+    assert answer.status_code == 503
+    assert answer.json()["error"] == {
+        "code": "setup_required",
+        "message": "the service holds no master key",
+    }
+
+
 def test_keys_init_and_import_commands(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -393,6 +429,10 @@ def test_keys_init_and_import_commands(
     assert decode_recovery(recovery) == FileKeyProvider(key_file).load()
 
     key_file.unlink()
+    # The operator at the terminal reads the place and what to do.
+    assert main(["backup", str(tmp_path / "a.mbx")]) == 1
+    err = capsys.readouterr().err
+    assert str(key_file) in err and "keys import" in err
     monkeypatch.setattr("sys.stdin", PipedStdin(recovery + "\n"))
     assert main(["keys", "import"]) == 0
     assert FileKeyProvider(key_file).load() == decode_recovery(recovery)

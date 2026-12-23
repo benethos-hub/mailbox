@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -49,10 +50,11 @@ def test_operation_ids_are_unique_snake_case() -> None:
 
 
 def test_protected_routes_declare_bearer_and_errors() -> None:
-    """Every protected route names the errors the web layer and the
-    store can answer. A record answers 404 and 409 as well, a route that
-    asks a provider 501 and 502, and the rest declares neither."""
-    common = {"400", "401", "403", "413", "429", "500", "503"}
+    """Every protected route names the errors the web layer, the store
+    and the authorization server of connected apps can answer. A record
+    answers 404 and 409 as well, a route that asks a provider 501, and
+    the rest declares neither."""
+    common = {"400", "401", "403", "413", "429", "500", "502", "503"}
     for path, op in _operations():
         if not path.startswith(API_PREFIX):
             continue
@@ -67,12 +69,12 @@ def test_protected_routes_declare_bearer_and_errors() -> None:
         declared = set(op["responses"])
         assert common <= declared, path
         if path in (f"{API_PREFIX}/me", f"{API_PREFIX}/permissions"):
-            assert not declared & {"404", "409", "501", "502"}, path
+            assert not declared & {"404", "409", "501"}, path
         elif path.startswith((f"{API_PREFIX}/users", f"{API_PREFIX}/roles")):
             assert {"404", "409"} <= declared, path
-            assert not declared & {"501", "502"}, path
+            assert "501" not in declared, path
         elif path.startswith(f"{API_PREFIX}/accounts"):
-            assert {"404", "409", "501", "502"} <= declared, path
+            assert {"404", "409", "501"} <= declared, path
 
 
 def test_the_search_form_uses_the_query_names_of_the_api() -> None:
@@ -117,3 +119,13 @@ def test_the_filter_bars_use_the_query_names_of_the_api(
 def test_cli_prints_the_document(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["openapi"]) == 0
     assert capsys.readouterr().out == openapi_json()
+
+
+def test_the_document_reads_no_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A value the start would refuse ends no command that needs none."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MAILBOX_SERVICE_PORT", "99999")
+    assert main(["openapi"]) == 0
+    assert capsys.readouterr().out == COMMITTED.read_text(encoding="utf-8")

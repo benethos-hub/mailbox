@@ -822,9 +822,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   setting.
 - **Breaking:** `benethos-mailbox-service`: a command or a start of a
   newer version that would migrate the database is refused while another
-  service runs on it, and names the schema. Stop the service first, also
-  for a backup before an update. The migration left the running service a
-  database it could not start on again.
+  service runs on it, and names the schema. Stop the service first. The
+  migration left the running service a database it could not start on
+  again. The backup to go back to is taken with the old version, before
+  the new one is installed: every command of the new version migrates
+  the database first, `backup` too, and the old version opens neither
+  that database nor that backup. `backup` says so when it migrated.
 - `benethos-mailbox-common`: `Database` refuses to migrate a schema
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
@@ -902,6 +905,98 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- UI: a form without a known session may hold 64 KiB, as one of a sign-in.
+  Some pages read up to 40 MiB of it before they asked for the session. A
+  larger one answers `413`.
+- `benethos-mailbox-service`: a link to an attachment works on the next
+  try after the mail server failed, also when the hourly purge ran while
+  it was read. The purge takes links that ended alone, a used one once
+  its time is over.
+- `benethos-mailbox-service`: the OpenAPI document names `502` for every
+  operation that takes a token. The authorization server of connected
+  apps can cause one (`connect_error`), and 34 operations did not say
+  so. The texts of `502` and `503` name that server.
+- `benethos-mailbox-service`: the URL of a webhook with a NUL, a line
+  break or a character nobody sees is refused with `400`. SQLite stored
+  it, and the move to PostgreSQL stopped at it.
+- `benethos-mailbox-service`: the name of a download with a slash is
+  escaped in `Content-Disposition`, as RFC 5987 asks.
+- `benethos-mailbox-service`: the log page keeps the last 1,000 lines
+  of requests and the last 1,000 others, in one order. They shared 1,000
+  places, so requests pushed out every warning.
+- `benethos-mailbox-service`: `settings app PROVIDER --secret-file FILE`
+  refuses a file that holds nothing. It removed the stored secret.
+  `--without-secret` does that.
+- `benethos-mailbox-service`: `restore FILE --recovery-key` with the key
+  provider `env` writes nothing while `MAILBOX_SERVICE_MASTER_KEY` does
+  not hold that key, and says to set it and run again. It restored the
+  database and then ended with an error that did not say so.
+- `benethos-mailbox-service`: `openapi` prints the document whatever the
+  environment and the settings file hold. A value the start refuses
+  ended it with an error.
+- `benethos-mailbox-service`: a mail that ties two conversations of an
+  IMAP or POP3 account joins them into the older one, whichever of its
+  mails it names. The older one could go into the younger, and its
+  thread id was gone.
+- `benethos-mailbox-service`: a webhook whose signing secret cannot be
+  opened shows the error, counts as failing and is tried again later
+  and later, like one whose receiver is away. It was tried every five
+  seconds, and nothing said why it posted nothing.
+- `benethos-mailbox-service`: a refusal that names a value with a lone
+  surrogate answers its `400`, `404` or `422`, with U+FFFD in the place
+  of the surrogate. It answered `500`.
+- `benethos-mailbox-service`: a setting of an account, a credential, a
+  password and an account id of a webhook with a lone surrogate are
+  refused with `400`, and so are a setting with a NUL and a name of a
+  setting or a credential with a control character. The API answered
+  `500`, and a stored one failed `GET /v1/accounts` for every caller.
+- `benethos-mailbox-service`: a caller that goes on above its rate is
+  written to the log and the audit once, when the limit engages. Each
+  request that passed in between began a new line and a new record, some
+  7,000 an hour for one looping token.
+- The change feed, webhooks and the agents no longer miss a change when
+  the database fails, or the service ends, while a pass of the
+  synchronisation is written. What the pass learned of the mailbox and
+  the changes it tells are stored together or not at all, and the next
+  pass finds them again.
+- REST API: without its master key the service answers `503
+  setup_required` with "the service holds no master key". The message
+  named the path of the key file on the server. The commands name it
+  still.
+- UI: **Sign in with Google** works at once after the Google client was
+  set on the page Settings or with `settings app google`. The content
+  security policy named the providers of the start, so a browser that
+  holds a form's redirect to it refused the way to Google until the
+  service was restarted.
+- UI: the page that answers `429` or `413` carries the content security
+  policy and the other headers of every page, `Cache-Control: no-store`
+  among them.
+- `benethos-mailbox-service`: `serve` believes the headers of a proxy on
+  `127.0.0.1` alone while `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` is empty,
+  as the documentation says. It took the variable `FORWARDED_ALLOW_IPS`
+  of the environment, which uvicorn reads by itself, and believed `::1`
+  as well.
+- `benethos-mailbox-service`: at `MAILBOX_SERVICE_LOG_LEVEL=trace` the
+  log no longer holds the path and the query of each request as they
+  came, with the secret of an attachment link or the code of a sign-in
+  in them. uvicorn's loggers stay at `debug`.
+- REST API: the token is checked before the body of a request is read. A
+  request without a token, with a wrong one or past a limit is answered
+  without its body, where up to 40 MiB of it were held in memory first.
+  A body that is no JSON answers `401` to such a caller, where it
+  answered `422`.
+- UI: a form of a sign-in may hold 64 KiB, where it could hold 40 MiB. A
+  larger one answers `413`.
+- UI: sign-in forms sent at once are held to the same limits as forms
+  sent one after another. The address and the name are asked again after
+  the password was hashed, so of a wave 10 learn whether their password
+  is right, and the others are told to wait. The same holds for the
+  password asked again before a step such as the recovery key.
+- REST API with connected apps: a refused token of a connected app counts
+  no failure while its address is locked out. The audit holds one
+  `auth.locked_out` per lockout, where it got another one for every ten
+  such requests, the lockout keeps its end, and `auth.lockout_ended` is
+  written. The token still answers `401`.
 - The configuration UI: a time of Send later that is refused is named in
   the words of the form, and the field is marked.
 - `benethos-mailbox-service`: the file name of an attachment is one line.
@@ -1449,9 +1544,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   thousands of characters or a NUL no longer stops the list of its folder
   and the sync of its account. The index keeps a digest of such an id, and
   an answer to the mail still joins its thread. Schema 34 puts the digest
-  in the place of such an id a database in SQLite holds already, so the
-  file can move to PostgreSQL. It changes no column and touches no other
-  row.
+  in the place of such an id a database holds already, so a mail kept
+  before the update is still found by it and a file in SQLite can move to
+  PostgreSQL. It changes no column and touches no other row.
 - `benethos-mailbox-service`: a restore of a backup of an older schema
   leaves no `mailbox.db.restoring.lock` beside the database.
 - `benethos-mailbox-service`: a mail whose charset is named with a NUL

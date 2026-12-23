@@ -170,6 +170,29 @@ class SqlMessageIndexRepository:
             return [_entry(row) for row in conn.execute(query).mappings()]
 
 
+def _oldest_first(
+    conn: sa.Connection, account_id: str, headers: list[str], own: str | None
+) -> list[str]:
+    """The threads ``headers`` lead to and the message's ``own``, the one
+    whose first link came first at the front: its first of all, which the
+    headers need not name. An own thread without a link comes last."""
+    named = sa.select(_t.thread_id).where(
+        _t.account_id == account_id, _t.header.in_(headers)
+    )
+    reached = sa.or_(_t.thread_id.in_(named), _t.thread_id == own)
+    found = list(
+        conn.execute(
+            sa.select(_t.thread_id)
+            .where(_t.account_id == account_id, reached)
+            .group_by(_t.thread_id)
+            .order_by(sa.func.min(_t.seq))
+        ).scalars()
+    )
+    if own is not None and own not in found:
+        found.append(own)
+    return found
+
+
 def _join(
     conn: sa.Connection,
     account_id: str,
@@ -186,23 +209,7 @@ def _join(
     if row is None:
         return {}
     headers = list(dict.fromkeys(chain.headers))
-    # The oldest thread first: the one whose first link came first.
-    born = sa.func.min(_t.seq).label("born")
-    found = (
-        list(
-            conn.execute(
-                sa.select(_t.thread_id, born)
-                .where(_t.account_id == account_id, _t.header.in_(headers))
-                .group_by(_t.thread_id)
-                .order_by(born)
-            ).scalars()
-        )
-        if headers
-        else []
-    )
-    own = row.thread_id
-    if own is not None and own not in found:
-        found.append(own)  # without links: never the oldest
+    found = _oldest_first(conn, account_id, headers, row.thread_id)
     thread = found[0] if found else new_thread()
     merged: dict[str, str] = {}
     for younger in found[1:]:

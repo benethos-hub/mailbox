@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from typing import Any
 
 import pytest
 from pydantic import SecretStr
@@ -17,6 +18,12 @@ from benethos_mailbox_service.data.storage import (
     InMemoryRoleRepository,
     InMemoryTokenRepository,
     InMemoryUserRepository,
+)
+from benethos_mailbox_service.domain.activity import ActivityLog
+from benethos_mailbox_service.domain.activity.base import Activity
+from benethos_mailbox_service.domain.activity.catalogue.auth import (
+    LockoutEnded,
+    SourceLockedOut,
 )
 from benethos_mailbox_service.domain.auth import (
     AuthService,
@@ -56,7 +63,13 @@ class Factors:
 
 
 class Setup:
-    def __init__(self, clock: Clock, *, second_factor: bool = True) -> None:
+    def __init__(
+        self,
+        clock: Clock,
+        *,
+        second_factor: bool = True,
+        activity: ActivityLog | None = None,
+    ) -> None:
         self.server = MemoryAuthorizationServer()
         self.server.register("An app", ("https://claude.example/back",), "app-1")
         self.users = InMemoryUserRepository()
@@ -80,6 +93,7 @@ class Setup:
             InMemoryRoleRepository(),
             InMemoryTokenRepository(),
             self.passwords,
+            activity=activity,
             clock=clock,
             throttle=SignInThrottle(10, clock=clock),
             factors=self.factors,  # type: ignore[arg-type]
@@ -366,3 +380,48 @@ def test_what_keeps_a_user_from_a_connection_is_named(setup: Setup) -> None:
     assert setup.auth.connected.refusal(user) == "the user has no second factor"
     api_only = user.model_copy(update={"ui_sign_in": False})
     assert setup.auth.connected.refusal(api_only) == "the user signs in to the API only"
+
+
+class Kept(ActivityLog):
+    """Keeps every activity, for a test to read."""
+
+    def __init__(self, clock: Clock) -> None:
+        super().__init__(clock)
+        self.said: list[Activity] = []
+
+    def record(self, activity: Any) -> Any:
+        self.said.append(activity)
+        return super().record(activity)
+
+
+async def test_refused_tokens_lock_a_source_once_and_its_lockout_ends(
+    clock: Clock,
+) -> None:
+    """Anyone can send such a token: a lockout is told when it starts and
+    when it ends, whatever comes in between, and is never moved on."""
+    log = Kept(clock)
+    setup = Setup(clock, activity=log)
+    for n in range(120):
+        with pytest.raises(ConnectionRefusedError):
+            await setup.auth.connected.authenticate("wrong", source=SOURCE)
+        if n > 10:
+            clock.tick(seconds=5)
+    assert [type(a) for a in log.said] == [SourceLockedOut]
+    clock.tick(minutes=6)
+    with pytest.raises(UnauthorizedError):
+        setup.auth.authenticate("mbx_" + "x" * 40, source=SOURCE)
+    assert [type(a) for a in log.said] == [SourceLockedOut, LockoutEnded]
+
+
+async def test_the_end_of_a_lockout_is_told_at_the_next_refused_token(
+    clock: Clock,
+) -> None:
+    log = Kept(clock)
+    setup = Setup(clock, activity=log)
+    for _ in range(10):
+        with pytest.raises(ConnectionRefusedError):
+            await setup.auth.connected.authenticate("wrong", source=SOURCE)
+    clock.tick(minutes=15)
+    with pytest.raises(ConnectionRefusedError):
+        await setup.auth.connected.authenticate("wrong", source=SOURCE)
+    assert [type(a) for a in log.said] == [SourceLockedOut, LockoutEnded]

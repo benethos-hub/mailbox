@@ -3,6 +3,8 @@ restored, and the format named in each answer."""
 
 from __future__ import annotations
 
+import contextlib
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -13,8 +15,14 @@ from benethos_mailbox_service.cli import main
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.backup import MAGIC, MAGIC_3
 from benethos_mailbox_service.data.models import ProviderType
+from benethos_mailbox_service.data.secrets import encode_recovery
+from benethos_mailbox_service.data.secrets.cipher import KEY_BYTES
+from benethos_mailbox_service.data.storage import SCHEMA_VERSION, Database
 
-from ..conftest import create_account
+from ..conftest import PipedStdin, create_account
+
+# A database of 0.19.0, with a row in every table.
+SEED = Path(__file__).parents[1] / "data" / "storage" / "seeds" / "schema_29.sql"
 
 
 @pytest.fixture
@@ -104,3 +112,58 @@ def test_format_2_is_refused_on_a_database_server(
     assert main(["backup", str(tmp_path / "b.bak"), "--format", "2"]) == 1
     assert "format 2 is the file of a SQLite database" in capsys.readouterr().err
     assert not (tmp_path / "b.bak").exists()
+
+
+def test_a_backup_that_migrated_the_database_says_so(
+    host: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Whoever wants a way back from an update takes the backup with the
+    version before: this one leaves neither to it."""
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "old"))
+    path = Settings().database_path
+    path.parent.mkdir()
+    Database(path, schema=29).close()
+    with contextlib.closing(sqlite3.connect(path)) as raw, raw:
+        raw.executescript(SEED.read_text(encoding="utf-8"))
+    assert main(["backup", str(host / "first.mbx")]) == 0
+    said = capsys.readouterr().err
+    assert f"migrated from schema 29 to {SCHEMA_VERSION} first" in said
+    # The next one had nothing to migrate.
+    assert main(["backup", str(host / "second.mbx")]) == 0
+    assert "migrated from" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("held", [None, "another"])
+@pytest.mark.parametrize("option", [[], ["--replace-master-key"]])
+def test_a_restore_whose_key_the_environment_lacks_writes_nothing(
+    host: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    held: str | None,
+    option: list[str],
+) -> None:
+    services = build_services(Settings())
+    recovery = encode_recovery(services.vault.master_key())
+    services.close()
+    target = str(host / "mailbox.mbx")
+    assert main(["backup", target]) == 0
+
+    # A new machine that takes its key from the environment.
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "new"))
+    monkeypatch.setenv("MAILBOX_SERVICE_KEY_PROVIDER", "env")
+    if held is not None:
+        monkeypatch.setenv(
+            "MAILBOX_SERVICE_MASTER_KEY", encode_recovery(b"k" * KEY_BYTES)
+        )
+    monkeypatch.setattr("sys.stdin", PipedStdin(recovery + "\n"))
+    capsys.readouterr()
+    assert main(["restore", target, "--recovery-key", *option]) == 1
+    said = capsys.readouterr().err
+    assert "Nothing was restored: set MAILBOX_SERVICE_MASTER_KEY" in said
+    assert recovery not in said
+    assert not Settings().database_path.exists()
+
+    monkeypatch.setenv("MAILBOX_SERVICE_MASTER_KEY", recovery)
+    monkeypatch.setattr("sys.stdin", PipedStdin(recovery + "\n"))
+    assert main(["restore", target, "--recovery-key"]) == 0
+    assert Settings().database_path.exists()

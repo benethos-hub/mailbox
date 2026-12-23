@@ -336,7 +336,7 @@ class LinkRefused(Activity):
 
 @dataclass(frozen=True, kw_only=True)
 class LinksPurged(Purged):
-    """Links used or ended are gone. The normal course, so no warning."""
+    """Links that ended, used or not, are gone. The normal course, so no warning."""
 
     name: ClassVar[str] = "links_purged"
     record: ClassVar[str] = "link"
@@ -344,5 +344,5 @@ class LinksPurged(Purged):
     def says(self) -> str:
         return (
             f"purged {text.plural(self.count, self.record)} to attachments, "
-            f"used or ended by {stamps.to_log(self.before)}"
+            f"ended by {stamps.to_log(self.before)}"
         )

@@ -19,7 +19,7 @@ from benethos_mailbox_service.web.api import PREFIX as API_PREFIX
 from benethos_mailbox_service.web.limits import Buckets, RequestLimits
 
 from ..clocks import Seconds
-from ..conftest import METHODS, bearer_for, browser_admin
+from ..conftest import ADMIN, METHODS, bearer_for, browser_admin
 from ..ui_helpers import csrf_of, sign_in
 
 LIMIT = 4096
@@ -138,6 +138,32 @@ def test_a_limit_that_engages_again_is_logged_again(
         assert client.get("/v1/me", headers=token).status_code == 429
         clock.now += 30
     assert len(refusals(caplog)) == 2
+
+
+def test_a_caller_that_keeps_on_above_its_rate_is_told_of_once(
+    settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = create_app(settings, services)
+    clock = Seconds(0.0)
+    app.state.request_limits = RequestLimits(0, 30, clock)
+    with TestClient(app) as client:
+
+        def answers(seconds: int) -> set[int]:
+            found = set()
+            for _ in range(seconds * 2):
+                found.add(client.get("/ui/login").status_code)
+                clock.now += 0.5
+            return found
+
+        # Two a second for two minutes, four times what passes.
+        assert answers(120) == {200, 429}
+        assert len(refusals(caplog)) == 1
+        # A burst of 15 is whole again after 30 seconds.
+        clock.now += 30
+        assert answers(20) == {200, 429}
+        assert len(refusals(caplog)) == 2
+    records = services.audit.list_activity(ADMIN, limit=50).items
+    assert [r.activity for r in records].count("http.rate_limited") == 2
 
 
 def test_a_client_without_a_credential_counts_by_its_address(
@@ -410,3 +436,26 @@ def test_zero_lets_the_files_through_as_well(
 ) -> None:
     client, _ = limited(settings, services, signed_in=0, anonymous=0)
     assert all(client.get(CSS).status_code == 200 for _ in range(100))
+
+
+POLICY = ("content-security-policy", "cache-control", "referrer-policy")
+
+
+def test_a_refusal_of_a_limit_carries_the_headers_of_its_front_end(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    page = client.get("/ui/login")
+    refused = client.get("/ui/login")
+    assert (page.status_code, refused.status_code) == (200, 429)
+    client.app.state.request_limits = RequestLimits(0, 0)  # type: ignore[attr-defined]
+    large = client.post("/ui/login", data={"name": "x" * limits.MAX_SIGN_IN_BODY})
+    assert large.status_code == 413
+    for name in POLICY:
+        assert page.headers[name]
+        assert refused.headers[name] == large.headers[name] == page.headers[name]
+    client.app.state.request_limits = RequestLimits(0, 2)  # type: ignore[attr-defined]
+    api = [client.get("/v1/me") for _ in range(2)][-1]
+    assert api.status_code == 429
+    assert api.headers["x-content-type-options"] == "nosniff"
+    assert not [name for name in POLICY if name in api.headers]

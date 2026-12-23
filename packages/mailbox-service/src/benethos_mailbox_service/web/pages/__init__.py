@@ -52,7 +52,7 @@ from .routes import (
     users,
     webhooks,
 )
-from .security import Security, security_headers
+from .security import Security
 from .session import (
     PATH,
     PasswordChangeRequiredError,
@@ -140,9 +140,13 @@ def install(app: FastAPI) -> None:
     )
     app.exception_handler(FormFailedError)(handlers.form_failed)
     app.exception_handler(CsrfRefusedError)(handlers.csrf_refused)
-    hosts = app_services(app).oauth.sign_in_hosts()
+
+
+def add_headers(app: FastAPI) -> None:
+    """The security headers on every answer under ``/ui``. Added outside
+    of every middleware that answers by itself."""
     app.add_middleware(
         Security,
-        headers=security_headers(hosts),
+        sign_in_hosts=lambda: app_services(app).oauth.sign_in_hosts(),
         static=FILES,
     )

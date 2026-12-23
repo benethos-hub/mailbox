@@ -4,12 +4,15 @@ name comes from whoever registered it, text of a stranger."""
 
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from benethos_mailbox_common.values import text
 
 # The longest name of an app shown, in characters.
 MAX_APP_NAME = 80
+# Half of a surrogate pair on its own: JSON can carry it, UTF-8 cannot.
+_HALF = re.compile(r"[\ud800-\udfff]")
 
 
 def breaks_line(what: str, value: str) -> str | None:
@@ -23,6 +26,18 @@ def breaks_line(what: str, value: str) -> str | None:
         f"{what} must not hold a line break, a control character or an "
         f"invisible mark: {found}"
     )
+
+
+def half_character(value: str) -> bool:
+    """Whether ``value`` holds a lone surrogate, half of a character: no
+    store and no answer can write it."""
+    return _HALF.search(value) is not None
+
+
+def whole(value: str) -> str:
+    """``value`` with U+FFFD in the place of each half of a character, so
+    that an answer can write it."""
+    return _HALF.sub("\ufffd", value)
 
 
 def name_folded(name: str) -> str:

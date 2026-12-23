@@ -96,6 +96,7 @@ def test_the_kinds_are_those_the_code_names() -> None:
         for pattern in _NAMED:
             named |= set(pattern.findall(text))
     named.discard("authorization pending")  # an OAuth answer, no record
+    named.discard("the service holds no master key")  # a message, no record
     assert named == set(KINDS)
 
 

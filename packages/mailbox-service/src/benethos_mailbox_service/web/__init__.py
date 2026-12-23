@@ -25,6 +25,7 @@ from ..domain.activity import someone
 from ..domain.mailbox import LINK_GONE
 from ..errors import MailboxServiceError, NotFoundError, RateLimitedError
 from . import api, pages
+from .api.deps import CallerRefusedError
 from .api.errors import api_error, error_response, http_error, validation_error
 from .errors import retry_after, status_of
 from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
@@ -49,11 +50,13 @@ def install(app: FastAPI) -> None:
     api.install(app)
     pages.install(app)
     app.state.request_limits = RequestLimits.of(app_services(app).settings.live)
-    app.add_middleware(BodyLimit)
+    app.add_middleware(BodyLimit, unknown=_unknown)
     # Added after BodyLimit, so it runs before it: a refused request is
     # not read.
     app.add_middleware(RequestLimit, credential=_credential, refuse=_answer)
-    # Added last, so it runs first: the refusals of both limits carry it.
+    # Added after both limits, so their refusals carry the headers as well:
+    # those of a page under /ui, and nosniff everywhere.
+    pages.add_headers(app)
     app.add_middleware(NoSniff)
 
     @app.exception_handler(MailboxServiceError)
@@ -62,6 +65,10 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException) -> Response:
+        if isinstance(exc, CallerRefusedError):
+            if isinstance(exc.error, MailboxServiceError):
+                return _answer(request, exc.error)
+            raise exc.error
         if pages.owns(request):
             # An address of the UI that only takes a form is no page to
             # read: it answers as any page that does not exist.
@@ -80,6 +87,15 @@ def install(app: FastAPI) -> None:
                 title="Incomplete form",
             )
         return validation_error(exc)
+
+
+def _unknown(request: Request) -> bool:
+    """Whether a request to the UI comes from nobody it knows: a step of
+    a sign-in, and a form without a known session. The framework reads
+    the fields of a form before the page asks for the session."""
+    return pages.owns(request) and (
+        pages.signs_in(request) or not carries_session(request)
+    )
 
 
 def _answer(request: Request, exc: MailboxServiceError) -> Response:

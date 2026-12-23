@@ -92,8 +92,15 @@ def message(exc: BaseException) -> str:
     be a secret."""
     from pydantic import ValidationError
 
+    from ..errors import MasterKeyMissingError
+
     if isinstance(exc, ValidationError):
         return "wrong settings: " + "; ".join(files.problems(Settings, exc))
+    if isinstance(exc, MasterKeyMissingError):
+        return (
+            f"no master key in {exc.where}: "
+            "run `benethos-mailbox-service keys import` with the recovery key"
+        )
     found = getattr(exc, "message", None)
     return str(found or exc)
 

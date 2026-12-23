@@ -16,7 +16,7 @@ from pydantic import SecretStr
 from benethos_mailbox_common.log import redact
 
 from ...common.hosts import is_server
-from ...common.names import breaks_line
+from ...common.names import breaks_line, half_character
 from ...data.models import Abilities, Account, ProviderType
 from ...data.protocols import HostCheck, Tokens
 from ...data.providers import CredentialReader, ProviderSettings, hosts_in
@@ -162,18 +162,37 @@ def no_secrets_in(settings: Mapping[str, object] | None) -> None:
             )
 
 
+def settings_to_store(settings: Mapping[str, object] | None) -> None:
+    """The caller names a setting itself, and every list of accounts shows
+    it with its value: a value none can write would fail that list for
+    everyone. A setting to remove passes, whatever its name."""
+    for name, value in (settings or {}).items():
+        if value is None:
+            continue
+        broken = breaks_line("the name of a setting", name)
+        if broken is not None:
+            raise BadRequestError(broken)
+        if isinstance(value, str) and ("\x00" in value or half_character(value)):
+            raise BadRequestError(
+                f"the setting {name} holds a NUL or half of a character"
+            )
+
+
 def named_to_store(credentials: Mapping[str, SecretStr] | None) -> None:
     """The caller names a credential itself, and the name is part of the
     key it is stored by: PostgreSQL takes no NUL in a text, and no value
-    of thousands of bytes in a key."""
-    for name in credentials or {}:
-        if "\x00" in name:
-            raise BadRequestError("the name of a credential holds a NUL character")
+    of thousands of bytes in a key. Its value is encrypted as UTF-8."""
+    for name, value in (credentials or {}).items():
+        broken = breaks_line("the name of a credential", name)
+        if broken is not None:
+            raise BadRequestError(broken)
         if len(name) > LONGEST_CREDENTIAL_NAME:
             raise BadRequestError(
                 "the name of a credential is longer than "
                 f"{LONGEST_CREDENTIAL_NAME} characters"
             )
+        if half_character(value.get_secret_value()):
+            raise BadRequestError(f"the credential {name} holds half of a character")
 
 
 def pending(secrets: Mapping[str, SecretStr], field: str) -> SecretStr:

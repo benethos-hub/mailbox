@@ -20,6 +20,7 @@ from pydantic import SecretStr
 from benethos_mailbox_common.values import secret as secret_values
 
 from ...common.clock import utc_now
+from ...common.names import breaks_line
 from ...common.urls import host_of
 from ...data.models import (
     CreatedWebhook,
@@ -77,6 +78,7 @@ class WebhookService:
         _require_no_connection(access)
         _check_url(request.url)
         for account_id in request.accounts or []:
+            _check_account_id(account_id)
             access.require("list_changes", account_id)
         webhook_id = secret_values.new_id("whk")
         secret = SECRET_PREFIX + secret_values.token()
@@ -186,6 +188,7 @@ class WebhookService:
         # longer read stays and hears nothing: each post is filtered.
         for account_id in accounts or []:
             if account_id not in (hook.accounts or []):
+                _check_account_id(account_id)
                 access.require("list_changes", account_id)
         changed = tuple(
             name
@@ -287,9 +290,21 @@ def _require_no_connection(access: Access) -> None:
         raise ForbiddenError("a connected app cannot make or change a webhook")
 
 
+def _check_account_id(account_id: str) -> None:
+    """A webhook may name any id its owner's grant covers, and the list of
+    webhooks shows it: one it cannot write would fail that list."""
+    broken = breaks_line("the id of an account", account_id)
+    if broken is not None:
+        raise BadRequestError(broken, "accounts")
+
+
 def _check_url(url: str) -> None:
-    """http or https with a host, and no credentials in it. A host in the
-    local network is allowed: webhooks are registered on purpose."""
+    """http or https with a host, no character nobody sees, and no
+    credentials in it. A host in the local network is allowed: webhooks
+    are registered on purpose."""
+    broken = breaks_line("the webhook url", url)
+    if broken is not None:
+        raise BadRequestError(broken, "url")
     try:
         parts = urlsplit(url)
         port = parts.port

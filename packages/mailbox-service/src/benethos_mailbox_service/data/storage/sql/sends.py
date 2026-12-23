@@ -147,10 +147,11 @@ def _matching(matching: SendFilter) -> builtins.list[sa.ColumnElement[bool]]:
     if matching.recipient:
         # One address per line: a part with a line break would reach
         # across two, and no address holds one.
+        part = matching.recipient.casefold()
         where.append(
-            _s.recipients_folded.like(
-                _within(matching.recipient.casefold()), escape="\\"
-            )
+            sa.false()
+            if "\n" in part
+            else _s.recipients_folded.like(_within(part), escape="\\")
         )
     return where
 
@@ -162,10 +163,8 @@ def folded(recipients: Iterable[str]) -> str:
 
 
 def _within(part: str) -> str:
-    """The pattern of LIKE that finds ``part`` as it is, inside one line.
-    A part with a line break gets one that finds nothing."""
-    if "\n" in part:
-        return ""
+    """The pattern of LIKE that finds ``part``, which has no line break,
+    as it is, inside one line."""
     for special in ("\\", "%", "_"):
         part = part.replace(special, "\\" + special)
     return f"%{part}%"

@@ -6,6 +6,8 @@ and the requests count per user and app."""
 from __future__ import annotations
 
 import asyncio
+import re
+from typing import NoReturn
 
 import httpx
 import pytest
@@ -131,6 +133,37 @@ def test_an_answer_of_the_server_not_understood_is_a_bad_gateway() -> None:
     assert status_of(ConnectError("the authorization server refused")) == 502
     away = ConnectUnavailableError(12)
     assert (status_of(away), retry_after(away)) == (503, 12)
+
+
+def test_every_operation_documents_what_the_server_can_break(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A page of a proxy in place of the authorization server: each
+    operation of the document answers a status it names."""
+    connected = Connected(rate_limit_anonymous_per_minute=0)
+
+    async def not_understood(*_: object) -> NoReturn:
+        raise ConnectError("the authorization server answered no JSON")
+
+    monkeypatch.setattr(connected.server, "token", not_understood)
+    document = connected.client.get(
+        "/v1/openapi.json", headers=admin_bearer(connected.services)
+    ).json()
+    asked = 0
+    for path, item in document["paths"].items():
+        for method, operation in item.items():
+            if "security" not in operation:
+                continue
+            url = re.sub(r"\{\w+\}", "x", path)
+            answer = connected.client.request(
+                method, url, headers={"Authorization": "Bearer t"}, json={}
+            )
+            named = operation["responses"]
+            assert str(answer.status_code) in named, f"{method} {path}"
+            assert answer.status_code == 502, f"{method} {path}"
+            assert answer.json()["error"]["code"] == "connect_error"
+            asked += 1
+    assert asked > 60
 
 
 def test_a_refusal_is_logged_and_audited_without_the_token(

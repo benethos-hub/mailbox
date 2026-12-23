@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from benethos_mailbox_service.data.models import SendOutcome, SendRecord
+from benethos_mailbox_service.data.models import SendFilter, SendOutcome, SendRecord
 from benethos_mailbox_service.data.storage import Repositories, SendLogRepository
 
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
@@ -88,3 +88,15 @@ def test_the_direct_sends_left_in_progress_are_settled(
     assert found["snd_job"].outcome == "sending"
     assert (found["snd_done"].outcome, found["snd_done"].error) == ("sent", None)
     assert store.settle_left("sending", "unknown", "interrupted") == 0
+
+
+def test_a_recipient_with_a_line_break_finds_nothing(
+    repositories: Repositories,
+) -> None:
+    """No address holds one. A record without recipients is no answer to
+    it either."""
+    store = repositories.sends
+    store.add(record("a", "sent"))
+    store.add(record("b", "sent").model_copy(update={"recipients": []}))
+    matching = SendFilter(recipient="a\nb")
+    assert store.list("acc_1", limit=10, before=None, matching=matching) == []

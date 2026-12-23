@@ -48,6 +48,13 @@ class ChangeFeed:
 
     def record(self, change: MailboxChange) -> None:
         """One record for each id the change names, in this order."""
+        self.keep(change)
+        self.tidy()
+
+    def keep(self, change: MailboxChange) -> None:
+        """``record`` without the purge, for a transaction with what the
+        change is about: a purge that fails must not undo it. ``tidy``
+        follows once the transaction is committed."""
         now = self._clock()
         records = [
             ChangeRecord(
@@ -59,10 +66,13 @@ class ChangeFeed:
             )
             for i in dict.fromkeys(change.ids())
         ]
-        if not records:
-            return
-        self._log.append(records)
-        if self._retention.due(now):
+        if records:
+            self._log.append(records)
+
+    def tidy(self) -> None:
+        """The changes older than the days to keep removed, when that is
+        due."""
+        if self._retention.due(self._clock()):
             self.purge()
 
     def page(

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.logbook import LogBook
+from benethos_mailbox_service.data.logbook import KEPT, REQUESTS, LogBook
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.domain.system.servicelog import ServiceLog
 from benethos_mailbox_service.errors import BadRequestError, ForbiddenError
@@ -172,6 +172,29 @@ def test_only_the_newest_lines_are_kept() -> None:
         "line 2",
     ]
     logger.removeHandler(book)
+
+
+def test_requests_push_out_no_other_line(caplog: pytest.LogCaptureFixture) -> None:
+    book = LogBook()
+    SERVICE.addHandler(book)
+    access = logging.getLogger(REQUESTS)
+    caplog.set_level(logging.INFO, logger=REQUESTS)
+    access.addHandler(book)
+    try:
+        SERVICE.warning("before the requests")
+        for n in range(KEPT + 1):
+            access.info("request %d", n)
+        SERVICE.warning("after them")
+    finally:
+        SERVICE.removeHandler(book)
+        access.removeHandler(book)
+    kept = [line.message for line in book.newest_first()]
+    assert len(kept) == KEPT + 2
+    # In their order, whichever store holds them.
+    assert kept[:2] == ["after them", f"request {KEPT}"]
+    assert kept[-2:] == ["request 1", "before the requests"]
+    shown = ServiceLog(book).lines(ADMIN, requests=False).items
+    assert [line.message for line in shown] == ["after them", "before the requests"]
 
 
 def test_the_log_shows_its_times_in_the_zone_of_the_page(

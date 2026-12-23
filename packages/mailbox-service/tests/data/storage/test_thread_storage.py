@@ -81,6 +81,33 @@ def test_a_message_that_ties_two_threads_merges_the_younger_into_the_older(
     assert thread_of(index, 5) == "thr_1"
 
 
+def test_the_oldest_thread_is_the_one_whose_first_link_came_first(
+    index: MessageIndexRepository,
+) -> None:
+    """Also where the message names a later link of it."""
+    index.add(ACC, [entry(n) for n in range(1, 5)])
+    new = threads()
+    index.thread(ACC, [message(1, "<a1@x>")], new)
+    index.thread(ACC, [message(2, "<b1@x>")], new)
+    index.thread(ACC, [message(3, "<a2@x>", "<a1@x>")], new)
+    merged = index.thread(ACC, [message(4, "<4@x>", "<a2@x>", "<b1@x>")], new)
+    assert merged == {"msg_2": "thr_1"}
+    assert [thread_of(index, n) for n in range(1, 5)] == ["thr_1"] * 4
+
+
+def test_the_thread_of_the_message_itself_can_be_the_oldest(
+    index: MessageIndexRepository,
+) -> None:
+    """Also where the message, threaded again, names no link of it."""
+    index.add(ACC, [entry(n) for n in range(1, 4)])
+    new = threads()
+    index.thread(ACC, [message(1, "<a1@x>")], new)
+    index.thread(ACC, [message(2, "<b1@x>"), message(3, "<3@x>", "<b1@x>")], new)
+    merged = index.thread(ACC, [message(1, "<b1@x>")], new)
+    assert merged == {"msg_2": "thr_1", "msg_3": "thr_1"}
+    assert [thread_of(index, n) for n in range(1, 4)] == ["thr_1"] * 3
+
+
 def test_a_message_without_headers_is_a_thread_of_its_own(
     index: MessageIndexRepository,
 ) -> None:

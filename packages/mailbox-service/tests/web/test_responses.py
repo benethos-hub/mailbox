@@ -38,10 +38,20 @@ def test_a_text_without_a_known_charset_names_none(charset: str | None) -> None:
     assert sent.headers["content-type"] == "text/plain"
 
 
+@pytest.mark.parametrize("charset", [None, "utf-8"])
 @pytest.mark.parametrize("media_type", ["text/h\ufffd", "text/html\x0bfoo", "x"])
-def test_a_type_no_header_can_carry_is_sent_as_bytes(media_type: str) -> None:
-    sent = download(b"x", "a.bin", media_type)
+def test_a_type_no_header_can_carry_is_sent_as_bytes(
+    media_type: str, charset: str | None
+) -> None:
+    sent = download(b"x", "a.bin", media_type, charset)
     assert sent.headers["content-type"] == "application/octet-stream"
+
+
+def test_a_name_with_a_slash_is_written_as_the_header_takes_it() -> None:
+    sent = download(b"x", "a/b \\ c.txt", "text/plain")
+    assert sent.headers["content-disposition"] == (
+        "attachment; filename*=UTF-8''a%2Fb%20%5C%20c.txt"
+    )
 
 
 def _nosniff_once(answer: httpx.Response) -> bool:
@@ -194,7 +204,9 @@ def test_a_failure_after_the_answer_began_sends_nothing_more() -> None:
 def test_the_service_raises_a_late_failure_on_to_the_web_server(
     settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
 ) -> None:
-    client = TestClient(_failing(settings, services))
+    # A streamed answer listens for the caller to leave, which reads the
+    # request, and nobody unknown is read from.
+    client = TestClient(_failing(settings, services), headers=bearer_for(services))
 
     # The web server ends the connection and logs it.
     with pytest.raises(RuntimeError, match="late boom"):

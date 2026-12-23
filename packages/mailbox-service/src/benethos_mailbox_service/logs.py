@@ -91,12 +91,23 @@ class WithoutQuery(logging.Filter):
         return True
 
 
+# uvicorn's own loggers. ``uvicorn.asgi`` writes at TRACE alone.
+_SERVER = ("uvicorn", "uvicorn.error", "uvicorn.access", "uvicorn.asgi")
+
+
+def server_level(level: str) -> int:
+    """The level of uvicorn's loggers, never below ``DEBUG``. At TRACE it
+    writes the path and the query of every request as they came, past
+    ``WithoutQuery``: the secret of a link, a code, search terms."""
+    return max(lines.LEVELS[level.lower()], logging.DEBUG)
+
+
 def set_level(level: str) -> None:
     """The level of the service's loggers and uvicorn's, as ``log_config``
     set them, changed while the service runs."""
-    number = lines.LEVELS[level.lower()]
-    for name in (PACKAGE, "uvicorn", "uvicorn.error", "uvicorn.access"):
-        logging.getLogger(name).setLevel(number)
+    logging.getLogger(PACKAGE).setLevel(lines.LEVELS[level.lower()])
+    for name in _SERVER:
+        logging.getLogger(name).setLevel(server_level(level))
 
 
 def log_config(
@@ -133,9 +144,10 @@ def log_config(
     }
     if book is not None:
         handlers["book"] = {"()": lambda: book}
+    levels = {PACKAGE: number, **dict.fromkeys(_SERVER, server_level(level))}
     loggers: dict[str, Any] = {
-        name: {"level": number, "handlers": [], "propagate": True}
-        for name in (PACKAGE, "uvicorn", "uvicorn.error", "uvicorn.access")
+        name: {"level": of_name, "handlers": [], "propagate": True}
+        for name, of_name in levels.items()
     }
     loggers["uvicorn.access"]["filters"] = ["without_query"]
     return {

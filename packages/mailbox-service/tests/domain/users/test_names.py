@@ -88,6 +88,72 @@ def test_an_account_id_or_a_role_with_a_lone_surrogate_is_refused(
     assert client.get(f"/v1/users/{user['id']}").status_code == 200
 
 
+@pytest.mark.usefixtures("master_key")
+@pytest.mark.parametrize("surrogate", ["\\ud800", "\\udc00"])
+def test_an_account_or_a_webhook_with_a_lone_surrogate_is_refused(
+    client: TestClient, services: Services, account_id: str, surrogate: str
+) -> None:
+    """Stored, it would break the list of accounts for everyone, the list
+    of webhooks for its owner. A password is no text with half of a
+    character either."""
+    services.vault.initialize()
+    new_user = {"name": "Anna", "ui_sign_in": True}
+    user = client.post("/v1/users", json=new_user).json()
+    hook = client.post(
+        "/v1/webhooks", json={"url": "https://hooks.example.org/mail"}
+    ).json()
+    text = f'"x{surrogate}y"'
+    new = '{"provider": "memory", "email": "new@example.org", '
+    before = client.get(f"/v1/accounts/{account_id}").json()
+
+    def sent(method: str, path: str, body: str) -> int:
+        return client.request(
+            method, path, content=body, headers={"Content-Type": "application/json"}
+        ).status_code
+
+    for held in (
+        f'"settings": {{"note": {text}}}',
+        f'"settings": {{{text}: "x"}}',
+        f'"credentials": {{"password": {text}}}',
+        f'"credentials": {{{text}: "x"}}',
+    ):
+        assert sent("POST", "/v1/accounts", f"{new}{held}}}") == 400, held
+        assert sent("PATCH", f"/v1/accounts/{account_id}", f"{{{held}}}") == 400, held
+    url = '"url": "https://hooks.example.org/new"'
+    assert [
+        sent("POST", "/v1/webhooks", f'{{{url}, "accounts": [{text}]}}'),
+        sent("PATCH", f"/v1/webhooks/{hook['id']}", f'{{"accounts": [{text}]}}'),
+        sent(
+            "POST",
+            f"/v1/users/{user['id']}/password",
+            f'{{"password": "a long passphrase {surrogate}"}}',
+        ),
+    ] == [400] * 3
+    assert client.get(f"/v1/accounts/{account_id}").json() == before
+    assert len(client.get("/v1/accounts").json()["items"]) == 1
+    assert [h["id"] for h in client.get("/v1/webhooks").json()] == [hook["id"]]
+
+
+def test_a_nul_in_a_setting_is_refused_and_an_old_one_can_go(
+    client: TestClient, services: Services, account_id: str
+) -> None:
+    """What 0.19.0 stored under such a name is still removed with null."""
+    path = f"/v1/accounts/{account_id}"
+    refused = client.patch(path, json={"settings": {"note": "a\x00b"}})
+    assert refused.status_code == 400
+    assert refused.json()["error"]["message"] == (
+        "the setting note holds a NUL or half of a character"
+    )
+    # Several lines are no harm in a value.
+    kept = client.patch(path, json={"settings": {"note": "a\nb"}})
+    assert kept.json()["settings"]["note"] == "a\nb"
+    held = services.repositories.accounts
+    held.update(held.get(account_id), {**held.settings(account_id), "a\nb": "x"})
+    removed = client.patch(path, json={"settings": {"a\nb": None}})
+    assert removed.status_code == 200
+    assert "a\nb" not in removed.json()["settings"]
+
+
 @pytest.mark.parametrize("role_id", ["team/a", ".", "..", "new"])
 def test_a_role_id_stays_a_path_segment(client: TestClient, role_id: str) -> None:
     """The id stands in the path of the role's own routes and pages."""

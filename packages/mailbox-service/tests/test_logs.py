@@ -6,8 +6,10 @@ import json
 import logging
 import logging.config
 import re
+from typing import Any
 
 import pytest
+import uvicorn
 from pydantic import ValidationError
 
 from benethos_mailbox_common.log import redact
@@ -105,6 +107,57 @@ def test_uvicorn_writes_to_the_same_stream(capsys: pytest.CaptureFixture[str]) -
 def test_every_level_of_the_settings_is_known(level: str) -> None:
     configure(level)
     assert logging.getLogger(logs.PACKAGE).level == LEVELS[level]
+
+
+async def _requested(app: Any, target: str) -> None:
+    """One request for ``target`` at an app as uvicorn hands it one."""
+    path, _, query = target.partition("?")
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict[str, Any]) -> None:
+        return None
+
+    scope = {
+        "type": "http",
+        "client": ("127.0.0.1", 5000),
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": query.encode(),
+        "headers": [],
+    }
+    await app(scope, receive, send)
+
+
+async def _answers(scope: Any, receive: Any, send: Any) -> None:
+    await send({"type": "http.response.start", "status": 200, "headers": []})
+
+
+async def test_no_level_writes_a_request_as_it_came(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """At its own TRACE uvicorn writes the scope of every request, with
+    the secret of a link and the query."""
+    book = LogBook()
+    config = uvicorn.Config(
+        _answers,
+        log_config=logs.log_config("trace", book, colours=False),
+        log_level=logs.server_level("trace"),
+        interface="asgi3",
+        lifespan="off",
+    )
+    config.load()
+    for level in ("trace", "info"):
+        logs.set_level(level)
+        await _requested(config.loaded_app, "/v1/links/s3cr3t?q=holiday")
+        logging.getLogger("uvicorn.asgi").log(LEVELS["trace"], "a scope")
+    assert capsys.readouterr().err == ""
+    assert book.newest_first() == []
+    # The service's own loggers do write at this level.
+    logs.set_level("trace")
+    logging.getLogger(logs.PACKAGE).log(LEVELS["trace"], "a line of the service")
+    assert "a line of the service" in capsys.readouterr().err
 
 
 # --- at a terminal --------------------------------------------------------------------

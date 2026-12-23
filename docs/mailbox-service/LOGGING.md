@@ -35,7 +35,8 @@ section numbers.
 
 The log tells an operator what the service did and what went wrong, in
 the order it happened, for this process. It is read at a terminal, in a
-container log or the journal, and on the log page. It is not the audit:
+container log or the journal, and on the log page, which has the last
+1,000 lines of requests and the last 1,000 others. It is not the audit:
 the audit answers "who changed what, when", per record, in the database,
 for as long as the deployment keeps it. The log may be dropped by the
 host, the audit may not.
@@ -76,8 +77,9 @@ Four readers, four questions:
   counts: a sync pass of one account, an IDLE renewed, a token refreshed,
   an idempotent send replayed, a discovery lookup. Never the wire
   traffic of a library.
-- **`TRACE`**: below `DEBUG`, for the service's own loggers and
-  uvicorn's. Libraries stay at `WARNING` whatever the level, `imaplib`
+- **`TRACE`**: below `DEBUG`, for the service's own loggers. uvicorn's
+  stay at `DEBUG`: below it uvicorn writes the path and the query of each
+  request as they came, which no line may hold (section 4). Libraries stay at `WARNING` whatever the level, `imaplib`
   in particular, which echoes the login.
 
 The service's own loggers follow `MAILBOX_SERVICE_LOG_LEVEL`, libraries

@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 
 from benethos_mailbox_common.log import redact
 
+from ...common import names
 from ...errors import MailboxServiceError
 from ..errors import retry_after, status_of
 from .schemas import ErrorResponse, OutboxEntry
@@ -31,9 +32,12 @@ _MEANINGS = {
     "failed, or the service failed unexpectedly (`credential_unreadable`, "
     "`storage_error`, `internal_error`)",
     501: "The provider cannot do this",
-    502: "The provider failed or rejected the credentials",
+    502: "The provider failed or rejected the credentials, or the "
+    "authorization server of connected apps answered what the service does "
+    "not understand (`connect_error`)",
     503: "No user exists yet (`setup_required`), or the service cannot "
-    "reach its database for now (`service_unavailable`), see Retry-After",
+    "reach its database or the authorization server of connected apps for "
+    "now (`service_unavailable`), see Retry-After",
 }
 
 
@@ -46,8 +50,9 @@ def documented(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 # Every protected route can answer these: the web layer refuses a
-# request before the resource is looked at, and the store may fail.
-COMMON = (400, 401, 403, 413, 429, 500, 503)
+# request before the resource is looked at, the store may fail, and the
+# authorization server that knows the token of a connected app as well.
+COMMON = (400, 401, 403, 413, 429, 500, 502, 503)
 # The caller itself and the catalogue: no record, no provider.
 CALLER_ERRORS = documented(*COMMON)
 # A route a setting switches off answers 404 while it is off.
@@ -55,7 +60,7 @@ SWITCHED_ERRORS = documented(*COMMON, 404)
 # Records the service keeps: users, roles, tokens, webhooks, the audit.
 RECORD_ERRORS = documented(*COMMON, 404, 409)
 # Accounts and their mail: a provider is asked.
-ACCOUNT_ERRORS = documented(*COMMON, 404, 409, 501, 502)
+ACCOUNT_ERRORS = documented(*COMMON, 404, 409, 501)
 
 
 # The change feed answers 410 for a point it no longer knows.
@@ -158,9 +163,13 @@ def validation_error(exc: RequestValidationError) -> JSONResponse:
     the ``input`` and ``ctx`` fields the default handler adds. Those repeat
     the request, and a request may carry a password: a body that fails
     validation must not come back in the answer, where proxies and client
-    logs keep it."""
+    logs keep it. ``loc`` may hold a name the caller chose."""
     detail = [
-        {"type": error["type"], "loc": list(error["loc"]), "msg": error["msg"]}
+        {
+            "type": error["type"],
+            "loc": [names.whole(p) if isinstance(p, str) else p for p in error["loc"]],
+            "msg": names.whole(error["msg"]),
+        }
         for error in exc.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": detail})
@@ -169,5 +178,8 @@ def validation_error(exc: RequestValidationError) -> JSONResponse:
 def error_response(
     status: int, code: str, message: str, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:
-    body = ErrorResponse.model_validate({"error": {"code": code, "message": message}})
+    """A refusal repeats the id or the name it refuses, and JSON can bring
+    half of a character, which no answer can write."""
+    said = {"code": code, "message": names.whole(message)}
+    body = ErrorResponse.model_validate({"error": said})
     return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)

@@ -134,7 +134,7 @@ each account and compares.
 | INFO | X had attachment T of M in A fetched through link L | the user of the token that made the link, its token, the address that fetched it, the ids | |
 | WARNING | someone was refused link L: reason | source, link id, reason: used, ended, its token or the token's user can no longer act, or what the service answered | a secret that is no link's writes no line, as a wrong token does not |
 | WARNING | X had link L handed back, nothing was fetched: reason | the user of the token that made the link, the address that fetched it, link id, reason | the mail server did not hand out the attachment: the link holds for the rest of its time, the answer is `502` |
-| INFO | purged N links to attachments, used or ended by D | count, time | at start and once an hour at most, as links are made |
+| INFO | purged N links to attachments, ended by D | count, time | at start and once an hour at most, as links are made |
 | INFO | X deleted N messages for good in A | actor, account id, count | one line per request, a single delete or a batch, with the count of messages that went. Never which, never a folder. A request that deleted none writes none |
 
 Drafts are mail content and change nothing others see: not logged.
@@ -214,7 +214,8 @@ requests without, both as tokens per minute with a burst, in
 are in [LIMITS.md](../LIMITS.md) sections 1 to 3. The OpenAPI document
 names the `429` in its description and at every operation that takes a
 token. The line of this limit is the row above, once per caller when
-the limit engages, not per refused request.
+the limit engages, not per refused request, and not anew for a caller
+that goes on above its rate.
 
 ### 5.10 The MCP server
 

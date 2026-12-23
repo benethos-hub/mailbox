@@ -120,8 +120,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -217,8 +227,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -315,8 +335,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -518,8 +548,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -653,8 +693,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -791,8 +841,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -938,8 +998,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1067,8 +1137,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1216,8 +1296,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1355,8 +1445,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1485,8 +1585,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1626,8 +1736,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1767,8 +1887,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -1909,8 +2039,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2056,8 +2196,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2197,8 +2347,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2323,8 +2483,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2448,8 +2618,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2591,8 +2771,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2737,8 +2927,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -2866,8 +3066,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3033,8 +3243,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3174,8 +3394,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3382,8 +3612,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3414,16 +3654,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -3537,8 +3767,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3569,16 +3809,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -3695,8 +3925,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3727,16 +3967,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -3862,8 +4092,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -3894,16 +4134,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4011,8 +4241,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4043,16 +4283,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4169,8 +4399,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4201,16 +4441,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4328,8 +4558,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4360,16 +4600,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4481,8 +4711,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4513,16 +4753,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4654,8 +4884,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4686,16 +4926,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -4821,8 +5051,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -4853,16 +5093,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -5201,8 +5431,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -5233,16 +5473,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -5402,8 +5632,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -5434,16 +5674,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -5710,8 +5940,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -5742,16 +5982,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -5872,8 +6102,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -5904,16 +6144,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -6039,8 +6269,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -6071,16 +6311,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -6217,8 +6447,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -6249,16 +6489,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -6376,8 +6606,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -6408,16 +6648,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -6745,8 +6975,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -6777,16 +7017,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -6912,8 +7142,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -6944,16 +7184,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7088,8 +7318,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -7120,16 +7360,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7259,8 +7489,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -7291,16 +7531,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7428,8 +7658,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -7460,16 +7700,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7626,8 +7856,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -7658,16 +7898,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7794,8 +8024,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -7826,16 +8066,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -7983,8 +8213,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -8015,16 +8255,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -8279,8 +8509,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -8311,16 +8551,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -8468,8 +8698,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -8500,16 +8740,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -8665,8 +8895,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -8697,16 +8937,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -8832,8 +9062,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -8864,16 +9104,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9010,8 +9240,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9042,16 +9282,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9169,8 +9399,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9201,16 +9441,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9374,8 +9604,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9406,16 +9646,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9553,8 +9783,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9585,16 +9825,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9716,8 +9946,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9748,16 +9988,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -9893,8 +10123,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -9925,16 +10165,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -10087,8 +10317,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -10119,16 +10359,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -10299,8 +10529,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -10331,16 +10571,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -10467,8 +10697,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -10499,16 +10739,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -10633,8 +10863,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -10665,16 +10905,6 @@
           },
           "501": {
             "description": "The provider cannot do this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The provider failed or rejected the credentials",
             "content": {
               "application/json": {
                 "schema": {
@@ -10841,8 +11071,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -10977,8 +11217,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11116,8 +11366,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11263,8 +11523,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11392,8 +11662,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11531,8 +11811,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11781,8 +12071,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -11904,8 +12204,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -12002,8 +12312,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {
@@ -12096,8 +12416,18 @@
               }
             }
           },
+          "502": {
+            "description": "The provider failed or rejected the credentials, or the authorization server of connected apps answered what the service does not understand (`connect_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database or the authorization server of connected apps for now (`service_unavailable`), see Retry-After",
             "content": {
               "application/json": {
                 "schema": {

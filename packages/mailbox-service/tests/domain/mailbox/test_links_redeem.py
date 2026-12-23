@@ -208,20 +208,24 @@ def test_a_refused_link_is_logged_and_a_secret_that_is_none_is_not(
     assert not any(plain in r.getMessage() for r in ours)
 
 
-def test_the_purge_takes_the_links_used_and_ended(
+def test_the_purge_takes_the_links_that_ended_used_or_not(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     link = linked()
-    used, ended, kept = link.secret(), link.secret(), link.secret(expires_in=60)
+    used, _, kept = (
+        link.secret(expires_in=60),
+        link.secret(expires_in=60),
+        link.secret(),
+    )
     link.fetch(used)
     link.clock.tick(seconds=60)
-    assert ended
     store = link.services.repositories.links
     assert isinstance(store, InMemoryLinkRepository)
     with caplog.at_level(logging.INFO):
         link.services.links.purge()
     assert "purged 2 links to attachments" in caplog.text
-    assert kept and store.purge(link.clock.now) == 0
+    assert store.purge(link.clock.now) == 0
+    assert link.fetch(kept).status_code == 200
 
 
 def test_a_mail_server_that_fails_hands_the_link_back(
@@ -236,6 +240,8 @@ def test_a_mail_server_that_fails_hands_the_link_back(
     real = adapter.get_attachment
 
     async def down(*args: object, **kwargs: object) -> object:
+        # The purge that comes once an hour, while the bytes are read.
+        link.services.links.purge()
         raise ProviderUnavailableError("the mail server does not answer")
 
     monkeypatch.setattr(adapter, "get_attachment", down)

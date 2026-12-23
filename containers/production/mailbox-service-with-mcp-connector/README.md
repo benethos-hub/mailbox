@@ -261,6 +261,10 @@ the two PostgreSQL have no limit.
 their lines. Hydra's image names one version, so a pull brings no fix
 of Hydra: a newer one comes with the compose file of a newer release.
 
+`docker compose up` with a newer version migrates the database, and no
+older version opens it again. Before an update take the backup as above,
+while the old version still runs: it is the one to go back to.
+
 An update takes `compose.yaml` of the new version as well, fetched from
 its tag as in [Get the folder](#get-the-folder). The file of 0.19.0
 names the MCP server's program by a setting that is gone: a later

@@ -19,6 +19,9 @@ from ..config import Settings, load_settings, settings_file
 from .common import Commands
 
 T = TypeVar("T")
+
+# Whose headers of a proxy are believed while the setting names no one.
+LOCAL_PROXY = "127.0.0.1"
 # Seconds between two attempts to reach the database at start.
 START_RETRY = 2.0
 
@@ -65,7 +68,7 @@ def run(args: argparse.Namespace) -> None:
     from .. import assembly
     from ..data.logbook import LogBook
     from ..errors import MailboxServiceError
-    from ..logs import log_config, set_level, source_of
+    from ..logs import log_config, server_level, set_level, source_of
 
     settings = load_settings(args.env_file)
     if settings.connect_server and not settings.on_server:
@@ -113,8 +116,10 @@ def run(args: argparse.Namespace) -> None:
                 host=args.host or settings.host,
                 port=args.port or settings.port,
                 log_config=config,
-                log_level=level,
-                forwarded_allow_ips=settings.forwarded_allow_ips,
+                log_level=server_level(level),
+                # Named always: handed None, uvicorn reads a variable of
+                # its own, FORWARDED_ALLOW_IPS, that no document names.
+                forwarded_allow_ips=settings.forwarded_allow_ips or LOCAL_PROXY,
             )
         )
         # uvicorn set up the log anew, at the level of the configuration.

@@ -1,8 +1,10 @@
 """The newest lines of the service log, in memory, for the log page.
 
-A handler beside the one on stderr: it keeps the last ``KEPT`` records of
-this process, a noted secret masked in each. Nothing is stored, so a
-restart starts it empty.
+A handler beside the one on stderr: it keeps the last ``KEPT`` lines of
+requests and the last ``KEPT`` others of this process, a noted secret
+masked in each. Two stores, since anyone can make requests, and theirs
+would push out the warning somebody looks for. Nothing is stored on a
+disk, so a restart starts it empty.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from benethos_mailbox_common.log import redact
 
 from ..common import shown_text
 
+# How many lines of requests, and how many others.
 KEPT = 1000
 # What a line holds of its message at most, and as much of its traceback:
 # the start and the end. The log on stderr has the whole.
@@ -52,7 +55,8 @@ class LogBook(logging.Handler):
         console does. The assembly hands it in. Without it, the name."""
         super().__init__()
         self._source = source or (lambda name: name)
-        self._entries: deque[LogEntry] = deque(maxlen=kept)
+        self._requests: deque[LogEntry] = deque(maxlen=kept)
+        self._others: deque[LogEntry] = deque(maxlen=kept)
         self._seq = itertools.count(1)
         self._guard = threading.Lock()
 
@@ -64,8 +68,9 @@ class LogBook(logging.Handler):
                 trace = redact.redact(_TRACEBACK.formatException(record.exc_info))
                 message += "\n" + shown_text.cut(trace, LONGEST)
             at = datetime.fromtimestamp(record.created, UTC)
+            request = record.name == REQUESTS
             with self._guard:
-                self._entries.append(
+                (self._requests if request else self._others).append(
                     LogEntry(
                         next(self._seq),
                         at,
@@ -73,7 +78,7 @@ class LogBook(logging.Handler):
                         record.levelno,
                         self._source(record.name),
                         message,
-                        record.name == REQUESTS,
+                        request,
                     )
                 )
         except Exception:  # a log that fails must not fail the caller
@@ -81,4 +86,5 @@ class LogBook(logging.Handler):
 
     def newest_first(self) -> list[LogEntry]:
         with self._guard:
-            return list(reversed(self._entries))
+            kept = [*self._requests, *self._others]
+        return sorted(kept, key=lambda entry: entry.seq, reverse=True)

@@ -367,8 +367,10 @@ a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 
 The log page lists the newest lines of the service log, newest first,
 to the same admin alone: they name users, client addresses and
-accounts. The service keeps the last 1000 lines of its process in
-memory, so the page starts empty after a restart. Each line has its
+accounts. The service keeps the last 1000 lines of requests and the
+last 1000 others of its process in memory (2026-12-23), so a warning
+stays however many requests come after it, and the page starts empty
+after a restart. Each line has its
 time, level, source and message, a traceback with it, and every secret
 the service holds masked (CONCEPT 7.4). The filter bar searches the
 message and the source and sets the least level.

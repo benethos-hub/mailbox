@@ -4,6 +4,7 @@
 A request whose body is larger than ``MAX_BODY`` is refused with ``413``
 before the service reads it all: when its ``Content-Length`` says so,
 at once, and when it comes in chunks, as soon as it grows past the limit.
+A step of a sign-in may bring ``MAX_SIGN_IN_BODY``: anyone can send one.
 
 Requests are limited as tokens per minute with a burst of half as many.
 A signed-in caller counts per API token or per UI session, where its
@@ -47,6 +48,9 @@ from .urls import client_address, logged_path, refuse_nul
 
 # A request body that carries the largest mail the service sends.
 MAX_BODY = mail_sizes.MESSAGE_BYTES
+# One that carries a name, a password, a code or a passkey's answer, and
+# all that is read of a form before its session is known.
+MAX_SIGN_IN_BODY = 64 * 1024
 
 
 class BodyLimit:
@@ -54,47 +58,56 @@ class BodyLimit:
     refusal is an ``HTTPException`` that the front end of the request
     answers in its own way."""
 
-    def __init__(self, app: ASGIApp, limit: int | None = None) -> None:
+    def __init__(self, app: ASGIApp, unknown: Callable[[Request], bool]) -> None:
+        """``unknown``: whether nobody is known to send a request whose
+        body is read all the same, such as a step of a sign-in."""
         self._app = app
-        self._limit = MAX_BODY if limit is None else limit
+        self._limit = MAX_BODY
+        self._unknown = unknown
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
         declared = _content_length(scope)
+        limit = MAX_SIGN_IN_BODY if self._unknown(Request(scope)) else self._limit
         received = 0
 
         async def limited() -> Message:
             nonlocal received
-            if declared is not None and declared > self._limit:
-                raise self._too_large(scope)
+            if declared is not None and declared > limit:
+                raise self._too_large(scope, limit)
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self._limit:
-                    raise self._too_large(scope)
+                if received > limit:
+                    raise self._too_large(scope, limit)
             return message
 
         await self._app(scope, limited, send)
 
-    def _too_large(self, scope: Scope) -> HTTPException:
+    def _too_large(self, scope: Scope, limit: int) -> HTTPException:
         """The refusal, logged here: the domain never sees the request."""
         client = scope.get("client")
         self._activity(scope).record(
             said.BodyTooLarge(
                 by=someone(client[0] if client else None),
                 path=logged_path(scope.get("path", "")),
-                limit=self._limit,
+                limit=limit,
             )
         )
-        return HTTPException(
-            413, f"the request is larger than {sizes.megabytes(self._limit)}"
-        )
+        return HTTPException(413, f"the request is larger than {_named(limit)}")
 
     @staticmethod
     def _activity(scope: Scope) -> ActivityLog:
         return _activity(scope)
+
+
+def _named(limit: int) -> str:
+    """``limit`` as a message names it."""
+    if limit < sizes.MIB:
+        return f"{limit // 1024} KiB"
+    return sizes.megabytes(limit)
 
 
 def _content_length(scope: Scope) -> int | None:
@@ -117,7 +130,8 @@ UNLIMITED = frozenset({"/health"})
 @dataclass(frozen=True)
 class Refusal:
     """A request refused: when the next one would pass, and whether the
-    caller was refused for the first time since it last passed."""
+    caller was refused for the first time since it kept within the limit,
+    long enough for its burst to be whole again."""
 
     seconds: int
     first: bool
@@ -141,7 +155,7 @@ class Buckets:
         self._clock = clock
         self._max_callers = max_callers
         self._buckets: OrderedDict[str, TokenBucket] = OrderedDict()
-        # The callers refused since they last passed.
+        # The callers refused since their bucket was last full.
         self._refused: set[str] = set()
         # A page may be answered in a worker thread.
         self._lock = threading.Lock()
@@ -173,9 +187,13 @@ class Buckets:
                 gone, _ = self._buckets.popitem(last=False)
                 self._refused.discard(gone)
         self._buckets.move_to_end(caller)
+        rested = bucket.full()
         wait = bucket.take()
         if not wait:
-            self._refused.discard(caller)
+            # One that goes on above its rate passes a request with each
+            # token too: the limit engaged once, and is told once.
+            if rested:
+                self._refused.discard(caller)
             return None
         first = caller not in self._refused
         self._refused.add(caller)

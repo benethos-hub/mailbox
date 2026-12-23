@@ -28,7 +28,7 @@ Towards the callers of the service:
 | Requests with a credential | per API token, per UI session, per connected app of a user | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
 | Requests without a credential | per client address | 30 a minute, 15 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
 | Files of a page without a session | per client address, under `/ui/static` and `/ui/docs/static` | 120 a minute, 60 at once | `429 rate_limited` | four times `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
-| Request body | per request | 40 MiB | `413 payload_too_large` | fixed |
+| Request body | per request | 40 MiB, 64 KiB in the UI for a step of a sign-in and for a form without a known session | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
 | Ids in one request | per `get_message_summaries` and per `batch_messages` | 100, an id given twice counts once | `422` | fixed |
 | Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
@@ -103,7 +103,7 @@ The limits apply in this order. The first that refuses answers.
 1. **Before the app.** A request without a credential counts against its
    client address. A credential is any `Authorization` header on a path
    under `/v1` or a session of the UI the service knows. A request under
-   `/v1` that no valid token counted in step 3, a wrong one or a path
+   `/v1` that no valid token counted in step 2, a wrong one or a path
    that does not exist, counts against its address when it is answered,
    and is answered `429` when none is left. `/health` is never counted,
    `/v1/health` counts as every route of `/v1`.
@@ -118,9 +118,8 @@ The limits apply in this order. The first that refuses answers.
    against a limit of its own per address, four times as large, when the
    request carries no session, and not at all with one. So the files of
    the pages of a sign-in leave its steps their tries.
-2. **While the body is read.** A body above 40 MiB is refused as soon as
-   it grows past the limit.
-3. **The credential.**
+2. **The credential**, in the API before a byte of the body is read. So a caller
+   it does not know cannot make the service hold one.
    - API without a token: `401`. It counted against its address in
      step 1, and counts no failure.
    - API with a token: a wrong, expired or revoked token counts a
@@ -130,8 +129,9 @@ The limits apply in this order. The first that refuses answers.
      counts against the token.
    - API with the token of a connected app
      ([concept/connect.md](concept/connect.md)): as with an API token, and a valid one counts against its user and
-     app. A refused one answers `401` also while the address is locked
-     out, so that its app renews it, and still counts a failure. The
+     app. A refused one counts a failure as well, and answers `401` also
+     while the address is locked out, so that its app renews it. During
+     the lockout it counts nothing. The
      authorization server away answers `503` and counts no failure.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the
@@ -142,7 +142,15 @@ The limits apply in this order. The first that refuses answers.
    - UI with a session: the request counts against the session, a
      step of a sign-in against its address (step 1).
    - The UI's sign-in form: the address's lockout and the name's wait
-     first, then the password is hashed, two at a time.
+     first, then the password is hashed, two at a time. Both are asked
+     again once the hash is there. So forms sent at once learn the
+     outcome of 10 passwords and no more, and the others answer that the
+     limit is reached, right or wrong.
+3. **While the body is read.** A body above 40 MiB is refused as soon as
+   it grows past the limit. In the UI the limit is 64 KiB for what
+   anyone can send: a step of a sign-in, and a form without a known
+   session. Some pages read the fields of a form before they check the
+   session.
 4. **The domain.** Rights first (`403`, or `404` for an account the
    caller may not see). Then the discovery limit, or the send limit,
    where only mails that went out or may have count.
@@ -187,7 +195,8 @@ a credential: the page and the form. With 30 a minute per address that
 allows about 15 attempts a minute, and the tenth failure locks the
 address. The limit per name covers guessing from many addresses: 10
 failures at one name make it wait a minute, from anywhere, so its owner
-is never locked out for long. Two hashes at a time keep a flood of forms
+is never locked out for long. It holds for forms sent at once as for
+forms sent one after another. Two hashes at a time keep a flood of forms
 from taking the memory. The others wait.
 
 **Guessing a code.** A user with a second factor gets no session for the
@@ -260,7 +269,11 @@ lookup still counts.
 
 **The log.** Each limit writes one line when it engages, not one per
 refused request: a lockout when it starts and when it ends, a limit on
-requests when a caller first runs out. The limit on sends is the
+requests when a caller first runs out. It engages anew once the caller
+kept within it for as long as its burst takes to fill, about 30 seconds.
+One that goes on above its rate stays one line, though a request of it
+passes now and then. At 2 or 3 a minute the burst is one request, so
+each that passes counts as a new start. The limit on sends is the
 exception: each send it stops writes a line, and a record in the audit
 of sends. The access log has every refused request.
 

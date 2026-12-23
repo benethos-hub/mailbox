@@ -15,7 +15,7 @@ from fastapi.routing import APIRoute
 
 from ...domain.rights import permission_of
 from . import docs
-from .deps import authenticate
+from .deps import CallerFirst, authenticate
 from .errors import ACCOUNT_ERRORS, CALLER_ERRORS, RECORD_ERRORS, SWITCHED_ERRORS
 from .routes import (
     accounts,
@@ -50,6 +50,8 @@ def install(app: FastAPI) -> None:
     """
     app.include_router(health.router)
     app.include_router(docs.router)
+    # Before a body is read, and the route takes the caller found then.
+    app.add_middleware(CallerFirst, prefix=PREFIX)
     # Every /v1 route authenticates, even one that does not use the caller.
     protected = [Depends(authenticate)]
     # The document is not in itself, so it takes no right: any token.

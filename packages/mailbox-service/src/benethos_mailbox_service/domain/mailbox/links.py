@@ -269,7 +269,7 @@ class AttachmentLinks:
         return NotFoundError(LINK_GONE)
 
     def purge(self) -> None:
-        """Remove the links used or ended, and say how many."""
+        """Remove the links that ended, and say how many."""
         now = self._clock()
         count = self._store.purge(now)
         self._purged_at = now

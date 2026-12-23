@@ -89,8 +89,14 @@ class SignInThrottle:
 
     def failed(self, source: str) -> bool:
         """One more failed attempt. The ``limit``-th within ``window`` locks
-        the source out: then True."""
+        the source out: then True. During a lockout it counts nothing: the
+        lockout keeps its end and is told once."""
         now = self._clock()
+        until = self._locked.get(source)
+        if until is not None:
+            if until > now:
+                return False
+            del self._locked[source]
         failures = self._failures.pop(source, None) or deque()
         window = value_now(self._window)
         while failures and now - failures[0] > window:

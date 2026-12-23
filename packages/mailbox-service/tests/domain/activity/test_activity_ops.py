@@ -35,7 +35,7 @@ from benethos_mailbox_service.errors import (
 from benethos_mailbox_service.web import limits
 
 from ...clocks import Clock
-from ...conftest import ADMIN, CHEAP
+from ...conftest import ADMIN, CHEAP, bearer_for
 from ...imap_fake import FakeMailBox
 from ..conftest import Receiver
 from ..discovery_fake import ISPDB, FakeSource, service
@@ -315,7 +315,8 @@ def test_a_body_too_large_is_logged_by_the_web_layer(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.setattr(limits, "MAX_BODY", 1024 * 1024)
-    client = TestClient(create_app(settings, services))
+    client = TestClient(create_app(settings, services), headers=bearer_for(services))
+    caplog.clear()
     answer = client.post("/v1/webhooks", content=b"x" * (1024 * 1024 + 1))
     assert answer.status_code == 413
     assert lines(caplog) == [

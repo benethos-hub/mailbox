@@ -18,7 +18,7 @@ Part of the [concept](../CONCEPT.md): sections 7 to 7.4 and 7.6 to 7.8.
 | TOTP secret of a device | made by the service when the device is added | until the device is removed |
 | Recovery codes of the second factor | made by the service, stored as keyed hashes only | until used or made anew |
 | Signing secret of a webhook | made by the service, shown once | until renewed or the webhook is removed |
-| Secret of a link to an attachment | made by the service, shown once, stored as a digest only | until used or ended |
+| Secret of a link to an attachment | made by the service, shown once, stored as a digest only | until it ends, good for one use |
 | Token of a connected app | issued by the authorization server, never stored by the service: what the server said of it is kept 30 seconds in memory, found by a digest | as the authorization server sets it |
 
 The MCP server stores **none** of these. Its program `token` holds its own
@@ -375,6 +375,9 @@ account and re-issuing every token.
   refuses while the service runs,
   migrates an older schema forward, and refuses a newer one. On a new
   machine, `--recovery-key` also stores the KEK in the new key provider.
+  The provider `env` cannot store one: unless its variable holds that key
+  already, the restore is refused before anything is written
+  (2026-12-23).
 - **`benethos-mailbox-service backup verify <file>`** decrypts and checks a
   backup without restoring it. A backup that was never tested is a hope,
   not a backup.
