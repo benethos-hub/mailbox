@@ -251,6 +251,19 @@ async def test_a_large_mail_sends_its_files_one_by_one(graph: FakeGraph) -> None
     assert result.sent_copy is not None
 
 
+@pytest.mark.parametrize("reply", ["x", "7", "-1", ""])
+async def test_a_reply_to_a_request_nobody_made_is_microsofts_failure(
+    reply: str,
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        one = {"id": reply, "status": 200, "body": {"id": "m1"}}
+        return httpx.Response(200, json={"responses": [one]})
+
+    client = Graph(Tokens(TOKEN), ApiClient(transport=httpx.MockTransport(answer)))
+    with pytest.raises(ProviderError, match="nobody made"):
+        await client.batch(["/me/messages/m1"], Batch[GraphMessage])
+
+
 async def test_a_large_mail_is_taken_apart_beside_the_other_requests(
     graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
 ) -> None:

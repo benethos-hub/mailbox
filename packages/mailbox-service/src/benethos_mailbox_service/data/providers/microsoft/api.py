@@ -21,6 +21,7 @@ from ....errors import (
     ChangesExpiredError,
     MailboxServiceError,
     NotFoundError,
+    ProviderError,
 )
 from ...models import FolderRole
 from ...protocols import (
@@ -183,9 +184,14 @@ class Graph(TokenApi):
             answer = await self.read(
                 batch, "POST", "/$batch", json_body={"requests": requests}
             )
+            asked = {str(n): n for n, _ in chunk}
             for reply in answer.responses:
+                if reply.id not in asked:
+                    raise ProviderError(
+                        "microsoft answered a request of a batch nobody made"
+                    )
                 if reply.status == 200 and reply.body is not None:
-                    bodies[int(reply.id)] = reply.body
+                    bodies[asked[reply.id]] = reply.body
         return bodies
 
     async def upload(self, url: str, data: bytes) -> None:
