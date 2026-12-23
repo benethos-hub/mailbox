@@ -1541,6 +1541,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a mail whose HTML no text can be made of
   counts its attempts and ends as `failed`, and the mail behind it is read.
   Such a mail ended the worker, at every start anew.
+- `benethos-mailbox-agents`: a page of the cockpit shows a mark of
+  direction or a control character in the code a loop waits with as its
+  escape, as in every other value of a state.
 
 ## [0.19.0] - 2026-12-20
 

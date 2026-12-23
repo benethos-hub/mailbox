@@ -337,7 +337,8 @@ def row(file: Instance, now: datetime) -> Row:
         stage=safe_text(stage),
         version=safe_text(version),
         state=state,
-        wait=shown and replace(shown, what=safe_text(shown.what)),
+        wait=shown
+        and replace(shown, what=safe_text(shown.what), note=safe_text(shown.note)),
         progress=progress,
         counts=tuple(Count(state, count) for state, count in counts.items()),
         labels=tuple(Count(safe_text(label), count) for label, count in labels.items()),
