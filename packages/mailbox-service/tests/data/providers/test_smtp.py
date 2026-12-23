@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import smtplib
 
 import pytest
@@ -23,7 +24,7 @@ from benethos_mailbox_service.errors import (
 )
 
 from ...imap_fake import FakeMailBox
-from ...smtp_fake import FakeSmtpServer
+from ...smtp_fake import FakeSmtpConnection, FakeSmtpServer
 
 SERVER = Server("smtp.example.com", 465, "tls")
 LOGIN = SmtpLogin("me@example.com", "secret")
@@ -73,6 +74,19 @@ def test_a_refused_xoauth2_token_is_a_rejected_login() -> None:
     fake = FakeSmtpServer(password="fresh token")
     with pytest.raises(ProviderAuthError):
         session(fake).verify(SmtpLogin("me@example.com", "stale", "xoauth2"))
+
+
+def test_a_challenge_that_is_no_base64_is_the_servers_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """smtplib decodes what a 334 carries."""
+
+    def auth(self: FakeSmtpConnection, *args: object, **kwargs: object) -> None:
+        base64.decodebytes(b"abc")
+
+    monkeypatch.setattr(FakeSmtpConnection, "auth", auth)
+    with pytest.raises(ProviderError, match="cannot be read"):
+        session(FakeSmtpServer()).verify(SmtpLogin("me@example.com", "t", "xoauth2"))
 
 
 def test_xoauth2() -> None:

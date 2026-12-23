@@ -163,3 +163,22 @@ def test_ending_quietly_when_the_connection_is_gone() -> None:
     one = session(FakePop3Server())
     one._connection = Gone()
     one.logout()  # no error
+
+
+@pytest.mark.parametrize("line", [b"", b"IMPLEMENTATION M\xfcller"])
+def test_capabilities_that_cannot_be_read_are_the_servers_failure(line: bytes) -> None:
+    """Through poplib itself, which reads each line as a word in ASCII."""
+
+    class Answering(poplib.POP3):
+        def __init__(self) -> None:
+            pass
+
+        def _longcmd(self, command: str) -> Any:
+            return b"+OK", [line], 0
+
+        def quit(self) -> bytes:
+            return b"+OK"
+
+    one = Pop3Session(SERVER, connection_factory=lambda server, timeout: Answering())
+    with pytest.raises(ProviderError, match="cannot be read"):
+        one.read_capabilities()

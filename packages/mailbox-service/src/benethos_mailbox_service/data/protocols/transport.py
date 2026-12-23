@@ -185,3 +185,7 @@ def transport_errors() -> Iterator[None]:
         raise BadRequestError(
             "a value beyond ASCII cannot go to the mail server"
         ) from None
+    except (ValueError, LookupError):
+        # A library that trips over what the server sent, such as an empty
+        # line or a challenge that is no base64.
+        raise unreadable() from None

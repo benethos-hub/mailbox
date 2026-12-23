@@ -189,7 +189,7 @@ def quietly_logout(client: Any) -> None:
 
 
 def uidvalidity(answer: Any) -> int:
-    """What SELECT reported. A server must report it (RFC 3501), and
+    """What SELECT or STATUS reported. A server must report it (RFC 3501), and
     without it no id of this adapter can be made."""
     value = answer.get(b"UIDVALIDITY")
     if value is None:

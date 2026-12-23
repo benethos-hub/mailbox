@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from imapclient import imap_utf7
 
 from ..transport import text
-from .responses import atom, capabilities, quietly, translated
+from .responses import atom, capabilities, quietly, translated, uidvalidity
 from .values import FolderState, Namespace, RawFolder, command_folder
 
 if TYPE_CHECKING:
@@ -59,7 +59,7 @@ class Folders:
             status = self._session.client().folder_status(folder, items)
         highest = status.get(b"HIGHESTMODSEQ")
         return FolderState(
-            uidvalidity=int(status[b"UIDVALIDITY"]),
+            uidvalidity=uidvalidity(status),
             uidnext=int(status.get(b"UIDNEXT", 0)),
             messages=int(status.get(b"MESSAGES", 0)),
             highest_modseq=int(highest) if highest is not None else None,
