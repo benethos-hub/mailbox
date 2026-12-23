@@ -109,6 +109,47 @@ async def test_mail_of_an_account_not_granted_for_a_while_is_taken_up(
     assert two.store.waiting() is None
 
 
+async def test_mail_of_an_account_that_may_not_be_read_for_a_while_is_taken_up(
+    two: Wired,
+) -> None:
+    """``/me`` still names it for its other rights, the feed does not."""
+    run = worker(two, Echo(settings(stage="full")))
+    await run.run_pass()
+    cursor = two.store.cursor()
+    two.service.unread = {OTHER}
+    arrives(two, "gap")
+    await run.run_pass()
+    assert two.store.message(ref("gap")) is None
+    assert two.store.cursor() == cursor
+    waiting = two.store.waiting()
+    assert waiting is not None and waiting.code == "account_unavailable: acc2"
+
+    two.service.unread = set()
+    two.clock.advance(hours=1)
+    await run.run_pass()
+
+    assert state(two, "gap") == ("done", 0)
+    assert two.store.cursor() == two.service.state
+
+
+@pytest.mark.parametrize("expired", [False, True])
+async def test_an_account_never_read_is_not_missed(two: Wired, expired: bool) -> None:
+    """One granted for other rights alone from the start holds nothing up,
+    neither the feed nor the backfill after one that expired."""
+    two.service.unread = {OTHER}
+    run = worker(two, Echo(settings(stage="full")))
+    await run.run_pass()
+    if expired:
+        gap(two)
+    arrives(two, "a1", account_id="acc1")
+    await run.run_pass()
+
+    assert state(two, "a1", "acc1") == ("done", 0)
+    assert two.store.message(ref("gap")) is None
+    assert two.store.cursor() == two.service.state
+    assert two.store.waiting() is None
+
+
 async def test_a_pass_cut_off_where_an_account_is_missing_loses_no_event(
     two: Wired,
 ) -> None:

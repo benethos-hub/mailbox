@@ -21,8 +21,10 @@ version: one of another version than the agents' ends the worker
    list a folder, such as POP3 the sent folder, has none to give and is
    left out. An account not granted for the moment needs the same without
    an expired feed (2026-12-23): the service leaves its changes out of the
-   feed without a word, and the state moves past them. So after each read
-   the accounts granted are asked, and one that is missing, of `ACCOUNTS`
+   feed without a word, and the state moves past them. The same holds for
+   one granted for other rights than reading: `GET /v1/me` still names it.
+   So after each read the accounts granted are asked, those alone that
+   name `list_all_changes`, and one that is missing, of `ACCOUNTS`
    or of those the cursor was read for, is owed its mail of
    `BACKFILL_DAYS`, logged as `feed.account_left_out`. An account that is
    gone for good holds the cursor in the state file until it is taken out

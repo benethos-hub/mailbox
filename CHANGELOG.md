@@ -1587,7 +1587,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: mail that arrives in an account while it is
   not granted to the agent's user is taken up once the grant is back, that
   of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
-  read on past it without a word. The state file goes to schema 12.
+  read on past it without a word. The state file goes to schema 12. The
+  same holds where the right to read alone is taken away.
 - `benethos-mailbox-agents`: the help of `--env-file` says that the layout
   of the working directory decides which settings file is read, not whether
   a file is there.

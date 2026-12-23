@@ -136,11 +136,11 @@ def start(cls: type[Agent], settings: Settings) -> Agent:
 class Accounts(Protocol):
     """What :func:`accounts_of` reads of the mailbox service."""
 
-    async def accounts(self) -> tuple[str, ...]:
-        """The ids of the accounts the user is granted."""
+    async def in_feed(self) -> tuple[str, ...]:
+        """The ids of the accounts whose changes the feed names."""
 
 
 async def accounts_of(settings: Settings, mailbox: Accounts) -> list[str]:
     """The accounts an agent works on: those the settings name, or else
-    every account the user is granted."""
-    return settings.accounts or list(await mailbox.accounts())
+    every account the user may read."""
+    return settings.accounts or list(await mailbox.in_feed())
