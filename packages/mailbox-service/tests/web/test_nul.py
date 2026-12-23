@@ -1,15 +1,27 @@
 """A NUL in what a request carries. PostgreSQL takes none in a text, so
 none in a path or a query of a signed-in caller goes further than the
-sign-in."""
+sign-in, and none anywhere is a failure of the service.
+``tests/postgres/test_server_nul.py`` holds the service on PostgreSQL to
+the same."""
 
 from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Message
 
 from ..conftest import admin_bearer, bearer_for
+from ..nul_helpers import (
+    World,
+    refused_connect_is_audited,
+    walk_the_api,
+    walk_the_pages,
+)
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -19,6 +31,13 @@ REFUSED = {
         "message": "the path or the query holds a NUL character",
     }
 }
+
+
+@pytest.fixture
+def world(messages: list[Message], tmp_path: Path) -> Iterator[World]:
+    built = World(messages, storage="sqlite", data_dir=tmp_path)
+    yield built
+    built.services.close()
 
 
 @pytest.mark.parametrize(
@@ -65,3 +84,34 @@ def test_the_sign_in_comes_first(app_client: TestClient, services: Services) -> 
     page = app_client.get("/ui/users/a%00b", follow_redirects=False)
     assert page.status_code == 303
     assert page.headers["location"].startswith("/ui/login?next=")
+
+
+def test_a_nul_in_any_input_of_the_api_is_no_failure(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with TestClient(world.app, raise_server_exceptions=False) as client:
+        walked = walk_the_api(world, client, monkeypatch)
+    assert walked.failed == []
+    # The secret of a link is its credential: nobody signs in there.
+    assert walked.let_through == {"GET /v1/links/{secret}"}
+
+
+def test_a_nul_in_any_input_of_the_pages_is_no_failure(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with TestClient(world.app, raise_server_exceptions=False) as client:
+        walked = walk_the_pages(world, client, monkeypatch)
+    assert walked.failed == []
+    # The steps of a sign-in, which read no session.
+    assert walked.let_through == {
+        "GET /ui/login/code",
+        "GET /ui/connect/login",
+        "GET /ui/connect/consent",
+        "GET /ui/oauth/{provider}/callback",
+    }
+
+
+def test_a_refused_connect_with_a_nul_is_in_the_audit(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    refused_connect_is_audited(world, caplog)

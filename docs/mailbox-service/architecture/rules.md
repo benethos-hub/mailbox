@@ -262,6 +262,13 @@ fix that first, and say so.
 - A failure the service did not cause (a provider down, a bad address)
   is a subclass with a code of its own. A failure it did cause is a
   bug, reaches the log with its traceback, and answers 500.
+- A NUL in what a caller sends is no failure of the service. PostgreSQL
+  takes none in a text, SQLite does. `signed_in` in `web/limits.py`,
+  which every signed-in request passes, refuses one in the path or the
+  query. An id in a body or a form that holds one names no record
+  (`SqlRows` of `mailbox-common`), and the audit writes it as its
+  escape. `tests/web/test_nul.py` sends one to every input there is on
+  SQLite, `tests/postgres/test_server_nul.py` on PostgreSQL.
 
 ## 11. State and time
 

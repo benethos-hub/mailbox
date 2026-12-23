@@ -33,8 +33,9 @@ from ...conftest import (
     create_account,
     memory_of,
 )
+from ...request_helpers import FILLED
+from ...route_helpers import iter_route_contexts
 from ...ui_helpers import csrf_of, sign_in
-from .route_helpers import iter_route_contexts
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -79,33 +80,6 @@ EVERY_USER_CHANGES = {
 }
 # Not walked: the sign-in and sign-out, and the files of every page.
 NOT_WALKED = {"/ui/login", "/ui/login/code", "/ui/logout", "/ui/static"}
-# A form whose empty fields the route refuses before it asks for the
-# right. Filled, the refusal can come only from the right. A value in
-# braces is the id of a record of the walk.
-HOOK = {"url": "https://hooks.example.org/mail", "events": "message.created"}
-FILLED: dict[str, dict[str, str | list[str]]] = {
-    "/ui/accounts": {
-        "email": "added@example.org",
-        "display_name": "Added",
-        "provider": "memory",
-    },
-    "/ui/accounts/{account_id}/mail/{message_id}/keywords": {"add": "project-x"},
-    "/ui/accounts/{account_id}/mail/{message_id}/move": {"folder": "archive"},
-    "/ui/accounts/{account_id}/mail/batch": {"ids": ["m1"], "action": "read"},
-    "/ui/accounts/{account_id}/folders": {"name": "Projects"},
-    "/ui/accounts/{account_id}/folders/change": {
-        "folder": "archive",
-        "name": "Papers",
-        "was_name": "Archive",
-    },
-    "/ui/users/batch": {"user": ["{user_id}"], "action": "disable"},
-    # Asks for the right first, filled so that nothing else could refuse it.
-    "/ui/users/{user_id}/about": {"name": "renamed", "description": "By the walk"},
-    "/ui/users/{user_id}/tokens/revoke": {"token": ["{token_id}"]},
-    "/ui/users/{user_id}/connections/{app_id}/end": {},
-    "/ui/webhooks": {**HOOK, "every": "1"},
-    "/ui/webhooks/{webhook_id}": {**HOOK, "every": "1"},
-}
 REFUSED = {400, 403, 404}
 # The two refusals that say a right is missing: by its name, and for an
 # account none of the user's rights reaches, as if there were none.

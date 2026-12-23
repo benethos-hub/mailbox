@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable, Iterator
-from typing import Any, NoReturn
+from typing import NoReturn
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,42 +26,11 @@ from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
 from benethos_mailbox_service.errors import ForbiddenError
 
 from ...conftest import ADMIN, CHEAP, bearer_for, create_account, memory_of
+from ...request_helpers import BODIES, HOOK, QUERIES
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
 MCP = "https://mcp.example.org/mcp"
-HOOK = {"url": "https://hooks.example.org/mail"}
-GRANT = {"accounts": ["*"], "allow": ["mail.read"]}
-
-# A body the document takes, for each operation that has one, so nothing
-# but the right can refuse it.
-BODIES: dict[str, Any] = {
-    "batch_messages": {"ids": ["m1"], "action": "delete"},
-    "create_account": {"provider": "memory", "email": "new@example.org"},
-    "create_draft": {"subject": "A draft"},
-    "create_folder": {"name": "Projects"},
-    "create_role": {"id": "made", "grants": [GRANT]},
-    "create_token": {"name": "made"},
-    "create_user": {"name": "made"},
-    "create_webhook": HOOK,
-    "discover_account": {"email": "someone@example.org"},
-    "get_message_summaries": {"ids": ["m1"]},
-    "replace_role": {"grants": [GRANT]},
-    "send_draft": {},
-    "send_message": {"to": [{"email": "boss@example.org"}], "text": "Hello"},
-    "set_password": {"password": "a long passphrase for this"},
-    "share_attachment": {},
-    "start_device_oauth": {},
-    "update_account": {"display_name": "Renamed"},
-    "update_draft": {"subject": "Changed"},
-    "update_folder": {"name": "Renamed"},
-    "update_message": {"seen": True},
-    "update_user": {"description": "Changed"},
-    "update_webhook": {"url": "https://elsewhere.example.org/"},
-}
-
-# What a query must name.
-QUERIES = {"list_threads": {"folder": "inbox"}}
 
 # Rights of the service with no route of the API: the pages alone use them.
 PAGES_ALONE: dict[str, Callable[[Services, Access], object]] = {

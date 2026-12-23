@@ -842,6 +842,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   character, on PostgreSQL as on SQLite. Every control character in a
   record stands as its escape, as in the log: an address `a` NUL `b` as
   `a\x00b`.
+- REST API and UI on PostgreSQL: an id with a NUL character in a body or
+  a form answers that there is no such record, as on SQLite: `account_id`
+  of `POST /v1/oauth/{provider}/device`, and in the UI the account of a
+  sign-in, the role to load and the tokens to revoke.
 - REST API: `GET /v1/users/{user_id}/connections` and `DELETE
   /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
   without the right also while the service names no authorization
