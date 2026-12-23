@@ -28,7 +28,7 @@ from benethos_mailbox_service.data.providers import (
     build_provider,
     sign_in,
 )
-from benethos_mailbox_service.data.providers.gmail import GmailProvider
+from benethos_mailbox_service.data.providers.gmail import GmailProvider, reading
 from benethos_mailbox_service.data.providers.microsoft import (
     endpoints as microsoft_endpoints,
 )
@@ -126,6 +126,29 @@ async def test_after_a_forgotten_history_the_new_ones_say_so(gmail: FakeGmail) -
     found = await adapter(gmail).folder_changes("INBOX", None, since)
     created = {m.id: m.created for m in found.changed}
     assert created[older] is None and created[newer] is not None
+
+
+async def test_a_folder_is_read_to_its_last_page(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    ids = {gmail.add_message() for _ in range(5)}
+    assert set(await adapter(gmail).folder_contents("INBOX")) == ids
+
+
+async def test_the_history_is_read_to_its_last_page(
+    gmail: FakeGmail, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What lies beyond the first page would never be told: the token
+    moves on to the newest."""
+    monkeypatch.setattr(reading, "PAGE_SIZE", 2)
+    provider = adapter(gmail)
+    token = (await provider.folder_changes("INBOX", None)).token
+    new = [gmail.add_message() for _ in range(5)]
+    found = await provider.folder_changes("INBOX", token)
+    assert [m.id for m in found.changed] == new
+    after = await provider.folder_changes("INBOX", found.token)
+    assert after.changed == [] and after.removed == []
 
 
 async def test_a_history_gmail_no_longer_keeps(gmail: FakeGmail) -> None:

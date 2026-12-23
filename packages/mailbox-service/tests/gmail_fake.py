@@ -155,7 +155,7 @@ class FakeGmail:
             case _, ["messages", *rest]:
                 return self._messages_route(method, rest, query, body)
             case _, ["drafts", *rest]:
-                return self._drafts_route(method, rest, body)
+                return self._drafts_route(method, rest, query, body)
             case "GET", ["threads", thread_id]:
                 return self._thread(thread_id, query)
         return _not_routed()
@@ -205,10 +205,12 @@ class FakeGmail:
                 return self._delete(message_id)
         return _not_routed()
 
-    def _drafts_route(self, method: str, rest: list[str], body: Any) -> httpx.Response:
+    def _drafts_route(
+        self, method: str, rest: list[str], query: dict[str, list[str]], body: Any
+    ) -> httpx.Response:
         match method, rest:
             case "GET", []:
-                return self._list_drafts()
+                return self._list_drafts(query)
             case "POST", []:
                 return self._save_draft(None, body)
             case "PUT", [draft_id]:
@@ -267,17 +269,9 @@ class FakeGmail:
             found = [m for m in found if not {"TRASH", "SPAM"} & set(m["labelIds"])]
         for term in shlex.split(query.get("q", [""])[0]):
             found = [m for m in found if _matches(m, term)]
-        start = int(query.get("pageToken", ["0"])[0])
-        size = int(query.get("maxResults", ["100"])[0])
-        page = found[start : start + size]
-        answer: dict[str, Any] = {"resultSizeEstimate": len(found)}
-        if page:
-            answer["messages"] = [
-                {"id": m["id"], "threadId": m["threadId"]} for m in page
-            ]
-        if start + size < len(found):
-            answer["nextPageToken"] = str(start + size)
-        return _ok(answer)
+        named = [{"id": m["id"], "threadId": m["threadId"]} for m in found]
+        answer = _page("messages", named, query)
+        return _ok({"resultSizeEstimate": len(found), **answer})
 
     def _get(self, message_id: str, query: dict[str, list[str]]) -> httpx.Response:
         found = self.messages.get(message_id)
@@ -361,12 +355,12 @@ class FakeGmail:
 
     # --- drafts ---------------------------------------------------------------------
 
-    def _list_drafts(self) -> httpx.Response:
+    def _list_drafts(self, query: dict[str, list[str]]) -> httpx.Response:
         drafts = [
             {"id": d, "message": {"id": m, "threadId": self.messages[m]["threadId"]}}
             for d, m in self.drafts.items()
         ]
-        return _ok({"drafts": drafts} if drafts else {})
+        return _ok(_page("drafts", drafts, query))
 
     def _save_draft(self, draft_id: str | None, body: dict[str, Any]) -> httpx.Response:
         if draft_id is not None and draft_id not in self.drafts:
@@ -393,10 +387,21 @@ class FakeGmail:
         if start < self.oldest:
             return _missing()
         records = [h for h in self.history if int(h["id"]) > start]
-        answer: dict[str, Any] = {"historyId": str(self.history_id)}
-        if records:
-            answer["history"] = records
-        return _ok(answer)
+        answer = _page("history", records, query)
+        return _ok({"historyId": str(self.history_id), **answer})
+
+
+def _page(name: str, found: list[Any], query: dict[str, list[str]]) -> dict[str, Any]:
+    """One page of a list as Gmail answers it: no list where it is empty,
+    and the token of the next where there is one."""
+    start = int(query.get("pageToken", ["0"])[0])
+    end = start + int(query.get("maxResults", ["100"])[0])
+    answer: dict[str, Any] = {}
+    if found[start:end]:
+        answer[name] = found[start:end]
+    if end < len(found):
+        answer["nextPageToken"] = str(end)
+    return answer
 
 
 def _part(part: Any) -> dict[str, Any]:
