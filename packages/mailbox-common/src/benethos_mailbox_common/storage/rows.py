@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 import sqlalchemy as sa
 
+from . import dialect
+
 if TYPE_CHECKING:
     from .database import Database
 
 
 T = TypeVar("T")
-
-_NUL = "\x00"
 
 
 class SqlRows(Generic[T]):
@@ -60,7 +60,7 @@ class SqlRows(Generic[T]):
         return row
 
     def exists(self, row_id: str) -> bool:
-        if _NUL in row_id:
+        if not dialect.storable(row_id):
             return False
         with self._db.connected() as conn:
             found = conn.execute(
@@ -79,10 +79,9 @@ class SqlRows(Generic[T]):
             raise self._db.errors.missing(self._what, row_id)
 
     def _must_be_one(self, row_id: str) -> None:
-        """An id with a NUL is one of a missing record: no row has one,
-        and PostgreSQL would refuse the question, since it takes none in
-        a text."""
-        if _NUL in row_id:
+        """An id no row may hold (``dialect.storable``) is one of a
+        missing record, and the database is not asked."""
+        if not dialect.storable(row_id):
             raise self._db.errors.missing(self._what, row_id)
 
     @property

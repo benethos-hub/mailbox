@@ -61,7 +61,7 @@ packages/mailbox-common/
                         #   subclasses of them
       dialect.py        # the types of the columns, and where SQLite and
                         #   PostgreSQL write differently: upserts,
-                        #   greater, in_chunks, begin_at_once,
+                        #   greater, in_chunks, storable, begin_at_once,
                         #   count_on_from, reading_fixed
       database.py       # Database: an engine on the one connection,
                         #   transactions, the revisions on open, purge,

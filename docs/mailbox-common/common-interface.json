@@ -459,6 +459,9 @@
     },
     "reading_fixed": {
       "signature": "(connection: 'sa.Connection') -> 'sa.Connection'"
+    },
+    "storable": {
+      "signature": "(value: 'str') -> 'bool'"
     }
   },
   "benethos_mailbox_common.storage.errors": {

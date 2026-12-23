@@ -145,8 +145,9 @@ def test_in_chunks_keeps_each_value_once_in_its_order() -> None:
 
 
 def test_in_chunks_leaves_out_a_text_no_row_holds() -> None:
-    assert list(in_chunks(["a", "a\x00b", "b", "\x00"])) == [["a", "b"]]
-    assert list(in_chunks(["\x00"])) == []
+    assert list(in_chunks(["a", "a\x00b", "b", "\ud800", "ü"])) == [["a", "b", "ü"]]
+    assert list(in_chunks(["\x00", "x\udfff"])) == []
+    assert list(in_chunks([3, 4])) == [[3, 4]]
 
 
 def test_a_transaction_begins_as_a_writer_on_sqlite(engine: sa.Engine) -> None:
