@@ -1455,6 +1455,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   characters, line breaks beyond ASCII and the marks that turn a text
   around as JSON escapes, as the other lines write them as escapes. A
   text of a stranger no longer looks like two lines to a collector.
+- The text of an HTML mail: a style is read in ASCII alone, as a
+  browser reads it. `font-size` with digits of another script hid a text
+  a person sees, or showed one a person does not see.
 
 ## [0.19.0] - 2026-12-20
 
