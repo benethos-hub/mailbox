@@ -74,7 +74,8 @@ services:
 An instance of the MCP server names its own limit in its block of the
 same file, which replaces the one of `mcp.yaml`. `docker compose up -d`
 applies it. With another limit of the service, the 1.5 of the alert
-`MailboxMemoryHigh` changes as well (section 6).
+`MailboxMemoryHigh` changes as well (section 6), and again after every
+print of the file.
 
 ## 2. The measured run
 

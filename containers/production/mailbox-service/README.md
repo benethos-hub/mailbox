@@ -553,7 +553,9 @@ docker compose exec -T mailbox-service benethos-mailbox-service alert-rules > ma
 ```
 
 Prometheus loads the file through `rule_files: [mailbox.rules.yml]`.
-Print it again after an update of the service.
+Print it again after an update of the service, and make a change of
+your own in it, such as another threshold, once more: the new print has
+the values of this project.
 
 - `MailboxAccountNeedsALook`: an account needs a look when it is not
   connected, the service cannot use it, its last pass failed, or a send
