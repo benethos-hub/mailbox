@@ -32,7 +32,8 @@ section numbers the items name.
   decided 2026-11-09, done: `MAILBOX_MCP_CATALOGUE=true` lists every
   tool and refuses every call but `server_status`, and `--list-tools`
   prints the tools as a client lists them, kept in
-  `docs/mailbox-mcp/mcp-tools.json`
+  `docs/mailbox-mcp/mcp-tools-token.json`, since the three programs one
+  record for each
 - **The MCP server reads its tokens from files as well**, done
   2026-11-23: `MAILBOX_SERVICE_TOKEN_FILE` and
   `MAILBOX_MCP_BEARER_TOKEN_FILE`, such as a container secret, in place
@@ -45,7 +46,8 @@ section numbers the items name.
   `source` in place of `data` in the `attachments` of `create_draft`,
   `update_draft` and `send_message`, read from the folders of
   `MAILBOX_MCP_ATTACH_DIRS` or fetched below an address of
-  `MAILBOX_MCP_ATTACH_URLS`, both off unless set
+  `MAILBOX_MCP_ATTACH_URLS`, both off unless set, both of the program
+  `token` since the three programs
   ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
   `content_type` takes the type of its name's ending. Live-checked in
   `live/mailbox-mcp/mcp_stdio.py`
@@ -71,8 +73,15 @@ section numbers the items name.
   has its own settings, its own start and its own settings template,
   and a setting of another program stops the start by its name. The
   modules sit in folders by subject
+- **A file to attach fetched per caller (8)**, decided 2026-12-21,
+  done: in `passthrough` and `oauth` a tool attaches a file by its URL
+  below the addresses the service names for the caller in `/v1/me`,
+  the setting `attach_urls` and the user's own, never by a path.
+  `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` and
+  `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` cap the files fetched at once
+  ([the service's part](mailbox-service.md))
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an
-attachment, the sender check, the outbox and the summaries of several
-messages.
+attachment, the sender check, the outbox, the summaries of several
+messages and where a file to attach may be fetched from, per caller.
