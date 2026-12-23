@@ -20,7 +20,8 @@ packages/mailbox-common/
       plaintext.py      # the visible text of an HTML body, and the text
                         #   of a mail: the mail page shows it, the
                         #   models of the MCP server and the agents
-                        #   read it
+                        #   read it. UnreadableError: no text can be
+                        #   made of a body, that one mail's matter
       _html/            # what it knows of HTML and CSS: elements.py,
                         #   which are shown and what their tags end,
                         #   styles.py, what an inline style hides and

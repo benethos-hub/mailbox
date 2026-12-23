@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from benethos_mailbox_client import MailboxClient
+from benethos_mailbox_common.mail import plaintext
 from benethos_mailbox_mcp import tools
 from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.serving import server
@@ -91,6 +92,23 @@ async def make_client(
 
     with tools.calling(client):
         yield make
+
+
+@pytest.fixture
+def no_text_of(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """From the call on, no text can be made of HTML that holds the word
+    it is given, as for a mail the reading of HTML fails at."""
+    reads = plaintext.from_html
+
+    def fail_at(word: str) -> None:
+        def from_html(html: str) -> str:
+            if word in html:
+                raise plaintext.UnreadableError("no text can be made of the HTML")
+            return reads(html)
+
+        monkeypatch.setattr(plaintext, "from_html", from_html)
+
+    return fail_at
 
 
 class Call(NamedTuple):

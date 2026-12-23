@@ -11,6 +11,7 @@ import anyio
 import pytest
 
 from benethos_mailbox_common.values import secret
+from benethos_mailbox_mcp.callers.store import IDLE
 from benethos_mailbox_mcp.errors import (
     AWAY_FOR_A_CALLER,
     MAY_BE_DONE_FOR_A_CALLER,
@@ -102,6 +103,22 @@ async def test_a_caller_whose_rights_grew_is_told_alone(
     ]
     assert len(changed) == 1
     assert "usr_alice, 1 client told" in changed[0]
+
+
+async def test_a_caller_that_only_listens_keeps_its_session(
+    alice_and_bob: Service,
+) -> None:
+    """Its stream is open for longer than an idle caller is kept, and
+    another caller comes in."""
+    clock = Seconds()
+    received: dict[str, list[str]] = {ALICE: []}
+    with serving(app_of(alice_and_bob, clock=clock)) as url:
+        async with listening(url, ALICE, received) as alice:
+            assert "list_folders" in await names(alice)
+            clock.now += IDLE + 1
+            async with connected(url, BOB) as bob:
+                assert "server_status" in await names(bob)
+            assert "list_folders" in await names(alice)
 
 
 async def test_server_status_tells_each_caller_its_tools(

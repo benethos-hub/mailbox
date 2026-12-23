@@ -126,6 +126,28 @@ async def test_an_answer_that_cannot_be_decoded(make_client: Callable) -> None:
         await client.get_attachment("acc_1", "msg_1", "att_0", max_bytes=10)
 
 
+async def test_a_request_that_fits_into_no_url_is_a_wrong_argument(
+    make_client: Callable,
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    client, long = make_client(handler), "x" * 70_000
+    for asked in (
+        client.list_messages("acc_1", text=long),
+        client.get_message("acc_1", long),
+        client.get_attachment("acc_1", "msg_1", long, max_bytes=10),
+        client.request("GET", f"/v1/{long}"),
+    ):
+        with pytest.raises(ValueError, match="too long for a URL") as raised:
+            await asked
+        assert "xxx" not in str(raised.value)
+    assert seen == []
+
+
 async def test_every_error_is_a_mailbox_error(make_client: Callable) -> None:
     client = make_client(lambda _: httpx.Response(500, text="boom"))
     with pytest.raises(MailboxError):
@@ -325,9 +347,25 @@ async def test_a_write_whose_connection_breaks_may_be_done(
             await asked
         assert raised.value.may_be_done
         assert "serve" not in str(raised.value)
-    with pytest.raises(ServiceUnavailableError, match="not reachable") as raised:
+    # A call that reads is made again, and nobody starts a service that runs.
+    with pytest.raises(ServiceUnavailableError, match="before it answered w") as raised:
         await client.get_me()
     assert not raised.value.may_be_done
+    assert "Start it" not in str(raised.value)
+
+
+async def test_a_client_with_no_connection_free_blames_no_request(
+    make_client: Callable,
+) -> None:
+    client = make_client(_failing(httpx.PoolTimeout))
+    for asked in (
+        client.get_me(),
+        client.send_message("acc_1", {"text": "Hi"}, "key-1"),
+    ):
+        with pytest.raises(ServiceTimeoutError, match="is in use") as raised:
+            await asked
+        assert not raised.value.may_be_done
+        assert "narrower" not in str(raised.value)
 
 
 @pytest.mark.parametrize("failure", NEVER_SENT)

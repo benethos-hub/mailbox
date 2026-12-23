@@ -175,6 +175,29 @@ def test_other_spellings_a_browser_shows(style: str) -> None:
     assert from_html(f'<div style="{style}">seen</div>') == "seen"
 
 
+@pytest.mark.parametrize(
+    ("style", "shown"),
+    [
+        # A digit of another script is none: the declaration before holds.
+        ("font-size:0;font-size:\u0661\u0666px", False),
+        ("font-size:\u0660px", True),
+        ("opacity:\u0660", True),
+        ("font-size:0;font:\u0661\u0666px Arial", False),
+        ("color:#000;background:#000;color:rgb(\u0669\u0669,0,0)", False),
+        ("color:#000;background:#000;background:\u0661px", False),
+        # Nor is the Kelvin sign a k.
+        ("background-color:#000;color:#000;color:pin\u212a", False),
+        ("background-color:#000;color:#fff;color:blac&#x212a;", True),
+        ("COLOR:#FFF;Background:#fff", False),
+    ],
+)
+def test_a_declaration_is_read_in_ascii_as_a_browser_reads_it(
+    style: str, shown: bool
+) -> None:
+    html = f'<p>a</p><div style="{style}">seen</div>'
+    assert from_html(html) == ("a\n\nseen" if shown else "a")
+
+
 def test_a_button_written_twice_for_outlook_keeps_its_link() -> None:
     html = (
         "<p>Please confirm:</p><!--[if mso]><v:roundrect><center>Confirm</center>"

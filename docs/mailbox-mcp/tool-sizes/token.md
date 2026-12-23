@@ -30,7 +30,7 @@ the list `benethos-mailbox-mcp token --list-tools` prints.
 | `send_draft` | 620 | 2,770 | 692 |
 | `list_outbox` | 312 | 2,283 | 571 |
 | `cancel_send` | 361 | 1,733 | 433 |
-| `server_status` | 486 | 791 | 198 |
-| **20 tools** | 9,865 | **50,467** | **12,617** |
+| `server_status` | 514 | 820 | 205 |
+| **20 tools** | 9,893 | **50,496** | **12,624** |
 
 <!-- /tool-sizes -->

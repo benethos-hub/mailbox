@@ -92,6 +92,40 @@ def test_a_secret_is_masked_however_a_url_encodes_it(written: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("char", "written"),
+    [
+        ("~", "%7E"),
+        ("~", "%7e"),
+        (".", "%2E"),
+        ("-", "%2D"),
+        ("_", "%5F"),
+        ("a", "%61"),
+    ],
+)
+def test_a_character_a_url_needs_not_encode_is_masked_encoded(
+    char: str, written: str
+) -> None:
+    """Java, PHP and .NET write ``~`` as ``%7E``."""
+    secret = "INV~nt.d-s_cr~t/a"  # pragma: allowlist secret
+    redact.note(secret)
+    text = f"client_secret={secret.replace(char, written)}&x=100%25"
+    assert redact.redact(text) == "client_secret=***&x=100%25"
+
+
+def test_a_text_with_encoded_characters_and_no_secret_stays() -> None:
+    redact.note("INV~nt.d-s_cr~t")
+    text = "path=%2Fa%7Eb&why=INV%7Ent.d"
+    assert redact.redact(text) == text
+
+
+def test_a_secret_is_masked_in_json_that_escapes_the_slash() -> None:
+    """As PHP writes JSON by default."""
+    redact.note("1//0gINVENTED/refresh+token")
+    text = r'{"refresh_token": "1\/\/0gINVENTED\/refresh+token"}'
+    assert redact.redact(text) == '{"refresh_token": "***"}'
+
+
 def test_the_longest_encoded_secret_goes_first() -> None:
     redact.note("inner@part")
     redact.note("outer-inner@part-end")

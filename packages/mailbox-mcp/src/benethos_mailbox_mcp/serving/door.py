@@ -110,7 +110,8 @@ def caller_door(
             logger.warning("too many open sessions%s: a new one refused", of(caller))
             await answer(send, 429, _MOST_SESSIONS, wait=_WAIT_SESSIONS)
             return
-        await sessions.serve(user, app, _as(scope, caller), receive, send)
+        with callers.holding(caller):
+            await sessions.serve(user, app, _as(scope, caller), receive, send)
 
     return door
 

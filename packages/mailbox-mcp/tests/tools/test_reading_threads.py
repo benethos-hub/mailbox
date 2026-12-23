@@ -145,3 +145,20 @@ def test_the_description_names_the_numbers_the_tool_keeps() -> None:
     described = inspect.getdoc(reading.get_thread) or ""
     assert f"newest {reading.MAX_THREAD_MAILS} mails" in described
     assert f"at least {render.MIN_SHARE} characters" in described
+
+
+async def test_a_mail_without_a_readable_body_hides_no_other(
+    api: Callable, no_text_of: Callable[[str], None]
+) -> None:
+    """One sender's HTML takes neither the conversation nor the headers of
+    that mail from the model."""
+    no_text_of("broken")
+    hostile = {**mail(2), "text_body": None, "html_body": "<p>broken</p>"}
+    api(routes=routes(1, 2, 3, msg_2=hostile))
+    text = await reading.get_thread("acc_1", thread_id="thr_1")
+    assert text.count("Hello") == 2
+    assert text.count("note: body left out, no text can be made of its HTML") == 1
+    alone = await reading.get_message("acc_1", "msg_2")
+    ours, theirs = alone.split("<mail-content", 1)
+    assert "note: body left out, no text can be made of its HTML" in ours
+    assert "subject: Hi" in theirs and "broken" not in alone

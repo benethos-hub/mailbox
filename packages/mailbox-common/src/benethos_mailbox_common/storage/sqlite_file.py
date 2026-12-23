@@ -362,6 +362,9 @@ def inspect_file(path: Path, noun: str) -> int:
 def inspect_bytes(data: bytes, noun: str) -> int:
     """As ``inspect_file``, for the bytes of a database file held in
     memory: nothing of it is written to a disk."""
+    if not data:
+        # SQLite would say it is out of memory.
+        raise ValueError("not a database: it is empty")
     copy = sqlite3.connect(":memory:")
     try:
         copy.deserialize(data)
@@ -382,7 +385,7 @@ def _inspected(copy: sqlite3.Connection, noun: str) -> int:
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'"
         ).fetchone()
         row = copy.execute(_VERSION).fetchone() if found else None
-        version = int(row[0]) if row else 0
+        version = _stored_version(row[0]) if row else 0
     except sqlite3.DatabaseError as exc:
         raise ValueError(f"not a database: {exc}") from None
     finally:
@@ -390,3 +393,12 @@ def _inspected(copy: sqlite3.Connection, noun: str) -> int:
     if not version:
         raise ValueError(f"not a database of this {noun}")
     return version
+
+
+def _stored_version(stored: object) -> int:
+    """The schema a file says it is at. What stands there instead of a
+    number is not repeated."""
+    try:
+        return int(str(stored))
+    except ValueError:
+        raise ValueError("not a database: its schema_version is no number") from None

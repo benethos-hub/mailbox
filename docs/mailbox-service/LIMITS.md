@@ -75,12 +75,14 @@ The MCP server's own, towards the model:
 |---|---|---|---|---|
 | An attachment | per `get_attachment` | 10 MiB for an image, a PDF or text | refused | fixed |
 | An attachment as the file itself | per `get_attachment` with `as_file` | 20 MiB, any type. A client may take less in one result | refused | `MAILBOX_MCP_AS_FILE_BYTES`, 50 MiB at most |
-| Files handed over as themselves | for the whole MCP server | one at a time, the next waits 30 seconds for its turn | refused | fixed |
+| Files handed over as themselves | for the whole MCP server | one at a time, until its client took the answer. The next waits 30 seconds for its turn. With `passthrough` and `oauth` the turns go round by user, so a user's further files wait behind the others' first | refused | fixed |
+| Writing an answer | per answer of the MCP server over HTTP | 60 seconds until the client took it. A stream that stays open is held to it for each message, not for the time between | the connection is closed | fixed |
 | An image | per `get_attachment` | 5 MiB as an image | named only | fixed |
 | PDF pages | per `get_attachment` | 10 pages, 4 megapixels a page and 12 together | refused above 10, smaller images | fixed |
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |
 | A side of an image or a PDF page | per `get_attachment` | 8,000 pixels | an image is named only, a page comes smaller | fixed |
 | A subject, a name and a file name of a mail | each | 1,000 characters | cut | fixed |
+| The addresses of a header and the attachments of a mail | per mail, each header by itself | 50 | the rest counted in a note | fixed |
 | Files fetched to attach | for the whole MCP server, and with `passthrough` and `oauth` per caller as well | 8 at once, 2 of them for one caller | one more is refused at once | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE`, `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` |
 | Open MCP sessions with `passthrough` and `oauth` | per user of the service | 50 at once, one without a request for 30 minutes ends | `429` with `Retry-After` for one more, the open ones go on | fixed |
 | Mails in one change | per `update_messages` | 100 | refused | fixed |

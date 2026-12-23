@@ -24,7 +24,7 @@ from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.settings import FILE_BYTES
 from benethos_mailbox_mcp.tools import handover, reading
 
-from .attachment_helpers import call, files, images, make_pdf, serving, texts
+from ..attachment_helpers import call, files, images, make_pdf, serving, texts
 
 NAME = re.compile(r"mailbox://attachment/(att_0-[0-9a-f]{8}(?:\.[a-z0-9]{1,8})?)")
 
@@ -181,15 +181,15 @@ async def test_a_file_has_a_bound_of_its_own(
     make_client: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Larger than a PDF read as pages, and refused above it. The
-    refusal names both ways that are left."""
-    monkeypatch.setattr(reading, "MAX_ATTACHMENT_BYTES", 10)
+    refusal names a link alone: what is not handed over is not read."""
+    monkeypatch.setattr(handover, "MAX_READ_BYTES", 10)
     with handover.handing_over(20):
         [file] = files(await as_file(make_client, b"x" * 20, "application/pdf"))
         assert len(base64.b64decode(file.resource.blob)) == 20
         with pytest.raises(ToolError, match="more than the 20 bytes") as refused:
             await as_file(make_client, b"x" * 21, "application/pdf")
         assert refused.value.kind == "the attachment is too large"
-        assert "Without as_file" in str(refused.value)
+        assert "as_file" not in str(refused.value)
         # A caller without the right to share is offered no such tool.
         assert "share_attachment makes a link, where you are offered it" in str(
             refused.value
@@ -198,6 +198,23 @@ async def test_a_file_has_a_bound_of_its_own(
         assert files(await as_file(make_client, b"x", "application/pdf"))
     # Outside, the bound is the tool's own again.
     assert files(await as_file(make_client, b"x" * 21, "application/pdf"))
+
+
+async def test_a_refusal_says_what_is_read_where_the_bound_is_low(
+    make_client: Callable,
+) -> None:
+    """As in Claude Desktop's bundle: more is read than handed over, up
+    to the sizes named."""
+    with (
+        handover.handing_over(3_000_000),
+        pytest.raises(ToolError, match="more than the 3000000 bytes") as refused,
+    ):
+        await as_file(make_client, b"x" * 3_000_001, "application/pdf")
+    said = str(refused.value)
+    assert (
+        "Without as_file a PDF or a text up to 10 MiB and an image up to "
+        "5 MiB is read. For another service"
+    ) in said
 
 
 async def test_the_bound_of_a_server_holds_for_its_tools() -> None:
@@ -306,7 +323,7 @@ async def test_files_are_handed_over_one_at_a_time(
             await call(as_file=True)
         assert refused.value.kind == "another file is handed over"
         make_client(plain)
-        assert "does not hand over" in texts(await call())[0]
+        assert "With as_file" in texts(await call())[0]
         free.set()
     assert len(files(done[0])) == 1
     assert files(await call(as_file=True))

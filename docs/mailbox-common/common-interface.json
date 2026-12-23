@@ -206,6 +206,11 @@
     }
   },
   "benethos_mailbox_common.mail.plaintext": {
+    "UnreadableError": {
+      "bases": [
+        "builtins.Exception"
+      ]
+    },
     "from_html": {
       "signature": "(html: 'str') -> 'str'"
     },

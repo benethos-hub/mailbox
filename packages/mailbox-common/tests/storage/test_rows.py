@@ -10,8 +10,6 @@ import sqlalchemy as sa
 from benethos_mailbox_common.storage.errors import OWN
 from benethos_mailbox_common.storage.rows import SqlRows
 
-from .shape_helpers import METADATA
-
 
 class _Unasked:
     """A database that must not be asked."""
@@ -25,8 +23,15 @@ class _Unasked:
 def test_an_id_with_a_nul_is_missing_and_never_asked_for() -> None:
     """PostgreSQL would refuse the question, SQLite find no row."""
     database: Any = _Unasked()
-    table: sa.Table = METADATA.tables["meta"]
-    rows = SqlRows(database, table, "account", dict, order=[table.c.key])
+    table = sa.Table("accounts", sa.MetaData(), sa.Column("id", sa.Text))
+    rows = SqlRows(database, table, "account", dict, order=[table.c.id])
     missing = type(OWN.missing("account", "a"))
-    with pytest.raises(missing, match="account"):
-        rows.get("a\x00b")
+    change = sa.delete(table).where(table.c.id == "a\x00b")
+    for ask in (
+        lambda: rows.get("a\x00b"),
+        lambda: rows.delete("a\x00b"),
+        lambda: rows.must_change(change, "a\x00b"),
+    ):
+        with pytest.raises(missing, match="account"):
+            ask()
+    assert rows.exists("a\x00b") is False

@@ -70,6 +70,12 @@ class _Link:
     start: int
 
 
+class UnreadableError(Exception):
+    """No text can be made of an HTML body, whatever went wrong on the
+    way. The sender chose the body, so it is that one mail's matter: a
+    program says so in place of its text and goes on with the next."""
+
+
 class _Text(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -458,6 +464,18 @@ def _leads_to(href: str | None) -> str | None:
 
 
 def from_html(html: str) -> str:
+    """The visible text of an HTML body. Raises ``UnreadableError``, and
+    nothing else, where none can be made. It names the kind of the
+    failure, never a word of the body."""
+    try:
+        return _visible_text(html)
+    except Exception as exc:
+        raise UnreadableError(
+            f"no text can be made of the HTML ({type(exc).__name__})"
+        ) from None
+
+
+def _visible_text(html: str) -> str:
     parser = _Text()
     parser.feed(html)
     parser.close()
@@ -470,7 +488,8 @@ def mail_text(text: str | None, html: str | None) -> str:
     """The text of a mail as a reader sees it: its text part as it is,
     when that holds more than white space, else the visible text of its
     HTML part, else nothing. A text part of white space only stands
-    beside the HTML in some mails and hides nothing."""
+    beside the HTML in some mails and hides nothing. Raises
+    ``UnreadableError`` where ``from_html`` does."""
     if text and text.strip():
         return text
     if html:
