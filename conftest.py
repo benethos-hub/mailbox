@@ -12,7 +12,7 @@ out, so the environment names none while the suite runs.
 
 It holds what goes through the module ``socket`` of Python. The browsers
 of the service's tests have a guard of their own
-(``tests/browser/off_the_network.py``). Not held to it are any other
+(``tests/browser/network_helpers.py``). Not held to it are any other
 process a test starts, a library in C that is given an address
 in numbers, such as libpq, and the lookup of this machine's own name,
 which a name server may be asked for.

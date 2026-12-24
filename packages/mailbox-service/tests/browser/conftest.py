@@ -6,7 +6,7 @@ work and the content security policy hold. The default run leaves this
 folder out (``collect_ignore`` in the conftest above). CI's browser job runs
 it with the browser dependency group and MAILBOX_BROWSER_TESTS=1.
 
-No browser of the suite leaves this machine (``off_the_network``)."""
+No browser of the suite leaves this machine (``network_helpers``)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from playwright.sync_api import (
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 
-from .off_the_network import NoWayOut
+from .network_helpers import NoWayOut
 
 BROWSERS = ("chromium", "firefox", "webkit")
 

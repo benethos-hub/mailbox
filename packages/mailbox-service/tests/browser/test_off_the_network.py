@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from playwright.sync_api import Error, Page
 
-from .off_the_network import NoWayOut
+from .network_helpers import NoWayOut
 
 AWAY = {
     "/away": "http://elsewhere.example/landed",
