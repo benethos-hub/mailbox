@@ -202,8 +202,9 @@ benethos-mailbox-service serve
   they work with tokens only, e.g. a script or an MCP server.
 - A forgotten password: `users set-password <name>` on the host gives
   that user a new one-time password, and switches its UI sign-in on.
-- Both write the secret alone to standard output and everything else to
-  standard error, so it can be piped straight into a password manager.
+- `keys init`, `users create-admin` and `users set-password` write the
+  secret alone to standard output and everything else to standard
+  error, so it can be piped straight into a password manager.
   Printed to a terminal, it stays in its scrollback, and in a container
   or CI job, in the log of that run. Clear these afterwards.
 - A lost second factor without a recovery code:
