@@ -189,6 +189,10 @@ it is.
   `ProviderError` (`502`), as an HTTP `403` is. Said of one object, such
   as one message of a change or a mail to send, it is a `ConflictError`
   (`409`, 2026-12-23).
+- **A mail a JMAP server does not take to send** answers `400`: an
+  invalid mail, invalid recipients, no recipient or too many of them.
+  The answer does not name the recipients, so the account still lacks
+  `refused`.
 
 ## 7. What holds it
 

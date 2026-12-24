@@ -56,8 +56,9 @@ Rules of the implementation for drafts (phase 2):
 - `PUT` replaces the whole draft. IMAP cannot change a stored message, so
   the new one is appended and the old one deleted. The id follows through
   the id mapping (4.1).
-- A draft that a send has in hand is neither replaced nor deleted: `PUT`
-  and `DELETE` answer `409` until the send is over (2026-12-23). The send
+- A draft is in the hand of one request at a time. While a send, a `PUT`
+  or a `DELETE` has it, another `PUT`, `DELETE` or send of it answers
+  `409` (2026-12-23). The send
   deletes the draft it sent, and with it a version stored meanwhile.
 - A draft keeps its Bcc recipients, and its `reference` in the header
   `X-Mailbox-Service-Reference`, until it is sent. Both are removed before it
