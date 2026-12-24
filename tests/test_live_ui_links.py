@@ -106,7 +106,8 @@ def signed_in() -> tuple[TestClient, str]:
         sender=Address(email="alice@example.org"),
         to=[Address(email="me@example.org")],
         date=datetime(2026, 12, 1, tzinfo=UTC),
-        text_body="body",
+        # It quotes a message itself.
+        text_body="body\n\nOn Monday Bob wrote:\n> earlier",
     )
 
     def factory(
@@ -178,6 +179,21 @@ def test_the_live_check_works_on_a_mail_it_received(
     _ui_mail().check_received_mail(run, browser, csrf, f"{base}/mail/{MESSAGE}")
     assert run.failures == 0, capsys.readouterr().out
     assert browser.get(f"{base}/mail/{MESSAGE}").status_code == 404
+
+
+def test_the_live_check_changes_a_reply_draft(
+    signed_in: tuple[TestClient, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The page of the draft shows the original as well, quote and all."""
+    from common.admin import csrf_of
+    from common.run import Run
+
+    browser, base = signed_in
+    run = Run()
+    csrf = csrf_of(browser.get(f"{base}/compose").text)
+    _ui_mail().check_reply_draft(run, browser, csrf, base)
+    said = capsys.readouterr().out
+    assert run.failures == 0 and "no second quote is added" in said, said
 
 
 def test_the_live_checks_find_a_user_on_the_pages_the_service_renders(

@@ -303,7 +303,8 @@ port. Its database stays between runs, in `data/live-microsoft/`,
 It holds the encrypted refresh token, and beside it the master key and
 the password and a token of its user `admin`. The OAuth app of `live/.env`
 is taken over into the database before each start, so a renewed one
-counts at the next run.
+counts at the next run. `--connect` signs the account in again that the
+database holds already, and a run takes a connected one.
 
 ## `microsoft.py`
 
