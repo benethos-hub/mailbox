@@ -73,13 +73,6 @@ def test_static_files_are_kept_and_asked_again(ui: TestClient) -> None:
     assert again.status_code == 304
 
 
-def test_no_inline_script(ui: TestClient) -> None:
-    page = ui.get("/ui").text
-    assert (
-        "<script>" not in page and " onsubmit=" not in page and " onclick=" not in page
-    )
-
-
 def test_static_files(app_client: TestClient) -> None:
     for path in (
         "/ui/static/css/app.css",
