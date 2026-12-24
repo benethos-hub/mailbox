@@ -200,6 +200,14 @@ about 3 MiB. A server cannot learn the bound of its client: no client
 names it, and none tells the server of a result it threw away. The
 Claude Desktop extension sets 3,000,000 bytes.
 
+Over streamable HTTP Claude takes more. Measured on 2026-12-24 with the
+program `oauth` and Claude as a connector, in Claude Desktop and in the
+browser alike: files of 1, 3, 10 and 12 MiB arrived byte for byte. At 14,
+15 and 20 MiB the server answered and the client ended the call with "too
+large or could not be parsed". So Claude takes about 12 MiB at the moment,
+a bound of the client that may change without notice. The default stays at
+20 MiB. ChatGPT is not measured.
+
 **Decided 2026-09-24:** sending a new mail and sending a draft are two
 tools, `send_message` and `send_draft`. The model may create folders
 (`create_folder`). Text from PDF attachments comes later.

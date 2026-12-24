@@ -537,8 +537,14 @@ server hands over, and no client tells the server its bound. Claude
 Desktop took 4 MiB in one result in December 2026, a file of just under
 3 MiB since Base64 makes it a third larger, and over stdio it ended the
 connection of the server on an answer above 32 MiB, a file of about
-24 MiB. Set the bound lower for such a client, `3000000` for one that
-takes 4 MiB, and higher only for a client known to take more. Above the
+24 MiB. Claude as a connector, over HTTP, takes a file of about 12 MiB at
+the moment (2026-12-24): 12 MiB arrived whole, at 14 MiB the client ended
+the call with "too large or could not be parsed". That bound is the
+client's and may change without notice. ChatGPT is not measured.
+Set the bound lower for such a client, `3000000` for one that
+takes 4 MiB, `12582912` where you serve Claude as a connector alone, and
+higher only for a client known to take more. The server then refuses a
+larger file with a sentence that names the bound. Above the
 bound a PDF or a text is still read up to 10 MiB and an image up to
 5 MiB, and `share_attachment` makes a link for another service.
 
