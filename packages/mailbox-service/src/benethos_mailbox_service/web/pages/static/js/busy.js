@@ -1,6 +1,8 @@
 // A form is sent once, and one that takes long says that it works
-// (docs/mailbox-service/ui/pages.md 4.7). Loaded on every page, the sign-in among them, after app.js, whose
-// question before a form goes first. Without it a form posts as always.
+// (docs/mailbox-service/ui/pages.md 4.7). Loaded on every page, the
+// sign-in among them, after app.js, whose questions before a form go
+// first: none is left to the browser once a form was sent. Without it a
+// form posts as always.
 "use strict";
 
 // A form that posts and goes on to the server: busy at once, its buttons
@@ -59,10 +61,3 @@ function free() {
 }
 
 window.addEventListener("pageshow", free);
-
-// The browser asks before it leaves an editor with something typed
-// (app.js, whose listener comes first) once the form was sent, and so
-// locked. No timer runs while it asks: this one runs after "Stay".
-window.addEventListener("beforeunload", (event) => {
-  if (event.defaultPrevented) setTimeout(free);
-});

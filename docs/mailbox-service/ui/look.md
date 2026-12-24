@@ -227,7 +227,11 @@ Part of [UI.md](../UI.md): section 7.
   other than the page brought, or shown again with what was typed
   (`data-typed`: refused, or a role loaded), the browser asks before
   the page is left. The form's own buttons leave without it. The page
-  Settings asks the same way while it counts a change.
+  Settings asks the same way while it counts a change. Another form of
+  the page, such as Sign out or the time zone beside the editor of a
+  name, asks in the page's dialog, "Leave without saving?", before it
+  is sent (2026-12-23): the browser would ask once it was sent, and the
+  form could be sent a second time meanwhile.
 - **Copy**: every secret shown once has a copy button beside it, the
   recovery codes one for all of them. Where the browser offers no
   clipboard, a page not on https or localhost, the button selects the

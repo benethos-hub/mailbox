@@ -23,8 +23,29 @@ function named(source) {
 }
 
 function ask(source, submitter) {
+  const button = submitter || source.querySelector('[type="submit"]');
+  return askWith(source.dataset.confirm + named(source), {
+    label: source.dataset.confirmLabel || "OK",
+    danger: source.hasAttribute("data-confirm-danger"),
+    icon: button?.querySelector("svg.i"),
+  });
+}
+
+// Who waits for the answer of the dialog.
+let answer = null;
+
+// The dialog is closed: its answer goes to who asked. The event comes a
+// moment after, and by then the dialog may ask the next question.
+function answered(dialog) {
+  if (dialog.open) return;
+  answer?.(dialog.returnValue === "ok");
+  answer = null;
+}
+
+document.getElementById("confirm")?.addEventListener("close", (event) => answered(event.target));
+
+function askWith(question, { label, danger = false, icon = null }) {
   const dialog = document.getElementById("confirm");
-  const question = source.dataset.confirm + named(source);
   if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) {
     return Promise.resolve(window.confirm(question));
   }
@@ -34,20 +55,16 @@ function ask(source, submitter) {
   document.getElementById("confirm-text").textContent =
     end < 0 ? "" : question.slice(end + 1).trim();
   const ok = document.getElementById("confirm-ok");
-  const label = source.dataset.confirmLabel || "OK";
-  const button = submitter || source.querySelector('[type="submit"]');
-  const icon = button?.querySelector("svg.i");
   ok.replaceChildren(...(icon ? [icon.cloneNode(true), " "] : []), label);
   document.getElementById("confirm-cancel").textContent = /^Cancel\b/.test(label)
     ? "Keep it"
     : "Cancel";
-  ok.className = source.hasAttribute("data-confirm-danger") ? "danger solid" : "primary";
+  ok.className = danger ? "danger solid" : "primary";
+  answered(dialog);
   dialog.returnValue = "";
   dialog.showModal();
   return new Promise((resolve) => {
-    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), {
-      once: true,
-    });
+    answer = resolve;
   });
 }
 
@@ -89,7 +106,10 @@ document.addEventListener("submit", (event) => {
   }
   event.preventDefault();
   ask(source, submitter).then((yes) => {
-    if (!yes) return;
+    if (!yes) {
+      goesOn = null;
+      return;
+    }
     asked.add(form);
     form.requestSubmit(submitter && form.contains(submitter) ? submitter : null);
   });
@@ -406,17 +426,50 @@ function startSettings() {
 // typed, or shown again with what was typed, <form data-typed>. The
 // form's own buttons and Discard are no leaving of that kind.
 let leaving = false;
+// The other form of the page that is sent although something is not
+// saved, once the person said so.
+let goesOn = null;
+
+const itsOwn = "form[data-settings], form[data-discard], form[data-unsaved]";
+
+// Another form of the page, such as Sign out or the time zone beside the
+// editor of a name, asks in the page's dialog, before any other question
+// and before it is sent. The browser would ask only once it was sent, and
+// tells nobody the answer: the form could be sent a second time while the
+// first is on its way.
+document.addEventListener(
+  "submit",
+  (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.method !== "post") return;
+    if (form.matches(itsOwn) || form === goesOn || !unsaved()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const submitter = event.submitter;
+    askWith("Leave without saving? What was typed on this page is lost.", {
+      label: "Leave",
+    }).then((yes) => {
+      if (!yes) return;
+      goesOn = form;
+      form.requestSubmit(submitter && form.contains(submitter) ? submitter : null);
+    });
+  },
+  true,
+);
 
 document.addEventListener("submit", (event) => {
   if (event.defaultPrevented) return;
-  const form = event.target;
-  if (form.matches?.("form[data-settings], form[data-discard], form[data-unsaved]")) {
-    leaving = true;
-  }
+  if (event.target.matches?.(itsOwn) || event.target === goesOn) leaving = true;
+});
+
+// Whoever types on has not left.
+document.addEventListener("input", () => {
+  goesOn = null;
 });
 
 window.addEventListener("pageshow", () => {
   leaving = false;
+  goesOn = null;
 });
 
 // Whether a field of ``form`` holds other than the page brought, or an
@@ -447,13 +500,17 @@ function fieldEdited(field) {
   return false;
 }
 
-window.addEventListener("beforeunload", (event) => {
-  if (leaving) return;
+// Whether the page holds changes that are not saved.
+function unsaved() {
   const settings = document.querySelector("form[data-settings]");
-  const changed =
+  return (
     (settings !== null && Number(settings.dataset.changes) > 0) ||
-    [...document.querySelectorAll("form[data-unsaved]")].some(edited);
-  if (!changed) return;
+    [...document.querySelectorAll("form[data-unsaved]")].some(edited)
+  );
+}
+
+window.addEventListener("beforeunload", (event) => {
+  if (leaving || !unsaved()) return;
   event.preventDefault();
   event.returnValue = "";
 });

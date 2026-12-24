@@ -931,6 +931,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
+- `benethos-mailbox-service`: a form sent while an editor of the same page
+  holds something typed, such as Change password beside the description,
+  is sent once. The page asks "Leave without saving?" before it is sent.
+  The browser asked after it, and a second click sent the form again.
 - `benethos-mailbox-service`: a copy button clicked twice in a row shows
   its icon again. It kept the check mark until the page was loaded anew.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,

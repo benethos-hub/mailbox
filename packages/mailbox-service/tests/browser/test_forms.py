@@ -5,7 +5,9 @@ editor that asks before what was typed in it is left."""
 from __future__ import annotations
 
 import re
+import time
 
+import pytest
 from playwright.sync_api import Dialog, Page, Request, Route, expect
 
 from benethos_mailbox_service.assembly import Services
@@ -16,6 +18,7 @@ from benethos_mailbox_service.data.models import (
     Grant,
     ProviderType,
 )
+from benethos_mailbox_service.domain.rights import Access
 
 from ..conftest import ADMIN, browser_admin, create_account, memory_of, relearn
 from .conftest import apart, served, sign_in, violations
@@ -136,37 +139,79 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         assert violations(page) == []
 
 
-def test_staying_after_the_question_leaves_the_form_usable(
+def test_another_form_beside_an_editor_asks_before_it_is_sent(
     page: Page, settings: Settings, services: Services
 ) -> None:
-    """The browser asks after the form was sent and locked. Whoever stays
-    has a page whose forms send again."""
-    name, password = apart(browser_admin, services)
-    answers: list[bool] = []
-
-    def answer(dialog: Dialog) -> None:
-        answers.append(len(answers) > 1)
-        if answers[-1]:
-            dialog.accept()
-        else:
-            dialog.dismiss()
-
+    """The page's dialog asks, not the browser. Whoever stays has a page
+    whose forms send again, and whoever leaves is not asked twice."""
+    asked = _asked(page)
     with served(settings, services) as base:
-        sign_in(page, base, name, password)
+        sign_in(page, base, *apart(browser_admin, services))
         page.goto(f"{base}/ui/roles/new")
         page.fill("#f-id", "typed")
-        page.on("dialog", answer)
         form = page.locator('form[action="/ui/logout"]')
         button = form.locator('button[type="submit"]')
-        # Twice stayed: a second try asks again, it is not swallowed.
-        for asked in (1, 2):
+        dialog = page.locator("dialog#confirm")
+        for _ in range(2):
             button.dispatch_event("click")
+            expect(dialog).to_contain_text("Leave without saving?")
+            page.click("#confirm-cancel")
+            expect(dialog).to_be_hidden()
             expect(button).to_be_enabled()
             expect(form).not_to_have_attribute("aria-busy", "true")
-            assert len(answers) == asked
         expect(page.locator("#f-id")).to_have_value("typed")
         button.dispatch_event("click")
+        page.click("#confirm-ok")
         page.wait_for_url("**/ui/login*")
+        assert asked == []
+        assert violations(page) == []
+
+
+def test_a_form_beside_an_editor_is_sent_once(
+    page: Page,
+    settings: Settings,
+    services: Services,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The time zone beside a description typed: while the answer is on
+    its way the form stays locked, and a second click sends nothing."""
+    name, password = apart(browser_admin, services)
+    [user] = [u for u in services.users.list_users(ADMIN) if u.name == name]
+    arrived: list[str] = []
+    real = services.zones.set_zone
+
+    def slowly(access: Access, zone: str) -> str | None:
+        arrived.append(zone)
+        time.sleep(1.5)
+        return real(access, zone)
+
+    monkeypatch.setattr(services.zones, "set_zone", slowly)
+    said: list[str] = []
+    page.on("console", lambda message: said.append(message.text))
+    asked = _asked(page)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/users/{user.id}?tab=settings")
+        page.fill("#f-about-description", "typed")
+        page.click('form[action="/ui/time-zone"] button[type="submit"]')
+        expect(page.locator("dialog#confirm")).to_be_visible()
+        # From within the page: Playwright waits for the answer first.
+        page.evaluate(
+            """() => {
+              const form = document.querySelector('form[action="/ui/time-zone"]');
+              const button = form.querySelector('button[type="submit"]');
+              const leave = document.getElementById("confirm-ok");
+              setTimeout(() => leave.click(), 50);
+              setTimeout(() => {
+                console.log("busy", form.getAttribute("aria-busy"), button.disabled);
+                button.click();
+                form.requestSubmit();
+              }, 600);
+            }"""
+        )
+        page.get_by_text("Times are now in").wait_for()
+        assert "busy true true" in said
+        assert len(arrived) == 1 and asked == []
         assert violations(page) == []
 
 
