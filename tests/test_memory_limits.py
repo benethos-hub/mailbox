@@ -1,7 +1,8 @@
 """The memory limits of containers/: every container of the service has
 2 GiB and every container of the MCP server 1 GiB, in the folders an
 operator runs, in the demos and in development. A limit is a net for
-the host, not a sizing: docs/mailbox-service/SIZING.md."""
+the host, not a sizing: docs/mailbox-service/SIZING.md. And how long
+Docker waits at a stop, held to what the service takes to end."""
 
 from __future__ import annotations
 
@@ -9,6 +10,9 @@ import re
 from pathlib import Path
 
 import pytest
+
+from benethos_mailbox_service.cli import serve
+from benethos_mailbox_service.data.providers import mailserver
 
 from .compose_helpers import CONTAINERS, block, compose_files, section, services
 from .repository_helpers import ROOT, job_of, read
@@ -56,6 +60,7 @@ IMAGES = {
 
 
 Resolved = dict[str, str | None]
+KEYS = ("image", "mem_limit", "restart", "stop_grace_period")
 
 
 def _key(lines: str, key: str, depth: int = 4) -> str | None:
@@ -87,7 +92,7 @@ def _extended(lines: str, depth: int) -> tuple[str | None, str] | None:
 
 
 def _resolved(path: Path, service: str) -> Resolved:
-    """The image, the limit and the restart of a service: its own, those
+    """The keys of ``KEYS`` a service has: its own, those
     of the anchor it merges, or what it takes over from the service it
     extends. A form this reader does not follow fails: left out, the
     service would pass without a limit."""
@@ -95,10 +100,7 @@ def _resolved(path: Path, service: str) -> Resolved:
     assert service in services(text), f"{path} has no service {service}"
     lines = block(text, service)
     merged = _merged(text, lines)
-    found = {
-        key: _key(lines, key) or _key(merged, key, 2)
-        for key in ("image", "mem_limit", "restart")
-    }
+    found = {key: _key(lines, key) or _key(merged, key, 2) for key in KEYS}
     base = _extended(lines, 4) or _extended(merged, 2)
     if base is None:
         return found
@@ -143,6 +145,28 @@ def test_every_container_of_the_service_and_the_mcp_server_has_its_limit() -> No
     }
 
     assert limits == EXPECTED
+
+
+def _seconds(value: str) -> int:
+    assert re.fullmatch(r"\d+s", value), value
+    return int(value.removesuffix("s"))
+
+
+def test_docker_waits_until_the_service_ends_by_itself() -> None:
+    """A stop of the service takes the time of the requests under way and
+    then that of a send. Docker ends it after its own time, ten seconds
+    unless named, without a last line in the log."""
+    longest = serve.FINISH + mailserver.SEND_GRACE
+    named = {
+        (name, service): resolved["stop_grace_period"]
+        for name, found in _ours().items()
+        for service, resolved in found.items()
+        if resolved["mem_limit"] == SERVICE and resolved["restart"]
+    }
+    assert len(named) == 5
+    for place, period in named.items():
+        assert period is not None, place
+        assert longest + 5 <= _seconds(period) <= longest + 30, place
 
 
 def test_the_folders_without_a_limit_are_named() -> None:

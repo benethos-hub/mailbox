@@ -941,6 +941,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: a stop ends within 100 seconds also while a
+  mail server does not answer, and the log says that the service stopped.
+  Docker ended it after ten seconds before, in the middle of the request.
+  A request under way has 30 seconds, a mail that is going out 60 more,
+  and is recorded as one of unclear outcome after that. The compose files
+  name the 100 seconds, `stop_grace_period`: a compose file of your own
+  should as well.
 - The live setup of the agents, `containers/live/mailbox-agents/setup.sh`,
   runs on a host with Python 3.13 or later. Its certificate authority
   lacked the two extensions Python asks for since then, and the setup

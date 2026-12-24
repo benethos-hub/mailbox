@@ -24,6 +24,12 @@ T = TypeVar("T")
 LOCAL_PROXY = "127.0.0.1"
 # Seconds between two attempts to reach the database at start.
 START_RETRY = 2.0
+# How long the requests under way may go on at a stop, in seconds. Then
+# each is cancelled: a step towards a mail server has a few seconds more, a
+# send SEND_GRACE of ``data/providers/mailserver.py``. The two together lie
+# below the ``stop_grace_period`` of the compose files, after which Docker
+# ends the process with no last line in the log.
+FINISH = 30
 
 
 class Waiting:
@@ -120,6 +126,7 @@ def run(args: argparse.Namespace) -> None:
                 # Named always: handed None, uvicorn reads a variable of
                 # its own, FORWARDED_ALLOW_IPS, that no document names.
                 forwarded_allow_ips=settings.forwarded_allow_ips or LOCAL_PROXY,
+                timeout_graceful_shutdown=FINISH,
             )
         )
         # uvicorn set up the log anew, at the level of the configuration.

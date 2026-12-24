@@ -29,6 +29,9 @@ services:
     image: ghcr.io/benethos-hub/benethos-mailbox-service:${MAILBOX_VERSION:?set MAILBOX_VERSION in .env}
     logging: *logging
     restart: unless-stopped
+    # At a stop the service gives the requests under way 30 seconds and a
+    # mail that is going out 60 more, then it ends by itself.
+    stop_grace_period: 100s
     # A net for the host, not a sizing: no more than 2 GiB of memory. A
     # container that asks for more is ended and starts again. What was
     # measured and how to raise it: docs/mailbox-service/SIZING.md.

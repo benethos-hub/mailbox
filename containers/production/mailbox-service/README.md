@@ -377,7 +377,9 @@ The backup goes into the volume through the service's own user, so
 Docker keeps at most 5 log files of 10 MB per container, the oldest
 dropped first. Should the sync or the delivery of webhooks end with an
 error, the service stops with it, and `restart: unless-stopped` starts
-it anew. For a log collector, `MAILBOX_SERVICE_LOG_FORMAT=json` in
+it anew. `docker compose stop` waits up to 100 seconds: a request that
+waits for a mail server has 30 seconds to end, a mail that is going out
+60 more. For a log collector, `MAILBOX_SERVICE_LOG_FORMAT=json` in
 `service.env` writes each line as one JSON object.
 
 The container of the service gets no more than 2 GiB of memory and
