@@ -207,6 +207,22 @@ async def test_a_delete_for_good_that_stops_says_where_it_is(
     )
 
 
+async def test_the_first_delta_query_asks_for_large_pages(graph: FakeGraph) -> None:
+    """Without it Graph puts ten messages on a page, so a large folder
+    costs a request for every ten."""
+    graph.add_message()
+    provider, inbox = adapter(graph), graph.well_known["inbox"]
+    changes = await provider.folder_changes(inbox, None)
+    [first] = graph.requests
+    assert first.headers.get_list("prefer") == [
+        'IdType="ImmutableId", odata.maxpagesize=250'
+    ]
+    graph.requests.clear()
+    await provider.folder_changes(inbox, changes.token)
+    [later] = graph.requests
+    assert later.headers["prefer"] == 'IdType="ImmutableId"'
+
+
 async def test_message_headers_come_in_one_batch(graph: FakeGraph) -> None:
     ids = [graph.add_message(subject=f"m{n}") for n in range(3)]
     provider = adapter(graph)

@@ -89,11 +89,13 @@ class Graph(TokenApi):
         json_body: Any = None,
         content: bytes | None = None,
         content_type: str | None = None,
+        prefer: str | None = None,
         sends: bool = False,
     ) -> Answer:
         """One Graph request. ``path`` below ``/v1.0``, e.g. ``/me/messages``.
         While Graph asked to be left alone, nothing is sent. A change
         Exchange refuses as a conflict goes again after a pause.
+        ``prefer``: a preference beside the one for immutable ids.
         ``sends``: the request sends a mail (``of_a_send``)."""
         self._rested("microsoft")
         tries = CONFLICT_TRIES if method == "PATCH" else 1
@@ -101,7 +103,7 @@ class Graph(TokenApi):
             if attempt:
                 await self._sleep(backoff(attempt - 1, base=CONFLICT_PAUSE))
             answer = await self._signed(
-                method, path, params, json_body, content, content_type
+                method, path, params, json_body, content, content_type, prefer
             )
             if answer.ok or _code(answer) != CONFLICT:
                 break
@@ -123,12 +125,14 @@ class Graph(TokenApi):
         json_body: Any,
         content: bytes | None,
         content_type: str | None,
+        prefer: str | None,
     ) -> Answer:
         """One request with the access token and the preference for
         immutable ids, the token renewed once where Graph refuses it."""
+        preferred = f"{IMMUTABLE_IDS}, {prefer}" if prefer else IMMUTABLE_IDS
 
         def send(token: str) -> Awaitable[Answer]:
-            headers = {"Authorization": f"Bearer {token}", "Prefer": IMMUTABLE_IDS}
+            headers = {"Authorization": f"Bearer {token}", "Prefer": preferred}
             if content_type:
                 headers["Content-Type"] = content_type
             return self._http.request(

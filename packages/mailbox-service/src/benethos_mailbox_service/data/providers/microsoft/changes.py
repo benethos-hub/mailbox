@@ -52,13 +52,16 @@ async def folder_changes(
     """A delta query of the folder's messages. The token is Graph's
     deltaLink, below ``/v1.0``. A message moved out of the folder comes
     as removed, one moved in as changed, under the same immutable id.
-    Every message carries when it came."""
+    Every message carries when it came. The first query asks for pages
+    as large as the other lists have, which the links after it keep:
+    Graph puts ten on a page otherwise (measured 2026-12-24)."""
     if token is None:
         body = await graph.read(
             Listing[GraphMessage],
             "GET",
             f"/me/mailFolders/{path_part(folder_id)}/messages/delta",
             params={"$select": "id,createdDateTime"},
+            prefer=f"odata.maxpagesize={PAGE_SIZE}",
         )
     else:
         body = await graph.read(Listing[GraphMessage], "GET", own_path(token))
