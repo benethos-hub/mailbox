@@ -191,7 +191,7 @@ operator's filters. It writes under the logger
 | `worker.tick_done` | INFO | a tick ended, with the actions it asked for |
 | `feed.read` | INFO | the changes read from the feed, and how many the agent selected |
 | `feed.expired` | WARNING | the place in the feed expired, the feed starts anew |
-| `feed.account_left_out` | WARNING | an account the feed stood for is not granted now, so the service leaves its changes out. Its mail of the last days is taken up once it is back |
+| `feed.account_left_out` | WARNING | an account the feed stood for is not granted now, or its changes may no longer be read, so the service leaves its changes out. Its mail of the last days is taken up once it is back |
 | `feed.backfilled` | INFO | messages of the last days taken up as if new |
 | `messages.state_set` | INFO | a message was left in a state |
 | `messages.step_done` | DEBUG | a step of a message ended, with its duration |

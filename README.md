@@ -71,7 +71,7 @@ operations it was given, nothing more.
 
 <picture>
   <source srcset="assets/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="assets/architecture/architecture.png" alt="AI assistants reach mailbox-mcp over MCP, scripts and apps use mailbox-client or call the REST API themselves, and mailbox-mcp and mailbox-agents build on mailbox-client. mailbox-client calls the REST API of mailbox-service, people use its configuration UI in the browser, and its signed webhooks report changes to your systems. mailbox-service, on your own server, connects to the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API.">
+  <img src="assets/architecture/architecture.png" alt="AI assistants reach mailbox-mcp over MCP, with a token or signed in by OAuth, scripts and apps use mailbox-client or call the REST API themselves, and mailbox-mcp and mailbox-agents build on mailbox-client. mailbox-client calls the REST API of mailbox-service, people use its configuration UI in the browser, and its signed webhooks report changes to your systems. mailbox-service, on your own server, connects to the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API.">
 </picture>
 
 That makes a few things simple that are hard otherwise.
@@ -147,13 +147,20 @@ some folders, such as the invoices, and end after a week.
   operation, down to folders, grants that expire, API tokens, limits on
   sending (allowed recipients, sends per day), an audit of every send
   and an audit of administration, and a second factor for the UI
-  sign-in: an authenticator app or a passkey.
+  sign-in: an authenticator app or a passkey. An app a user connected
+  through an authorization server is listed on the user's page and ended
+  there, which is [experimental](#experimental).
 - **MCP server:** reads, sorts, writes drafts, sends and tells what is
   new, over stdio or streamable HTTP, offering only the mail tools its
   token may use, `server_status` always, and following its rights while
-  it runs. Over HTTP one server can serve several users, each with a
-  token of their own. Mail content reaches the model marked as foreign
-  text.
+  it runs. It hands an attachment over as the file itself, and attaches
+  a file by its path, its content or a URL. It runs as one of three
+  programs: `token` with one token for everything it serves,
+  `passthrough` over HTTP, where each user brings a token of their own,
+  and `oauth`, where an assistant such as Claude or ChatGPT is added by
+  the server's address and its user signs in at the service, which is
+  [experimental](#experimental). Mail content reaches the model marked
+  as foreign text.
 - **Agents:** small processes that count mail, mark invoices,
   inquiries and mail awaiting a reply, sum up what a mail says,
   categorize and file mail by sender, topic, recognizer or keyword, draft
@@ -166,10 +173,13 @@ some folders, such as the invoices, and end after a week.
   webhooks, the settings of the service,
   the status of accounts and sync, the audit of administration, the
   service log.
-- **Operation:** encrypted backup and restore, container images, compose
+- **Operation:** the database as a SQLite file or as a schema on a
+  PostgreSQL server, moved from one to the other with `storage move`,
+  settings changed while the service runs, on the page Settings or with
+  `settings set`, encrypted backup and restore, container images, compose
   files for operation with HTTPS through Caddy and MCP server instances,
-  and metrics for Prometheus at `GET /v1/metrics`, for a token with
-  their right:
+  a memory limit on each of their containers, and metrics for Prometheus
+  at `GET /v1/metrics`, for a token with their right:
   [monitoring](containers/production/mailbox-service/README.md#monitoring-with-prometheus).
 
 What comes next, and in which order, is in
@@ -353,7 +363,9 @@ zone and the pages fit a phone.
 
 CodeQL reads the code and the workflows on every change and once a week,
 hadolint the Dockerfiles on every change. Both file what they find under
-Security, Code scanning. A merge does not wait for them.
+Security, Code scanning. A merge does not wait for them. A further job
+reads the alerts the service prints with Prometheus' own tool and runs
+their tests. A merge does not wait for it either.
 
 A separate workflow runs once a day and after each run of the publishing
 workflow, and passes or stops nothing. It keeps one issue with what the

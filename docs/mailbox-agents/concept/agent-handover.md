@@ -249,7 +249,8 @@ Its user in the mailbox service has `mail.read` and the single right
 by the group `mail.share`, which no starting role holds. In `full` an
 agent without it on an account it works on does not start, with exit
 code 2, and `status` says per account whether it may hand attachments
-on. At the gateway it has a key of its
+on. Without `ACCOUNTS` the check takes every account its user is
+granted, also one whose mail it may not read. At the gateway it has a key of its
 own that reaches the agents its list names. It asks no model: it needs
 `GATEWAY_URL` and `GATEWAY_KEY`, never `MODEL`.
 

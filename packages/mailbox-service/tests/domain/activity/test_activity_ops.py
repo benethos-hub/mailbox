@@ -323,3 +323,19 @@ def test_a_body_too_large_is_logged_by_the_web_layer(
         "someone sent a request to /v1/webhooks larger than 1 MiB from testclient: "
         "refused"
     ]
+
+
+def test_a_bound_below_one_mib_is_logged_in_kib(
+    settings: Settings,
+    services: Services,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A step of a sign-in takes 64 KiB, which whole MiB would name as 0."""
+    client = TestClient(create_app(settings, services))
+    caplog.clear()
+    answer = client.post("/ui/login", data={"name": "x" * limits.MAX_SIGN_IN_BODY})
+    assert answer.status_code == 413
+    assert lines(caplog) == [
+        "someone sent a request to /ui/login larger than 64 KiB from testclient: "
+        "refused"
+    ]

@@ -77,16 +77,17 @@ database.
 
 ## Get the folder
 
-Into an empty folder, from the repository. The files at a release tag
-fit that version, so put `v` and the version you set as
-`MAILBOX_VERSION` in place of `main` in the address below. `main` holds
-the newest:
+Into an empty folder, from the repository at the tag of the release,
+so the files fit the images of that version. For another version put
+its tag into the address below, `v` and the version you set as
+`MAILBOX_VERSION`. The branch `main` holds what the next release
+brings, and its files may not fit a published image:
 
 ```sh
 mkdir -p mailbox/caddy.d && cd mailbox
 for file in compose.yaml Caddyfile .env.example service.env.example setup.sh README.md \
     mcp.yaml caddy.d/metrics.caddy.example; do
-  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/main/containers/production/mailbox-service-with-mcp-connector/$file"
+  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/v0.19.0/containers/production/mailbox-service-with-mcp-connector/$file"
 done
 ```
 
@@ -141,6 +142,10 @@ Hydra's admin API is routed nowhere. The service reaches it on a
 network the two share alone, and neither Caddy nor an MCP server
 joins it.
 
+Caddy sends `Strict-Transport-Security` for a year. A browser that was
+at the address once asks it over HTTPS alone from then on. The header
+names this host alone, not the names beneath it.
+
 ## Further MCP server instances
 
 More instances run beside the connector, each acting as one user with an
@@ -194,7 +199,8 @@ docker compose run --rm hydra-janitor
 
 The registration of an assistant is open to anyone, as an assistant
 registers before anybody signs in. Caddy takes a request to Hydra of
-64 KB at most. The service removes once a day the registrations older
+64 KB at most, and Hydra takes no registration that names an address of
+a private range and asks none itself. The service removes once a day the registrations older
 than a day that no connection names
 ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#hydras-janitor)).
 
@@ -219,9 +225,11 @@ needs before the page changes anything:
 [Where a setting changes](../../../packages/mailbox-service/README.md#where-a-setting-changes).
 
 `MAILBOX_MCP_RIGHTS_SECONDS` in `.env` is how long the MCP server takes
-a caller's rights for granted, 60 seconds by default and 1 at least. A
-change of a user's rights reaches a connected assistant after that at
-the latest.
+a caller's rights for granted, 60 seconds by default and 1 at least.
+After a change of a user's rights the MCP server knows of it after that
+time at the latest. A right taken away holds at once in the service. An
+assistant does not list its tools anew by itself:
+[when a user's rights change](../../../docs/mailbox-service/CONNECT.md#when-a-users-rights-change).
 
 A setting in `service.env` can be a secret, so close the file to the
 other users of the host: `chmod 600 service.env`.
@@ -315,4 +323,6 @@ The backup goes into the volume through the service's own user, so
 `restore` can read it, readable by that user alone.
 
 Docker keeps at most 5 log files of 10 MB per container, the oldest
-dropped first.
+dropped first. `docker compose stop` waits up to 100 seconds for the
+service: a request that waits for a mail server has 30 seconds to end, a
+mail that is going out 60 more.

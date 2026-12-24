@@ -195,10 +195,10 @@ limits themselves, and how they work together, are in
 | INFO | the lockout of S ended | source | at the next attempt after it ran out: any sign-in in the UI, a wrong token on the API |
 | WARNING | X reached the discovery limit of N in a minute | user, limit | `DiscoveryService`, 10 per user by default |
 | WARNING | X reached the send limit on A: reason, the next in N seconds | actor, account id, reason, `retry_after` | in the audit of sends as `denied` |
-| WARNING | a request from S to P larger than N MiB: refused | source, path, a link's masked, limit | `web/limits.py`, 413 |
+| WARNING | a request from S to P larger than N MiB, or N KiB for a bound below 1 MiB: refused | source, path, a link's masked, limit | `web/limits.py`, 413 |
 | WARNING | X sent too many requests, the last to P: limited to N a minute, refused for M seconds | token, session or source, path, a link's masked, rate, seconds | `web/limits.py`, 429, a link `404` |
 | DEBUG | paced requests to H: waited N ms | host, wait | no activity: a technical line of the token bucket in front of a provider, which knows the server but not the account |
-| DEBUG | microsoft asked to wait N seconds (Retry-After), microsoft answered a conflict on attempt N, gmail asked to wait N seconds, gmail answered STATUS on attempt N | seconds, the status and the attempt | no activity: a technical line of the Microsoft or the Gmail adapter |
+| DEBUG | microsoft asked to wait N seconds (Retry-After), microsoft answered a conflict on attempt N, microsoft put off N requests of a batch, gmail asked to wait N seconds, gmail answered STATUS on attempt N | seconds, the status and the attempt | no activity: a technical line of the Microsoft or the Gmail adapter |
 | WARNING | account A could not be reached: the provider's reason | account, reason | the status line of 5.4, no activity of its own: a pause or a refusal for rate reaches the domain as an error, and the account's status changes once |
 
 A limit that keeps being hit is logged once per lockout or pause, not
@@ -231,7 +231,8 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   program `token`, a `WARNING` over HTTP without a bearer token, which only
   a loopback address or a catalogue allows, and over stdio where one
   is set and ignored. A `WARNING` when `MAILBOX_MCP_CALLERS` is still
-  set, which is no setting any more.
+  set and names the program started: it is no setting any more. Any
+  other value of it stops the start.
 - With the programs `passthrough` and `oauth`, each caller brings a
   token of its own, and the start differs:
   - `INFO` at start that each caller brings a token of its own, with

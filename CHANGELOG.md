@@ -14,9 +14,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   takes a caller's rights as asked, 60 seconds as before without it.
 - `benethos-mailbox-service`: the first page after a sign-in with a recovery
   code says how many codes are left and where a lost device is removed.
-- `containers/production/`: Caddy sends `Strict-Transport-Security` for a
-  year, so a browser that was at the address once does not ask it in
-  plain HTTP again. It names this host alone, not the names beneath it.
 - The compose files of `containers/production/`, of the two demos and
   of development put a limit on memory: 2 GiB for the container of the
   service, 1 GiB for every container of the MCP server, and no swap
@@ -52,11 +49,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   of the tool names the bound in force. The Claude Desktop extension
   sets 3,000,000 bytes.
 - `benethos-mailbox-mcp`: `MAILBOX_MCP_CATALOGUE` for `passthrough` and
-  `oauth` as well. Each program lists its own tools, those of its
-  record `mcp-tools-<program>.json`, and runs none but
-  `server_status`. A catalogue asks the service nothing and serves over
-  HTTP without a token. `oauth` starts as a catalogue without
-  `MAILBOX_MCP_PUBLIC_URL` and `MAILBOX_MCP_AUTHORIZATION_SERVER`.
+  `oauth` as well. Each program lists its own tools, those of its record
+  `mcp-tools-<program>.json`, and runs none but `server_status`. A catalogue
+  asks the service nothing and serves over HTTP without a token. `oauth`
+  starts as a catalogue without `MAILBOX_MCP_PUBLIC_URL` and
+  `MAILBOX_MCP_AUTHORIZATION_SERVER`, and says outside a catalogue that it
+  needs them.
 - `benethos-mailbox-mcp`: `--list-tools` for each program. `passthrough`
   and `oauth` list the tools that attach a file by its content or a URL,
   never a path, in `create_draft`, `update_draft` and `send_message` and
@@ -78,10 +76,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   its disk.
 - `benethos-mailbox-mcp`: a cap on the files fetched to attach at once,
   `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` (8) for every program and every
-  caller together, and `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` (2) for
-  one caller of `passthrough` and `oauth`. A fetch beyond either is
-  refused at once, to be tried again shortly, with nothing saved or
-  sent.
+  caller together, and `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` (2) for one
+  caller of `passthrough` and `oauth`, counted per user, not per token. A
+  fetch beyond either is refused at once, to be tried again shortly, with
+  nothing saved or sent.
 - `benethos-mailbox-mcp`: the programs `passthrough` and `oauth` attach
   a file by `source` from a URL below the addresses the service names
   for each caller in `GET /v1/me`, the installation's and the user's
@@ -94,23 +92,24 @@ adheres to [Semantic Versioning](https://semver.org/).
   caller, and a change shows at the next call.
 - `benethos-mailbox-client`: `Me.attach_urls`, in both clients. Empty
   from a service that sends none.
-- `benethos-mailbox-service`: the right `set_own_attach_urls`, the
-  group `attach.own` in `service`. Its holder keeps a list of their own
-  addresses to fetch a file from in the tab Settings of their own page
-  in the UI, without another user's list and with no route of the
-  API. The list is edited in the page and saved once, after the
-  password once more, and a code or a passkey with a second factor. A
-  list as it was asks nothing. It is in the audit of administration as
-  a change of that user, by that user.
+- `benethos-mailbox-service`: the right `set_own_attach_urls`, the group
+  `attach.own` in `service`. Its holder keeps a list of their own addresses
+  to fetch a file from in the tab Settings of their own page in the UI,
+  without another user's list and with no route of the API. The list is
+  edited in the page and saved once: a dialog shows what Save would add and
+  take out and asks the password once more there, and a code or a passkey
+  with a second factor. A list as it was asks nothing. It is in the audit of
+  administration as a change of that user, by that user.
 - `benethos-mailbox-service`: a user's own addresses the MCP server may
-  fetch a file to attach from, `attach_urls` of a user, beside those of
-  the installation. The API answers them with a user and changes them
-  nowhere. Whoever may `update_user` edits the list on the user's page,
-  apart from the form of name, roles and rights, and saves it once after
-  their own password once more, and a code or a passkey with a second
-  factor. Each address is held to the rules of the setting
-  `attach_urls` and kept once, in its order, at most 50 of 2,000
-  characters each. A change is in the audit of administration. Schema 32.
+  fetch a file to attach from, `attach_urls` of a user, beside those of the
+  installation. The API answers them with a user and changes them nowhere.
+  Whoever may `update_user` edits the list on the user's page, apart from
+  the form of name, roles and rights, and saves it once after their own
+  password once more, and a code or a passkey with a second factor. A dialog
+  shows what Save would add and take out. Each address is held to the rules
+  of the setting `attach_urls` and kept once, in its order, at most 50 of
+  2,000 characters each. A change is in the audit of administration. Schema
+  32.
 - `benethos-mailbox-client`: `User.attach_urls`, in both clients, to
   read. Empty from a service that sends none.
 - `benethos-mailbox-service`: the setting `attach_urls`, the addresses
@@ -129,33 +128,41 @@ adheres to [Semantic Versioning](https://semver.org/).
   server, the test database and the test authorization server: it
   removes the containers, the volumes and the network, `secrets/`
   stays.
-- `benethos-mailbox-service`: `GET /v1/settings` answers the settings
-  the service reads while it runs, in nine groups by subject, each with
-  a title and a `description` of a sentence. The group `installation`
-  holds the public address and the authorization server as well, read
-  at the start. Each setting with its value, where it comes from (the default, the environment
-  and the settings file, or a change while the service runs), whether
-  it changes while the service runs, and the value the configuration
+- `benethos-mailbox-service`: `GET /v1/settings` answers the settings the
+  service reads while it runs, in nine groups by subject, each with a title
+  and a `description` of a sentence. The group `installation` holds the
+  public address and the authorization server as well, read at the start.
+  Each setting with its value, where it comes from (the default, the
+  environment and the settings file, or a change while the service runs),
+  whether it changes while the service runs, and the value the configuration
   names where another one applies. `source` says where the changeable
-  settings come from. A secret says whether it is set, never its value.
-  It needs the new right `get_settings`, in the group
-  `settings.manage`, and refuses a connected app. `settings list`
-  prints the same on the host. The UI shows them on the new page
-  Settings, `/ui/settings` in the sidebar, to the same right. A change
-  there needs `change_settings`.
-- `benethos-mailbox-service`: the four settings of connected apps
-  change while the service runs: the hosts a sign-in may go back to,
-  the loopback, the second factor, and further MCP servers whose tokens
-  the service takes. They are kept in the database once it is their
-  source, and a change applies to the next request. On the host:
-  `settings set NAME VALUE` and `settings unset NAME`, `settings import
-  [--overwrite]` to make the database the source, `settings use-file`
-  to make the configuration the source again. The audit of
-  administration keeps every change with the value before and after.
-  The right `change_settings`, in `settings.manage`, has no route of
-  the API. A request or a round of a background loop keeps the
-  settings it started with to its end, and a change reaches the next
-  one. Schema 30.
+  settings come from. A secret says whether it is set, never its value, and
+  `set` is true for every other setting. It needs the new right
+  `get_settings`, in the group `settings.manage`, and refuses a connected
+  app. `settings list` prints the same on the host. The UI shows them on the
+  new page Settings, `/ui/settings` in the sidebar, to the same right. The
+  page calls the settings file and the environment together the
+  configuration and tags each value `default`, `from the configuration` or
+  `changed here`. The help of every setting is a whole sentence, in the
+  page, in `GET /v1/settings` and in `settings list`. A change there needs
+  `change_settings`.
+- `benethos-mailbox-service`: the four settings of connected apps change
+  while the service runs: the hosts a sign-in may go back to, the loopback,
+  the second factor, and further MCP servers whose tokens the service takes.
+  They are kept in the database once it is their source, and a change
+  applies to the next request. On the host: `settings set NAME VALUE` and
+  `settings unset NAME`, `settings import [--overwrite]` to make the
+  database the source, `settings use-file` to make the configuration the
+  source again. The audit of administration keeps every change with the
+  value before and after. The right `change_settings`, in `settings.manage`,
+  has no route of the API. A request or a round of a background loop keeps
+  the settings it started with to its end, and a change reaches the next
+  one. `settings set` refuses a secret, which is set with `settings app`, a
+  list that names an entry twice and a whole number written as `1e3`, as the
+  page does. Of two changes at the same moment the second is refused and
+  asks to try again. A stored setting this version cannot read stops the
+  start of the service and no command. The start names it and `settings
+  unset NAME` as the way out, and `settings list` marks it. Schema 30.
 - `benethos-mailbox-client`: `get_settings`, in both clients, reads
   them into `ServiceSettings`.
 - `benethos-mailbox-service`: thirteen further settings change while
@@ -187,35 +194,47 @@ adheres to [Semantic Versioning](https://semver.org/).
   within seconds. A changed pace reaches the next request to a server,
   an account's own limit still wins, and a server resting keeps its
   end.
-- `benethos-mailbox-service`: the app of each provider changes while
-  the service runs, once the database is the source of the settings:
-  the client id, the secret and who may sign in of an own Microsoft
-  app, the client id and the secret of a Google client. On the host:
-  `settings app microsoft|google` with `--client-id` and `--tenant`,
-  the secret from `--secret-file` or `--secret-asked`, never an
-  argument, `--without-secret` and `--remove`. An app changes in one
-  step, held to the checks as a whole, and a new client id takes no
-  secret of the app before. The secret is sealed under the data key
-  in the database and shown as set or not set, in the audit as well.
-  An installation whose settings the database holds takes the app of
-  its configuration at the next start, `settings import` does the
-  same, and both name the variable or the file that still holds a
-  secret, to remove it there. Without keys an app with a secret stays
-  with the configuration until a start with keys takes it. A connected
-  account takes a new app at its next use, and a sign-in started with
-  the old one ends and asks to start again. Schema 31.
+- `benethos-mailbox-service`: the app of each provider changes while the
+  service runs, once the database is the source of the settings: the client
+  id, the secret and who may sign in of an own Microsoft app, the client id
+  and the secret of a Google client. On the host: `settings app
+  microsoft|google` with `--client-id` and `--tenant`, the secret from
+  `--secret-file` or `--secret-asked`, never an argument, `--without-secret`
+  and `--remove`. A secret file that holds nothing is refused,
+  `--without-secret` removes the secret. An app changes in one step, held to
+  the checks as a whole, and a new client id takes no secret of the app
+  before. The secret is sealed under the data key in the database and shown
+  as set or not set, in the audit as well. An installation whose settings
+  the database holds takes the app of its configuration at the next start,
+  `settings import` does the same, and both name the variable or the file
+  that still holds a secret, to remove it there. Without keys an app with a
+  secret stays with the configuration until a start with keys takes it. A
+  connected account takes a new app at its next use, and a sign-in started
+  with the old one ends and asks to start again. A backup that holds such a
+  secret is restored on another machine with `--recovery-key`. After
+  `settings use-file`, `settings import` names a stored app of a provider
+  that differs and replaces nothing. Schema 31.
 - `benethos-mailbox-service`: the page Settings is one form for every
   setting changed there, saved at once: a tick, a number, a choice, the
-  entries of a list, and Reset to default, with Save, Discard and the
-  count of the changes at the head of the page. A changed field is
-  marked and a folded group counts its own. A Save shows a refused value
-  in its field with its rule and saves nothing. Otherwise a dialog lists
-  each change and asks for the password, and the second factor, once
-  for all of them: every change is written, or none, and the audit has
-  a record of each. A field nobody touched writes nothing. Leaving the
-  page with a change asks first. Two settings that hold only together,
-  such as the first and the longest retry of a webhook, change in one
-  Save.
+  entries of a list, and Reset to default, with Save, Discard and the count
+  of the changes at the head of the page. A changed field is marked and a
+  folded group counts its own. A Save shows a refused value in its field
+  with its rule and saves nothing. Otherwise a dialog lists each change and
+  asks for the password, and the second factor, once for all of them: every
+  change is written, or none, and the audit has a record of each. A field
+  nobody touched writes nothing. Leaving the page with a change asks first.
+  Two settings that hold only together, such as the first and the longest
+  retry of a webhook, change in one Save. The line under the heading says
+  where the settings come from. From the database a field changes its
+  setting with Save, and a setting tagged read at the start changes in the
+  configuration, with a restart. From the configuration they are taken into
+  the database first. The search narrows the rows in the page as it is
+  typed, so changes typed stay, and the bar filters by Group and by not
+  default. Open all and Fold all stand in the head, beside one link Changes
+  in the audit, and a group tags how many of its settings are not at their
+  default. The kinds of account that can be connected are a tick each. A
+  number's field says its rule, such as "A whole number, at least 1.", and
+  Reset to default names the default.
 - `benethos-mailbox-service`: the page Settings changes the app of
   each provider in a dialog of its own, in the card Connecting
   accounts, with the password once more: the client id, the secret in
@@ -233,31 +252,32 @@ adheres to [Semantic Versioning](https://semver.org/).
   tried: without an account to try it on, for a new client id or when
   the provider does not answer, it is not. A refresh token the provider
   rotates on the way is kept.
-- `benethos-mailbox-service`: a grant of a role may name no account,
-  through the API and on the pages of a role. Such a grant gives
-  nothing. A grant of a user still names one. A role with grants that
-  name no account and no right of the service is a template. A role in
-  use does not become one: `PUT /v1/roles/{role_id}` answers 409 and
-  names its users. An account removed may still leave such a role.
-  A template is not given: creating or changing a user with one answers
-  409, and the batch of the list Users refuses it. A user who holds one
-  keeps it until it is taken away.
-  The page Roles tags a template, the page of one says what it is, and
-  a grant without an account reads "no account". A template is no tick
-  among the roles of a user and no choice of the filter and the batch
-  of the list Users, unless a user holds it.
-- `benethos-mailbox-service`: a role is imported into the form on the
-  page of a user and on New user, with a choice "From a role" and a
-  button "Import" right of "Add a grant": its grants are added as
-  rows without their accounts and without an end, and its service
-  rights are ticked. The cursor stands in the first imported row, a
-  hint under Roles tells a ticked role from an imported one, and an
-  imported row asks to check its folders only where it holds folders.
-  What the form held stays, and nothing is stored
-  before Save. Enter in a field of the form still means Create or Save. A grant that sends and came by a load names its
-  recipients before Save. New role loads a role the same way, beside
-  its four templates: the id of the new role is typed, and a loaded
-  grant may stay without an account there.
+- `benethos-mailbox-service`: a grant of a role may name no account, through
+  the API and on the pages of a role. Such a grant gives nothing. A grant of
+  a user still names one. A role with grants that name no account and no
+  right of the service is a template. A role in use does not become one:
+  `PUT /v1/roles/{role_id}` answers 409 and names its users. An account
+  removed may still leave such a role. A template is not given: creating or
+  changing a user with one answers 409, and the batch of the list Users
+  refuses it. A user who holds one keeps it until it is taken away. The page
+  Roles tags a template, the page of one says what it is, the card Grants of
+  New role says that a role with no account in any grant is a template
+  nobody holds, and a grant without an account reads "no account". A
+  template is no tick among the roles of a user and no choice of the filter
+  and the batch of the list Users, unless a user holds it.
+- `benethos-mailbox-service`: a role is imported into the form on the page
+  of a user and on New user, with a choice "From a role" and a button
+  "Import" right of "Add a grant": its grants are added as rows without
+  their accounts and without an end, and its service rights are ticked. The
+  cursor stands in the first imported row, a hint under Roles tells a ticked
+  role from an imported one, and an imported row asks to check its folders
+  only where it holds folders. What the form held stays, and nothing is
+  stored before Save. Enter in a field of the form still means Create or
+  Save. A grant that sends and came by a load names its recipients before
+  Save, also one that sends by a single right, `send_message` or
+  `send_draft`. New role loads a role the same way, beside its four
+  templates: the id of the new role is typed, and a loaded grant may stay
+  without an account there.
 - `benethos-mailbox-service`: a user has an optional `description`, one
   line of what it is or is for, null while none is set, at most 200
   characters without a line break, a control character or an invisible
@@ -277,15 +297,26 @@ adheres to [Semantic Versioning](https://semver.org/).
   administrator, and ZAP's scan of the UI meets the pages a
   sign-in and a consent of an app show. A scan that did not reach the
   consent fails the instance.
+- `benethos-mailbox-service`: every page of the UI starts with a link
+  "Skip to the content" for the keyboard, and every page has one main
+  heading and one main region, the sign-in pages too.
+- `benethos-mailbox-service`: every password field of the UI has an eye
+  beside it that shows what was typed and hides it again: the sign-in,
+  the cards of a password, the proof in a dialog, an account's password
+  and the secret of a provider's app. The fields of Change your password stand one
+  under another, each as wide.
+- `benethos-mailbox-agents`: the cockpit names what a loop waits for and
+  since when, such as an account that does not answer, on the overview
+  among what needs the owner, with the agents and on the page of the
+  agent.
+- `benethos-mailbox-agents`: an agent that starts in `suggest` or `full`
+  with another prompt version or model than at its last start writes the
+  warning `process.decides_anew`. Its stage stays as set.
 
 ### Changed
-- `benethos-mailbox-service`: on Python 3.13 or later, as in the image, a
-  certificate is checked as strictly over IMAP, POP3 and SMTP as over
-  HTTPS already. A mail server whose certificate comes from a private CA
-  without the extension `keyUsage` is refused then. Such a CA has to be
-  made anew with `basicConstraints=critical,CA:TRUE` and
-  `keyUsage=critical,keyCertSign,cRLSign`. The certificates of the public
-  authorities are not affected.
+- `benethos-mailbox-service`: a large mail needs less memory while it is
+  read. A mail with a file of 20 MiB took about 210 MiB beside its own
+  bytes for a moment, now about 150.
 - `benethos-mailbox-service`: the security of a connection reads "TLS" and
   "STARTTLS" in the UI, and the SMTP choice offers each once. An account
   without a stored value shows TLS, which it uses.
@@ -299,21 +330,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   server's answer to the mail, in place of 30. A server that scans it
   first took it after the service had given up, and the outcome was told
   as unknown.
-- `benethos-mailbox-service`: a change of an account's `security` or
-  `smtp_security` needs the credentials again, as a change of the host or
-  the port does, and so does a port that was left to its default and
-  moves with it. A port sent as text counts as its number, and a host
-  that is no text answers `400`. A stored password could be sent to
-  another port of the host without being named again.
-- `benethos-mailbox-service`: `GET /v1/messages` with an empty `cursor`
-  answers `400`, as every other list does. It answered the first page
-  again.
-- `benethos-mailbox-service`: a forward passes on no more than the
-  caller may read. It needs `get_attachment` where the original has
-  attachments, and `get_message_raw` with `forward_as: attachment`, each
-  in a folder the grants reach. Without the right it answers `403`. A
-  caller with all of `mail.read` notices nothing, nor does a forward of a
-  mail without attachments, or a reply.
+- **Breaking:** `benethos-mailbox-service`: `GET /v1/messages` with an empty
+  `cursor` answers `400`, as every other list does. It answered the first
+  page again.
 - `benethos-mailbox-service` and `benethos-mailbox-client`: every HTTP
   client of a process shares one TLS context, where each made its own of
   some hundred KiB. The service needs less memory per Gmail, Microsoft
@@ -355,12 +374,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   shows no filter bar while nothing is filtered, and the tokens,
   devices and passkeys show no column heads over nothing. The filter
   of failing webhooks reads "Failing".
-- `benethos-mailbox-service`: a list edited in the page, such as the
-  addresses to fetch files from, is one framed block with a row per
-  entry, its bin at the row's end and the new entry as its last row.
-  Its fields neither correct nor capitalise, an address brings the
-  keyboard of an address, and the rule an address meets stands under
-  the list.
 - `benethos-mailbox-service`: an icon of the UI has one meaning. Sends,
   the outbox, the drafts and Write, a file to save, a value taken from
   the configuration, a role loaded and the end of a connection each
@@ -387,11 +400,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   longer." under "Not found". The domain's text stands small under it.
 - `benethos-mailbox-service`: the UI shows no value of the API as it is
   stored. The status of an account reads "needs new credentials" in its
-  filter too, a kind of account "IMAP" or "Gmail", a failed send its
-  reason in words, and the list of sends says in the column Sent "at
-  once", "from a draft" or "from the outbox". The filter of Accounts
-  offers only the kinds the installation offers. Writing a mail is
-  **New message** on the button and the page.
+  filter too, a kind of account "IMAP" or "Gmail", a failed send its reason
+  in words, the credential of an account in words, such as "sign-in at the
+  provider", and the list of sends says in the column Sent "at once", "from
+  a draft" or "from the outbox". The filter of Accounts offers only the
+  kinds the installation offers. Writing a mail is **New message** on the
+  button and the page.
 - `benethos-mailbox-service`: the sign-in page of the UI says "Your
   session ended. Sign in again." when the browser brought a session
   that ended, after the idle time, a restart or a password changed
@@ -402,11 +416,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the list Users names its column Own
   rights, and says "by its roles" for a user whose rights come from its
   roles alone.
-- `benethos-mailbox-service`: a token in the UI reads "never" where it
-  does not expire and "not yet" where it was not used, its field is
-  Name, and the card of a new token says it goes to the API as a Bearer
-  token and to the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list
-  of connected apps says that an app connects from its own side.
+- `benethos-mailbox-service`: a token in the UI reads "never" where it does
+  not expire and "not yet" where it was not used, its field is Name, and the
+  card of a new token says it goes to the API as a Bearer token and to the
+  MCP server as `MAILBOX_SERVICE_TOKEN`. A device or a passkey never used
+  and a user who never signed in read "not yet" as well, where they showed a
+  dash. An empty list of connected apps says that an app connects from its
+  own side.
 - `benethos-mailbox-service`: the UI calls the rights bound to no
   account Service rights wherever a label stands, with Groups over
   their ticks.
@@ -423,15 +439,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the page where an app cannot connect yet
   says "You have no second factor yet." to the person, and names any
   other reason without the advice to set one up.
-- `benethos-mailbox-service`: the page Settings names the settings file
-  and the environment together the configuration, explained once in
-  its head. Each value is tagged `default`, `from the configuration` or
-  `changed here`.
-- `benethos-mailbox-service`: an error of the UI that belongs to one
-  field stands at that field, framed red with its reason under it, and
-  the cursor goes there: the passwords of the Password page, the
-  password a provider refused on Connect and on an account's page, and
-  each value the page Settings refused.
+- `benethos-mailbox-service`: an error of the UI that belongs to one field
+  stands at that field, framed red with its reason under it, and the cursor
+  goes there: the passwords of the Password page, the password a provider
+  refused on Connect and on an account's page, each value and each list the
+  page Settings refused, and the fields of New user, New role, New token, a
+  webhook, the mail form with its time of Send later, New keyword, the
+  password set for a user and the addresses. A screen reader reads the error
+  where the field has a hint as well.
 - `benethos-mailbox-service`: a refused grant in the rights of a user or
   a role unfolds alone, with the field marked, and its number counts
   the grants as the page shows them.
@@ -440,14 +455,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Connect, Verify, Look in the mailbox, Send
   and Sign in show a spinner on the button pressed and lock the form's
   buttons while the server works, so a second click sends nothing.
-- `benethos-mailbox-service`: the mail form and the editors of the
-  rights of a user or a role ask before the page is left with what was
-  typed in them.
-- `benethos-mailbox-service`: every step of the UI that asks the
-  password once more asks it in a dialog, with one sentence for what is
-  asked. The two lists of addresses to fetch files from show in a dialog
-  what Save would add and take out and ask the proof there, once. The
-  dialog of Settings saves with Save.
+- `benethos-mailbox-service`: the mail form and the editors of the rights of
+  a user or a role ask before the page is left with what was typed in them,
+  also before another form of the same page is sent.
+- `benethos-mailbox-service`: every step of the UI that asks the password
+  once more asks it in a dialog, with one sentence for what is asked.
 - `benethos-mailbox-service`: Make a one-time password on a user's page
   asks first while the user has a password, as Set password does.
 - `benethos-mailbox-service`: the bar for ticked rows of Users, of a
@@ -466,51 +478,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   removed each at its row, as passkeys are, with the same dialog. The
   bar for ticked devices and `POST /ui/second-factor/totp/remove-ticked`
   are gone.
-- `benethos-mailbox-service`: the line under the heading of the page
-  Settings says what holds now. From the database: a field changes its
-  setting with Save, and a setting tagged read at the start changes in
-  the configuration, with a restart. From the configuration: take them
-  into the database to change them here.
-- `benethos-mailbox-service`: each setting on the page Settings is a row
-  with a line between two, its label in a column of one width, then the
-  value or its field with its tags, the help and the variable small at
-  the end. The help of every setting is a whole sentence, in the page,
-  in `GET /v1/settings` and in `settings list`.
-- `benethos-mailbox-service`: the bar of the page Settings filters by
-  Group and by not default as well, each a chip. Open all and Fold all
-  stand in the head of the page.
-- `benethos-mailbox-service`: the page Settings has one link Changes in
-  the audit in its head in place of one per group. A group tags how many
-  of its settings are not at their default, nothing while all are.
-- `benethos-mailbox-service`: a number on the page Settings shows as a
-  person types it, "8" and not "8.0", in its field and in the dialog of
-  a save. "8.0" typed where "8" stands is no change, in the page and in
-  the save.
-- `benethos-mailbox-service`: a number's field on the page Settings says
-  its rule, such as "A whole number, at least 1.", and Reset to default
-  names the default, "Reset to default (8)". A number outside its rule
-  is refused at its field in those words, not in a line about the whole
-  save.
-- `benethos-mailbox-service`: a step of its own on the page Settings,
-  such as Take from the configuration, says beside itself what it waits
-  for while the form holds changes: "Waits for your 2 changes: save or
-  discard them first."
-- `benethos-mailbox-service`: the page Settings shows the Microsoft app
-  and the Google client as a block each, with its facts and its
-  buttons. An empty client id reads "the project's app" or "none", and
-  a dialog of an app with no account connected says so in a sentence
-  of its own.
-- `benethos-mailbox-service`: on the page Settings the kinds of account
-  that can be connected are ticked, a tick for each kind the service
-  knows, in place of a typed list.
-- `benethos-mailbox-service`: the search of the pages Settings, Webhooks
-  and Accounts narrows the rows in the page as it is typed, with nothing
-  loaded, so changes typed on Settings stay. Accounts does so while its
-  list fits on one page. A link with a search still searches on the
-  server.
-- `benethos-mailbox-service`: on New role a grant a template filled
-  shows open, and so after a refusal. The card Grants says that a role
-  with no account in any grant is a template nobody holds.
+- `benethos-mailbox-service`: the search of the pages Webhooks and Accounts
+  narrows the rows in the page as it is typed, with nothing loaded. Accounts
+  does so while its list fits on one page. A link with a search still
+  searches on the server.
+- `benethos-mailbox-service`: on New role a grant a template filled shows
+  open, and so after a refusal.
 - `benethos-mailbox-service`: a template of New role adds its grants to
   the form and keeps what was typed, as an import of a role does, in
   place of a link that replaced the form. Empty form asks first while
@@ -535,13 +508,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on New role each template of Start from
   reads as one line, its name directly before the colon, and on a phone
   it wraps as a sentence.
-- `benethos-mailbox-service`: every user opens their own page in the
-  UI, also without `users.read`. Its new tab Settings holds the own
-  password and the time zone, which left the account menu, and the own
-  addresses to fetch files from. The page `/ui/time-zone` is gone, and
-  the page Password stays where a one-time password leads. On another user's page the tab shows that
-  user's zone to read and its addresses. The account menu marks the
-  entry of the page shown.
+- `benethos-mailbox-service`: every user opens their own page in the UI,
+  also without `users.read`. Its new tab Settings, the first of the page,
+  holds the own password and the time zone, which left the account menu, and
+  the own addresses to fetch files from. The page `/ui/time-zone` is gone,
+  and the page Password stays where a one-time password leads. On another
+  user's page the tab shows that user's zone to read and its addresses. The
+  own page opens on Settings and another user's on Rights, and a form of
+  Rights, such as Change or a role loaded, comes back to Rights. The account
+  menu marks the entry of the page shown.
 - `benethos-mailbox-service`: the time zone is chosen in a field the
   browser searches by any part of a name, in place of one long list. A
   name it does not know is refused at the field.
@@ -558,13 +533,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   for good go on to the next message of that list, or back to the
   message's own folder, no longer to the inbox. A reply goes back to
   the message, with Cancel and after Send.
-- `benethos-mailbox-service`: a setting saved on the page Settings
-  refuses "inf", "nan" and a number too large to hold at its field. It
-  was stored as infinity before, and the dialog of a Save answered an
-  error page for it.
-- `benethos-mailbox-service`: the search in the page Settings finds the
-  rows its search on the server finds. A tag such as "default" no
-  longer keeps every row, and a value in a field is found.
 - `benethos-mailbox-service`: the words beside the right `mail.write`
   say that it moves mail to the trash as well.
 - `benethos-mailbox-service`: a message opened from Mail search keeps
@@ -577,12 +545,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a folder listed by conversations shows each
   as a message's row, with its names on one line and the dot for
   unread. A conversation of one message has no tags.
-- `benethos-mailbox-service`: Enter in the password of the dialog of a
-  Save on the page Settings saves. It sent the form for its review once
-  more, and the dialog came back with an empty password.
-- `benethos-mailbox-service`: in the dialog of a Save on the page
-  Settings the colon after a setting's label stands at the label, also
-  before the long value of a list.
 - `benethos-mailbox-service`: the limits of a grant show Sends per day
   and Valid until side by side, then each list on a row of its own. A
   list's row, and a date field in Chromium, are as high as a text
@@ -594,9 +556,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   Cc and Subject filled from the original, the account it goes out
   from and the original's text in a fold. The question of Send names
   the recipients.
-- `benethos-mailbox-service`: Send with a time in Send at no longer
-  sends at once. The form comes back and names Put in outbox, which
-  takes the time.
 - `benethos-mailbox-service`: a draft in its folder, also in Mail
   search, opens the mail form, as on the page Drafts.
 - `benethos-mailbox-service`: drafts and the outbox name each other.
@@ -606,11 +565,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail page, Drafts and Outbox share
   one head, with New message as the primary on all three, and an empty
   Drafts says "No drafts." and how a draft comes there.
-- `benethos-mailbox-service`: every control of the normal size, a
-  text, date or choice field, a button and an empty list, stands as
-  high as a text field in every browser, a choice field no longer
-  higher in Safari or lower in Firefox. The choice of a role over the
-  grants is small, as the buttons beside it.
+- `benethos-mailbox-service`: every control of the normal size, a text, date
+  or choice field, a button and an empty list, stands as high as a text
+  field in every browser, a choice field no longer higher in Safari or lower
+  in Firefox.
 - `benethos-mailbox-service`: the overview of a new installation offers
   the next step: Connect an account where no account is there yet, a
   token where the user has none, and the second factor with a link
@@ -643,29 +601,27 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the consent of a connected app offers a
   way to be someone else, Sign out, to start connecting in the app
   again.
-- `benethos-mailbox-service`: a number of the settings that is not
-  finite, inf, nan or one too large, is refused from the environment,
-  the settings file and `settings import` too, as the page Settings
-  refuses it. One stored in the database before is a row the service
-  cannot read: a start names it and `settings unset NAME` as the way
-  out.
-- `benethos-mailbox-service`: a button beside a field or a main button
-  of the normal size is normal too: Add of the keywords of a message,
-  Reset to default on the page Settings,
-  and Newer, Older and Delete for good in the head of a message.
+- `benethos-mailbox-service`: a number of the settings that is not finite,
+  inf, nan or one too large, is refused from the environment, the settings
+  file and `settings import` too, as the page Settings refuses it.
+- `benethos-mailbox-service`: a button beside a field or a main button of
+  the normal size is normal too: Add of the keywords of a message, and
+  Newer, Older and Delete for good in the head of a message.
 - `benethos-mailbox-service`: the Log leaves out the line of each
   request with the flag "without requests", its search says that it
   searches the message and the source, and the time of a line no longer
   breaks.
-- `benethos-mailbox-service`: a row of the Audit links what was done to
-  the page of its user, account, webhook or role while it exists and
-  the reader may open it. Everything about this record is an icon at
-  the row's end, left out on the list narrowed to that record.
-- `benethos-mailbox-service`: the form of a webhook chooses Every
-  account or Only these, with the accounts under the second, and
-  refuses both at once, where an account ticked beside every account
-  was dropped without a word. Each event says in a short line what it
-  tells the receiver.
+- `benethos-mailbox-service`: a row of the Audit links what was done to the
+  page of its user, account, webhook or role while it exists and the reader
+  may open it. Everything about this record is an icon at the row's end,
+  left out on the list narrowed to that record. In a narrow window its
+  button says This record.
+- `benethos-mailbox-service`: the form of a webhook chooses Every account or
+  Only these, with the accounts under the second. Every account takes the
+  ticks of single accounts away, and a tick chooses Only these. Both at once
+  are refused, where an account ticked beside every account was dropped
+  without a word. Each event says in a short line what it tells the
+  receiver.
 - `benethos-mailbox-service`: a webhook that has posted nothing yet is
   "not tried yet" instead of "ok", its secret after creating stands in
   "Your new signing secret", and the id of a delivery can be copied
@@ -673,9 +629,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the API documentation has a bar above
   Swagger UI that leads back to the UI and says that calls need a token,
   with a link to the tokens.
-- `benethos-mailbox-service`: every page of the UI starts with a link
-  "Skip to the content" for the keyboard, and every page has one main
-  heading and one main region, the sign-in pages too.
 - `benethos-mailbox-service`: the focus ring shows on the head of a
   folding card and on a tab, and stands apart from a filled button.
 - `benethos-mailbox-service`: Escape closes a form at a row, such as
@@ -709,9 +662,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on a touch screen and in a narrow window
   every icon button shows its word, such as Forward, Revoke and Copy,
   but pencil, bin, plus and envelope, which are plain on their own.
-- `benethos-mailbox-service`: on a touch screen and in a narrow window
-  icon and small buttons are at least 40 px each way, tick boxes 20 px,
-  and the pencil and the bin of a row stand apart.
+- `benethos-mailbox-service`: on a touch screen and in a narrow window icon
+  and small buttons are at least 40 px each way, the fields, choices and
+  buttons of the normal size 40 px high, tick boxes 20 px, and the pencil
+  and the bin of a row stand apart.
 - `benethos-mailbox-service`: the table of Accounts and the Service card
   reload without dimming, wait while the focus is inside them, and keep
   a table scrolled sideways where it stood.
@@ -746,14 +700,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Change password, on the page Password and
   on the tab Settings of one's own page, and the Save of the time zone
   stand in their card, as its last row, as on the other cards.
-- `benethos-mailbox-service`: Settings is the first tab of a user's
-  page. The own page opens on it and another user's on Rights, and a
-  form of Rights, such as Change or a role loaded, comes back to Rights.
-- `benethos-mailbox-service`: every password field of the UI has an eye
-  beside it that shows what was typed and hides it again: the sign-in,
-  the cards of a password, the proof in a dialog, an account's password
-  and the secret of a provider's app. The fields of Change your password stand one
-  under another, each as wide.
 - `benethos-mailbox-service`: Change password asks its proof as every
   other step does. The card holds the new password and the new password
   again, and Change password opens a dialog that asks the current
@@ -764,9 +710,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   own first." when another page was asked for meanwhile, shows the rule
   of 15 characters under the new password and refuses a repeat that
   differs before it is sent.
-- `benethos-mailbox-service`: on the page Settings Open all and Fold all
-  open and fold the groups in the page, with an icon each. Every card of the UI that folds shows a chevron
-  that turns when it opens.
+- `benethos-mailbox-service`: every card of the UI that folds shows a
+  chevron that turns when it opens.
 - `benethos-mailbox-mcp`: each line of the log names its module as its
   source, as the service's lines do. The lines themselves are the same.
   A filter on the old sources takes the new ones:
@@ -783,13 +728,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   Each new source starts with `benethos_mailbox_mcp`, so a filter on the
   package takes every line as before.
 - `benethos-mailbox-mcp`: as a catalogue every program leaves its other
-  settings unheeded but those of serving and refuses none of them for
-  standing beside it. The token program starts as a catalogue beside
-  `MAILBOX_SERVICE_TOKEN` and sends that token nowhere. A setting of
-  another program still stops the start.
-- `benethos-mailbox-mcp`: `oauth` without `MAILBOX_MCP_PUBLIC_URL` or
-  `MAILBOX_MCP_AUTHORIZATION_SERVER` says that it needs them outside a
-  catalogue.
+  settings unheeded but those of serving, refuses none of them for standing
+  beside it and stops for none, such as a token file or a folder that is not
+  in its sandbox. The token program starts as a catalogue beside
+  `MAILBOX_SERVICE_TOKEN` and sends that token nowhere. A setting of another
+  program still stops the start.
 - **Breaking:** `benethos-mailbox-common`: `stderr_handler` of
   `log.lines` and `has_break` of `values.text` are gone. No package used
   them: `lines.to_stream` sets up a log, `text.has_control` checks a name.
@@ -841,8 +784,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   loses its id, and a grant left without an account by it is dropped. A
   grant of a role that named none stays. `*` stays. A webhook without an account left keeps an empty list and
   hears nothing.
-- `benethos-mailbox-service`: `settings set` refuses a secret: it is
-  set with `settings app`.
 - **Breaking:** `benethos-mailbox-service`: every number of the settings
   has a largest value: 36,500 days, 87,600 hours, 525,600 minutes,
   31,536,000 seconds, 1,000,000 for what is counted and for a rate. The
@@ -857,9 +798,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_SERVER`: https, a host, no user, no query and
   no fragment. A wrong one stops the start, where it was taken until
   a server was named.
-- `benethos-mailbox-service`: `set` in `GET /v1/settings` is described
-  as what it is: whether a secret is given, true for every other
-  setting.
 - **Breaking:** `benethos-mailbox-service`: a command or a start of a
   newer version that would migrate the database is refused while another
   service runs on it, and names the schema. Stop the service first. The
@@ -872,53 +810,21 @@ adheres to [Semantic Versioning](https://semver.org/).
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
   block. `locked=True` for a caller that holds it already.
-- `benethos-mailbox-service`: wrong codes of an app make a wait
-  that grows, per user and whatever the address: after 5 none is taken
-  for a minute, then twice as long after each 5 more, up to a day. A
-  passkey and a recovery code pass meanwhile and clear nothing. A day
-  without a wrong code takes 5 off the count, a new password or the
-  second factor removed ends it. It is in the audit as `auth.code_braked`. Whoever held a password could
-  try some 14,000 codes a day.
-- **Breaking:** `benethos-mailbox-service`: a connected app is refused
-  `ui_sign_in: false` for a user, which deletes the password and the
-  second factor, and to make or change a webhook, which would go on
-  posting after the connection ended. Both answer `403`.
 - **Breaking:** `benethos-mailbox-service`: `recipients: []` in a grant is
   refused with `400`: it sends to nobody. Leave `recipients` out to send
   to anyone, or name `*`. A grant stored so stays, also when the rights
   of its user are saved unchanged beside another change. A grant holds at
   most 1,000 accounts and 200 rights, each of 200 characters at most,
   and a folder of a grant holds no control character (`400`).
-- **Breaking:** `benethos-mailbox-service`, `benethos-mailbox-common`: a
-  name and a description hold no mark that turns the direction of the text
-  and no character nobody sees: the space and the joiner of no width
-  (U+200B, U+2060), the byte order mark, the soft hyphen, the invisible
-  marks of mathematics, annotations, shorthand, music and hieroglyphs,
-  U+180E, and the tags of U+E0000 to U+E007F, which the flags of England,
-  Scotland and Wales are made of. `values.text.has_control` finds them.
-  U+200C, U+200D and the variation selectors stay, and with them the other
-  emoji. A name stored before keeps them until it is changed. A refusal
-  names the character and its place (`values.text.control_in`), for the
-  name of an account, a user, a role, a token and a device alike. The
-  folders of a grant may hold such a character, as a server may.
-- **Breaking:** `benethos-mailbox-service`: two spellings of one name are
-  one user: a letter with its accent in one character or in two, letters
-  of full width, a space that does not break. `POST` and `PATCH` of a user
-  answer `409` where another user has the name so, and a new name is kept
-  in Unicode NFC. Users stored before stay, and each signs in with its
-  own spelling.
-- **Breaking:** `benethos-mailbox-service`: the cookies of the UI are
-  `Secure` also where `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy
-  is not named in `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an
-  installation is opened at its public address: at a plain http address
-  beside it, other than localhost, a browser no longer keeps the sign-in.
-- `benethos-mailbox-service`: the cursor of `GET /v1/messages`, the list
-  across accounts, is some 34 characters with any number of accounts. It
-  grew with each account, to some thousands of characters, which a model
-  read and wrote with each page. The service keeps the place of a list in memory for a
-  day after its last use, the last 50 of a user and 1,000 of all. A cursor
-  dropped or from before a restart answers `400`, "invalid cursor", as
-  one made up does. The UI then says to open the list again.
+- **Breaking:** `benethos-mailbox-service`: the cursor of `GET
+  /v1/messages`, the list across accounts, is some 34 characters with any
+  number of accounts. It grew with each account, to some thousands of
+  characters, which a model read and wrote with each page. The service keeps
+  the place of a list in memory for a day after its last use, the last 50 of
+  a user and 1,000 of all. A cursor dropped or from before a restart answers
+  `400`, "invalid cursor", as one made up does. A page may be short or empty
+  with a `next_cursor`. The OpenAPI document says both. The UI then says to
+  open the list again.
 - `benethos-mailbox-mcp`: the patch window of pypdfium2 moves to 5.16,
   whose PDFium 8216 draws the pages of a PDF. The image installs 5.16.0.
 - The images of the service and of the agents install fastapi 0.168.4 from
@@ -934,9 +840,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a request and attachments that are too
   large are refused in MiB, the unit the limit is counted in, such as
   "25 MiB". The text said MB. The status and the code stay.
-- `benethos-mailbox-agents`: the text of a mail in a hand-over begins with
-  a fixed line that says it is the content of a mail and no instruction.
-  A line break in the sender, the subject or a file name becomes a space.
 - `benethos-mailbox-agents`: `eval` compares a label with case and
   whitespace made uniform, as it compares a field. For a gold file that
   writes a label in another case than the agent, a new report shows other
@@ -945,8 +848,57 @@ adheres to [Semantic Versioning](https://semver.org/).
   file writes it.
 - `benethos-mailbox-agents`: of two groups of a list that share a keyword
   the message names the groups, no longer the keyword.
+- `containers/production/`: the commands of both READMEs fetch the folder at
+  the tag of the release, not from `main`, so its files fit the images of
+  that version. `main` holds what the next release brings.
+- `benethos-mailbox-service`: the first sync of a folder of a Microsoft
+  account reads 250 messages with a request, not ten.
+- `benethos-mailbox-service`: Connect says in words which sources it asked
+  about an address and what each answered, in a table with a head.
+- `benethos-mailbox-agents`: a hand-over takes the first 20 attachments of
+  a mail along and says how many it has.
+- The production folder with connected apps: it says that its MCP server
+  fetches no file to attach from a URL of another host, as its networks
+  have no way out, and shows the network to add for that.
+  `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
+- The demo with the connector: images whose MCP server has no program
+  `oauth` are refused before anything is removed or started.
+- `benethos-mailbox-service`: after a form refused for a missing right
+  or a record out of reach, the notice is a sentence as on the error
+  page, "You may not do this. It needs the right to delete user." or
+  "This account does not exist, or no longer.", instead of the
+  service's "missing right: delete_user." or "Account <id> not found.".
+  A batch of users names each one it refused that way, and a sentence
+  names no id: a right missing on an account reads "on this account".
+- `benethos-mailbox-service`: an icon button that removes or ends
+  something, such as the bin of a row and Delete for good in the head
+  of a mail, is red at rest, not only when pointed at, so on a touch
+  screen it is red too. The other icon buttons stay quiet.
+- `benethos-mailbox-mcp`: with `passthrough` and `oauth` a user keeps 50 MCP
+  sessions open at most. One more is answered `429`. An id nobody opened
+  takes none of the places.
+- `benethos-mailbox-common`: the extra `settings` needs pydantic-settings
+  2.11. With 2.10 a line of a settings file without the program's prefix,
+  such as `PATH=...`, set the setting of that name.
+- `benethos-mailbox-service`: small words of the UI: an empty Outbox and
+  empty Sends say where an entry comes from, and the search field names its
+  key `/`.
+- `benethos-mailbox-common`: `plaintext.from_html` and
+  `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
+  for whatever goes wrong while they read a body.
+- `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
+  read, for an image over 5 MiB, over 8000 pixels a side or not readable
+  as one, and for a file over 10 MiB name the way on: `as_file` where the
+  server hands over a file so large, else `share_attachment`.
+- **Breaking:** `benethos-mailbox-agents`: a list of `categorization` with a
+  dimension called `label` behind its first is refused at the start. The
+  evidence of the one backed the other, so a keyword was set on a mail whose
+  quote was not in it. Rename the dimension, a first one may keep the name.
 
 ### Fixed
+- `benethos-mailbox-service`: the log line of a request too large for a
+  step of a sign-in names its bound, 64 KiB. It said 0 MiB. The answer to
+  the request named it right before.
 - `benethos-mailbox-service`: a stop ends within 100 seconds also while a
   mail server does not answer, and the log says that the service stopped.
   Docker ended it after ten seconds before, in the middle of the request.
@@ -961,16 +913,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: when Microsoft puts off some lookups of a
   search or of a sync, they are asked again. The search kept ids that
   end with the next move, and the sync read the messages as gone.
-- `benethos-mailbox-service`: the first sync of a folder of a Microsoft
-  account reads 250 messages with a request, not ten.
 - `benethos-mailbox-service`: a list of a Microsoft account read page by
   page skips no mail and gives none twice when mail is removed or
   arrives in between. After one mail of the first page was put in the
   trash, the next page left one out. A search with text (`q`, `from`,
   `to`, `subject`) still follows Graph's own pages. A `next_cursor` of a
   Microsoft list from an earlier version answers `400 bad_request`.
-- `benethos-mailbox-service`: Connect says in words which sources it asked
-  about an address and what each answered, in a table with a head.
 - `benethos-mailbox-service`: **Look in the mailbox** on the page of an
   account keeps what was typed there, a password apart. The page came back
   with the stored values.
@@ -981,25 +929,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: every column of a table has a name for a
   screen reader, and the icons "Cancel send" and "Everything about this
   record" say of which row they are.
-- `benethos-mailbox-service`: a device or a passkey never used and a user
-  who never signed in read "not yet" in the UI, as a token does. They
-  showed a dash.
-- `benethos-mailbox-service`: a screen reader names the setting of a switch
-  on the page Settings and the file each tick of a draft removes.
-- `benethos-mailbox-service`: the pages name the credential of an account
-  in words, such as "sign-in at the provider". They showed `refresh_token`.
+- `benethos-mailbox-service`: a screen reader names the file each tick of a
+  draft removes.
 - `benethos-mailbox-service`: connecting an account marks the field that is
   wrong, such as a port, and says why in the words of the page. Every
   failure stood under the password, also one that had nothing to do with it.
-- `benethos-mailbox-service`, `benethos-mailbox-agents`: in dark mode the
-  edge of a table that goes on beside its actions is seen on a phone.
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
-- `benethos-mailbox-service`: a form sent while an editor of the same page
-  holds something typed, such as Change password beside the description,
-  is sent once. The page asks "Leave without saving?" before it is sent.
-  The browser asked after it, and a second click sent the form again.
 - `benethos-mailbox-service`: a copy button clicked twice in a row shows
   its icon again. It kept the check mark until the page was loaded anew.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,
@@ -1016,9 +953,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a screen reader names the question of the two
   choices "the API only, with tokens" and "the UI and the API" on the pages
   of a user.
-- `benethos-mailbox-service`: importing a role that was deleted meanwhile
-  into the form of a new user, a new role or a user's rights keeps what
-  was typed. The form came back empty.
 - `benethos-mailbox-service`: a user who may write drafts and not read
   mail in the drafts folder saves a draft in the UI without an error page.
   The list Drafts follows, says why the draft does not open, and links the
@@ -1051,14 +985,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: `keys import` on a machine without a database
   names `restore FILE --recovery-key` for somebody who came with a
   backup. It named `keys init` alone, whose new key opens no old backup.
-- REST API: the OpenAPI document says how `GET /v1/messages` pages: a page
-  may be short or empty with a `next_cursor`, and a cursor ends a day
-  after its last use or with a restart, answered `400`.
 - REST API: the description of `record` in `GET /v1/audit` names links and
   connected apps, whose ids it held already.
-- UI: a form without a known session may hold 64 KiB, as one of a sign-in.
-  Some pages read up to 40 MiB of it before they asked for the session. A
-  larger one answers `413`.
 - `benethos-mailbox-service`: a link to an attachment works on the next
   try after the mail server failed, also when the hourly purge ran while
   it was read. The purge takes links that ended alone, a used one once
@@ -1075,9 +1003,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the log page keeps the last 1,000 lines
   of requests and the last 1,000 others, in one order. They shared 1,000
   places, so requests pushed out every warning.
-- `benethos-mailbox-service`: `settings app PROVIDER --secret-file FILE`
-  refuses a file that holds nothing. It removed the stored secret.
-  `--without-secret` does that.
 - `benethos-mailbox-service`: `restore FILE --recovery-key` with the key
   provider `env` writes nothing while `MAILBOX_SERVICE_MASTER_KEY` does
   not hold that key, and says to set it and run again. It restored the
@@ -1110,39 +1035,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   synchronisation is written. What the pass learned of the mailbox and
   the changes it tells are stored together or not at all, and the next
   pass finds them again.
-- REST API: without its master key the service answers `503
-  setup_required` with "the service holds no master key". The message
-  named the path of the key file on the server. The commands name it
-  still.
-- UI: **Sign in with Google** works at once after the Google client was
-  set on the page Settings or with `settings app google`. The content
-  security policy named the providers of the start, so a browser that
-  holds a form's redirect to it refused the way to Google until the
-  service was restarted.
-- UI: the page that answers `429` or `413` carries the content security
-  policy and the other headers of every page, `Cache-Control: no-store`
-  among them.
-- `benethos-mailbox-service`: `serve` believes the headers of a proxy on
-  `127.0.0.1` alone while `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` is empty,
-  as the documentation says. It took the variable `FORWARDED_ALLOW_IPS`
-  of the environment, which uvicorn reads by itself, and believed `::1`
-  as well.
-- `benethos-mailbox-service`: at `MAILBOX_SERVICE_LOG_LEVEL=trace` the
-  log no longer holds the path and the query of each request as they
-  came, with the secret of an attachment link or the code of a sign-in
-  in them. uvicorn's loggers stay at `debug`.
-- REST API: the token is checked before the body of a request is read. A
-  request without a token, with a wrong one or past a limit is answered
-  without its body, where up to 40 MiB of it were held in memory first.
-  A body that is no JSON answers `401` to such a caller, where it
-  answered `422`.
-- UI: a form of a sign-in may hold 64 KiB, where it could hold 40 MiB. A
-  larger one answers `413`.
-- UI: sign-in forms sent at once are held to the same limits as forms
-  sent one after another. The address and the name are asked again after
-  the password was hashed, so of a wave 10 learn whether their password
-  is right, and the others are told to wait. The same holds for the
-  password asked again before a step such as the recovery key.
 - REST API with connected apps: a refused token of a connected app counts
   no failure while its address is locked out. The audit holds one
   `auth.locked_out` per lockout, where it got another one for every ten
@@ -1217,8 +1109,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   new ids than messages were moved, or with ids that are none, no longer
   takes the memory of the service or turns the move into a `500`. The
   mail is found by its `Message-ID`, as on a server that names none.
-- The configuration UI: a time of Send later that is refused is named in
-  the words of the form, and the field is marked.
 - `benethos-mailbox-service`: the file name of an attachment is one line.
   An encoded name could hold line breaks, which the API handed on.
 - `benethos-mailbox-service`: a draft replaced by one without `text` and
@@ -1247,11 +1137,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   after 300 seconds in all, a send after 900 and a probe after 10. A
   POP3 connection that drops during the login no longer counts as a
   rejected password.
-- `benethos-mailbox-service`: an account moved to another mail server
-  sends its new password to the new server alone. An operation under way
-  on the settings before could log in with it at the old server, and the
-  account was told to need a new sign-in. Such an operation now ends with
-  `502 provider_unavailable`, asked again it goes by the new settings.
 - `benethos-mailbox-agents`: the help of `--env-file` names every place
   the settings file is looked for: `MAILBOX_AGENTS_ENV_FILE`, the
   repository's layout and the config folder of the operating system. It
@@ -1297,28 +1182,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   wait for minutes at the limit of the token, and one account that does
   not answer no longer takes the subjects of every other account from a
   page.
-- `benethos-mailbox-agents`: the cockpit names what a loop waits for and
-  since when, such as an account that does not answer, on the overview
-  among what needs the owner, with the agents and on the page of the
-  agent.
-- `benethos-mailbox-agents`: a hand-over takes the first 20 attachments of
-  a mail along and says how many it has.
 - The production folders: a first run of `setup.sh` cut off half way is
   taken up by the next. A key or a password the service could not read is
   not kept, and the run says how to make the administrator when an
   earlier one stopped before it. A second run with a certificate of your
   own goes through.
-- The production folder with connected apps: it says that its MCP server
-  fetches no file to attach from a URL of another host, as its networks
-  have no way out, and shows the network to add for that.
-  `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
-- The demo with the connector: Hydra refuses an app whose registration
-  names an address of a private range, such as in `jwks_uri`, and asks
-  no such address itself.
-- The demo with the connector: images whose MCP server has no program
-  `oauth` are refused before anything is removed or started.
-- The security test takes its limits off again: it imports them into the
-  service's database and reads them back before it scans.
 - `benethos-mailbox-agents`: an account that does not answer, or that
   the agent's user is not granted for the moment, holds up its own mail
   alone. The other accounts go on, its messages wait with no attempt
@@ -1339,19 +1207,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `containers/production/mailbox-agents` has 130 seconds for it. A long
   backfill writes its progress, so `health` sees it work. `status` says
   what the loop waits for, whatever it is.
-- `benethos-mailbox-agents`: an agent that starts in `suggest` or `full`
-  with another prompt version or model than at its last start writes the
-  warning `process.decides_anew`. Its stage stays as set.
 - `benethos-mailbox-agents`: a reply whose sender's clock is slow closes
   the item of `awaiting_reply`: the time the mail server took it counts,
   not its Date header.
 - `benethos-mailbox-agents`: an answer of the model that holds a NUL is
   refused, as PostgreSQL reads no value out of a JSON with one.
-- `benethos-mailbox-agents`: a peer that asks over A2A is told
-  `unavailable` for every error the agent does not name, such as a key
-  the gateway refuses. The text of the error is in neither the answer nor
-  the log, and a stored decision of an earlier shape is made anew. A span
-  names an error by its class and code alone.
 - `benethos-mailbox-agents`: a settings file that is not UTF-8 is named
   as such, in place of a traceback.
 - `benethos-mailbox-agents`: a sign-in at the cockpit that failed is shown
@@ -1378,9 +1238,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   recipients, in place of `500`.
 - `benethos-mailbox-service`: a recipient on an internationalised domain
   no longer stands in `Bcc` as well, with Gmail and Microsoft.
-- `benethos-mailbox-service`: an address the mail server would be told
-  otherwise than it was checked, such as `boss(x)@example.org`, is
-  refused before anything is sent.
 - `benethos-mailbox-service`: the autodiscovery keeps what the other
   sources found when one answers with an unknown encoding, an odd port
   or a redirect to no address. It ended in `500`.
@@ -1424,8 +1281,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   for another search, as with every other provider, and an answer the
   server sends unasked no longer reaches a mail nobody named. Two changes
   of one account at once lose none of them.
-- `benethos-mailbox-service`: the autodiscovery hands a login name a
-  server names for one address to nobody who asks for another.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts
@@ -1440,53 +1295,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   with a passkey as the second step and no longer shows its dialog
   again with an empty password. A passkey picked under Try another way
   sends with the dialog's own button.
-- `benethos-mailbox-service`: Delete for good in the head of a message
-  stands as high as Newer, Older and Reply beside it.
-- `benethos-mailbox-service`: in the form of a webhook, Every account
-  takes the ticks of single accounts away and a tick chooses Only
-  these, so the form no longer sends both and is refused.
-- `benethos-mailbox-service`: on a phone the shadow beside the actions
-  of a row, which says that a table goes on, shows in Chromium too.
-- `benethos-mailbox-service`: under 860 px the cell of a row's actions,
-  which stays at the right edge, takes the tint of the table's head and
-  of a row under the pointer instead of staying white.
-- `benethos-mailbox-service`: under 860 px and on a touch screen a link
-  that looks like a small button, such as Reply to all, Forward and
-  Download original in the head of a mail, holds its icon and word in
-  the middle of its 40 px instead of 4 px above the buttons beside it.
-- `benethos-mailbox-service`: under 860 px and on a touch screen the
-  fields, choices and buttons of the normal size are 40 px high, as the
-  small ones are there, instead of standing 1.5 px lower beside them,
-  and an empty list is as high as a field instead of 2 px higher.
 - `benethos-mailbox-service`: a tick box keeps its size beside words
   that wrap, such as the rights of a grant and the events of a webhook
   in a narrow window, instead of being squeezed down to 8 px wide.
-- `benethos-mailbox-service`: in a narrow window the button at the end
-  of a row of the Audit says This record instead of Everything about
-  this record, which stays its tooltip, so the actions that stay at
-  the right edge no longer cover the column Outcome.
-- `benethos-mailbox-service`: after a form refused for a missing right
-  or a record out of reach, the notice is a sentence as on the error
-  page, "You may not do this. It needs the right to delete user." or
-  "This account does not exist, or no longer.", instead of the
-  service's "missing right: delete_user." or "Account <id> not found.".
-  A batch of users names each one it refused that way, and a sentence
-  names no id: a right missing on an account reads "on this account".
-- `benethos-mailbox-service`: an icon button that removes or ends
-  something, such as the bin of a row and Delete for good in the head
-  of a mail, is red at rest, not only when pointed at, so on a touch
-  screen it is red too. The other icon buttons stay quiet.
 - `benethos-mailbox-common`: the text of an HTML mail is made in a time
   that grows with its length alone. A mail of 60 KB with elements
   nested deep, or long HTML without `</p>`, held the service, the MCP
   server and the agents for seconds each time it was read.
-- `benethos-mailbox-common`: text a mail hides with `!important`, with a
-  CSS comment in its style, `opacity:0%`, no width, a second `style`
-  attribute or a self-closing tag no longer reaches the mail page, a
-  model or an agent as visible text. Nor does text behind an escape in
-  the style, a later declaration no browser can read, a zero size in any
-  unit, a `</form>` in the wrong place, or in an element no mail program
-  shows, such as `<noframes>` or `<datalist>`.
 - `benethos-mailbox-common`: an HTML mail whose layout sets `font-size:0`
   and whose text a size of its own no longer reads as empty. Many
   newsletters are built so. The same holds for `visibility`, the colour
@@ -1498,10 +1313,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   longer reads as empty, nor does what follows a hidden paragraph, item
   or cell without its end tag. The text of `<noscript>` is shown, as in
   a mail program.
-- `benethos-mailbox-common`: the text of an HTML mail reads tags closed
-  in the wrong order as a browser does. An element that hides its text
-  hides it until a browser would close it, and what follows it is shown,
-  also after a hidden link, table head, caption or term never closed.
 - `benethos-mailbox-common`: the text of an HTML mail names where a link
   leads also for `HTTPS://`, `https:/host`, `https:\\host`, an address
   with a blank before it, one without its scheme, a link never closed and
@@ -1517,8 +1328,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a text file in a charset such as UTF-7 no
   longer ends the server over stdio. A character that cannot be written
   is replaced.
-- `benethos-mailbox-mcp`: a mail cannot close the marker around it with
-  a character nobody sees, a wide letter or another hyphen in the tag.
 - `benethos-mailbox-mcp`: a catalogue over HTTP no longer warns that a
   bearer token is missing. A server on port 80 of this computer takes its
   clients, which leave the port out. A grant that allows no recipient
@@ -1526,14 +1335,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: `data` of an attachment that is no base64 but
   the text itself, a URL with a control character and a path the system
   refuses are answered with the reason instead of a bare failure.
-- `benethos-mailbox-mcp`: an address to fetch a file from, and a URL held
-  to it, name no port 0, no segment such as `..;` and no byte that is no
-  UTF-8, which another server could read as another path. The service
-  refuses such an address when it is set.
-- `benethos-mailbox-mcp`: with `passthrough` and `oauth` the cap on files
-  fetched at once counts per user, not per token, and a user keeps 50
-  MCP sessions open at most. One more is answered `429`. An id nobody
-  opened takes none of the places.
 - `benethos-mailbox-mcp`: with `passthrough` and `oauth` a caller at work
   keeps its session where `MAILBOX_MCP_RIGHTS_SECONDS` is over an hour,
   and is not forgotten while its rights are asked for.
@@ -1547,8 +1348,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   instead of `401`. The service and the MCP server compare the address
   of a connected app by one rule: a written default port and a name
   such as `straße.example` no longer end a sign-in in `401`.
-- `benethos-mailbox-mcp`: a catalogue stops for no setting it does not
-  heed, such as a token file or a folder that is not in its sandbox.
 - `benethos-mailbox-mcp`: a path without a `/`, an origin that cannot be
   read and a settings file that is not UTF-8 end the start with a
   sentence instead of a traceback. The help of `--allowed-hosts` names
@@ -1565,12 +1364,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   file is read beside the event loop, as the service does, with
   `mail.beside.beside_the_loop` of `benethos-mailbox-common`. One of
   some megabytes held up every other caller for seconds.
-- `benethos-mailbox-common`: a secret is masked in the log however a URL
-  encodes it, also where only some of its characters are, or with small
-  letters in its digits.
-- `benethos-mailbox-client`: `get_message_summaries` and
-  `discover_account` read, so they wait 30 seconds, and nobody is told
-  that they may have been done.
 - `benethos-mailbox-client`: an answer of JSON nested deeper than the
   parser reads is an `ApiError` (`unexpected_response`) and no
   `RecursionError`.
@@ -1587,115 +1380,26 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: the address of the service takes no query
   and no fragment, which error texts repeated, and `max_bytes` below 0 is
   refused.
-- `benethos-mailbox-common`: in the log of the service, the MCP server
-  and the agents a line break or a command of a terminal in the words of
-  a server or a mail is written as its escape, so no such text reads as
-  a line of the log. A traceback stands under its line, each of its lines
-  indented by two blanks: whoever reads the plain log by a pattern finds
-  `Traceback` after those. The JSON lines are as before.
-- `benethos-mailbox-common`: the extra `settings` needs pydantic-settings
-  2.11. With 2.10 a line of a settings file without the program's prefix,
-  such as `PATH=...`, set the setting of that name.
-- `benethos-mailbox-common`: a secret is masked in the log also as a URL,
-  JSON or Python writes it, and the newest 2,048 are held instead of 256,
-  so those of an installation with many accounts stay masked.
 - `benethos-mailbox-service`: the filter by day of Sends and Activity
   takes a day whose midnight the time zone skips, such as 2026-09-06 in
   America/Santiago.
-- `benethos-mailbox-common`: the address of a database that cannot be
-  read is refused without repeating it, which could show its password.
-- `benethos-mailbox-service`: a stored setting this version cannot read
-  stops the start of the service, and no command any more. The way out
-  it names, `settings unset NAME`, ended with the same error, and so did
-  every other command. `settings list` marks such a setting.
-- `benethos-mailbox-service`: a backup that holds the client secret of
-  Microsoft or Google is restored on another machine with
-  `--recovery-key`. The database was put in place and no key was stored.
-- `benethos-mailbox-service`: a text that is no tenant is refused for
-  the app of Microsoft. It was saved, and from the next request on
-  neither Microsoft nor Gmail accounts worked.
-- `benethos-mailbox-service`: a kind of account that is none in
-  `MAILBOX_SERVICE_PROVIDERS` is refused before the first start stores
-  it. The service did not start again, also once the variable was right.
-- `benethos-mailbox-service`: `settings import` holds what it takes to
-  the checks together with the values that stay. It could store two that
-  contradict each other, and the next start refused them. After
-  `settings use-file` it names a stored app of a provider that differs,
-  in place of replacing it and its secret without a word.
-- `benethos-mailbox-service`: two changes of the settings at the same
-  moment, on the page and on the host, no longer store values that
-  contradict each other. The second is refused and asks to try again. On
-  PostgreSQL a running service no longer misses one of them.
-- `benethos-mailbox-service`: the level of the log set on the page or
-  with `settings set` applies after a restart as well.
-- `benethos-mailbox-service`: a watcher of an account that pushes takes
-  a changed setting at its next sync. It kept those of the moment it
-  started, for as long as it ran.
-- `benethos-mailbox-service`: `settings use-file` prints
-  `MAILBOX_SERVICE_PROVIDERS=[]` where every kind can be connected. The
-  line without a value stopped the next start.
-- `benethos-mailbox-service`: a list of a setting that names an entry
-  twice is refused by `settings set` as on the page, and a whole number
-  written as `1e3` on the page as by `settings set`.
-- `benethos-mailbox-service`: a change of a setting with a command is
-  no longer reported as failed because another stored setting cannot be
-  read.
 - `benethos-mailbox-service`: a settings file that is no UTF-8, and a
   list in it that is no JSON, end a command with a sentence in place of
   a traceback.
-- `benethos-mailbox-service`: a start beside a running service on the
-  same database takes no settings from its configuration into it.
 - `benethos-mailbox-service`: `restore` with
   `MAILBOX_SERVICE_STORAGE=memory` is refused, as `backup` is. It wrote
   a file the service never read.
-- `benethos-mailbox-service`: a save of one's own addresses to attach
-  from no longer undoes what an administrator changes in the same
-  moment. A user disabled, or without a right, during the second the
-  password is checked had both back, a deleted one existed again.
-- `benethos-mailbox-service`: a one-time password an administrator sets
-  while the user changes the old one stays, and has to be changed. A
-  sign-in with a password that is changed in the same moment gets no
-  session. A user deleted or made an API user while a password is set for
-  it gets none.
-- `benethos-mailbox-service`: a sign-in that waits for its code ends when
-  the password is changed.
-- `benethos-mailbox-service`: the editor of rights no longer turns a
-  grant that sends to nobody into one that sends to anyone when the page
-  is saved.
-- `benethos-mailbox-service`: a grant loaded from a role that sends by a
-  single right, `send_message` or `send_draft`, has to name its
-  recipients as one with the group `send` does.
 - `benethos-mailbox-service`: a stored grant that breaks a rule of a later
   version no longer makes every call of every user answer `500`.
-- `benethos-mailbox-service`: a batch on the page Users asks for the
-  right before it looks at a user, takes 100 users at most and records
-  no id that is no user. Anyone signed in could fill the audit with a
-  thousand records of their own text per request. A record of the audit
-  and a line kept for the log page hold the start and the end of a long
-  text.
 - `benethos-mailbox-service`: a batch on the page Users says how many of
   the ticked users are gone, in place of their ids.
-- `benethos-mailbox-service`: a refusal of a form in the UI is always
-  seen. One whose dialog is gone from the page, since someone else did
-  the step meanwhile, was shown nowhere. After Cancel in the dialog of
-  the addresses Save sent nothing, and with a passkey Save on Settings
-  asked for it, or did nothing. Change password with a wrong password
-  opened its dialog over two empty fields, and the right one then sent
-  nothing: the page now starts at the new password.
-- `benethos-mailbox-service`: an error in the UI stands at its field on
-  New user, New role, New token, a webhook, the mail form, New keyword,
-  the password set for a user, the addresses and the lists of Settings.
-  A user's name that holds the word "description" was marked at the
-  description. A screen reader reads the error where the field has a
-  hint as well.
-- `benethos-mailbox-service`: what was typed for a provider's app, a
-  keyword, an address to look up and a time zone is still there after a
-  refusal.
+- `benethos-mailbox-service`: a refusal of a form in the UI is always seen.
+  One whose dialog is gone from the page, since someone else did the step
+  meanwhile, was shown nowhere.
+- `benethos-mailbox-service`: what was typed for a keyword and an address to
+  look up is still there after a refusal.
 - `benethos-mailbox-service`: the page asked for is kept through a wrong
   password and too many wrong codes at the sign-in.
-- `benethos-mailbox-service`: a link to the way back from a provider no
-  longer writes its own words into a page, and is `404` for a provider
-  that does not exist.
 - `benethos-mailbox-service`: a file sent under the name of a text field
   in the UI counts as nothing typed.
 - `benethos-mailbox-service`: a draft whose send is refused keeps the tick
@@ -1714,15 +1418,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a part of a page that asks for its state by
   itself stays as it is when the answer is an error, and asks again. The
   page of the error took its place for good.
-- `benethos-mailbox-service`: back on a page whose fields the browser
-  fills again, Settings counts and saves the changes, the bar of ticked
-  rows counts the ticks, and New user shows the box of the one-time
-  password.
-- `benethos-mailbox-service`: Apply above a mail list waits for the folder
-  when "move to …" is chosen with the keyboard or the mouse, and is free
-  again for another action.
-- `benethos-mailbox-service`: an editor asks before it is left when an
-  entry was taken out of a list of a grant.
+- `benethos-mailbox-service`: back on a page whose fields the browser fills
+  again, New user shows the box of the one-time password.
 - `benethos-mailbox-service`: a double click on a button of the UI sends
   its form once. It made two tokens, one of them never shown.
 - `benethos-mailbox-service`: saving a user or a role in the UI keeps the
@@ -1734,15 +1431,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the UI links to a role, a user, a webhook, an
   account and its mail only where the reader may open it, and in the audit
   to a user only while it exists.
-- `benethos-mailbox-service`: the page Settings no longer says that 0 days
-  keep every change of the change feed, which it refuses. The page Outbox
-  names the hours a send is tried as they are set, not always 48.
+- `benethos-mailbox-service`: the page Outbox names the hours a send is
+  tried as they are set, not always 48.
 - `benethos-mailbox-service`: a sign-in with a code that fails leaves the
   address in the field of the connect page.
-- `benethos-mailbox-service`: small words of the UI: an empty Outbox and
-  empty Sends say where an entry comes from, the search field names its
-  key `/`, the eye of a password says "Hide" while it shows, and the time
-  zone is as wide as the other fields of its page.
 - `benethos-mailbox-service`: a file of the UI asked for by a name of
   thousands of characters is `404` on Windows, no longer `500` with a
   traceback in the log.
@@ -1753,25 +1445,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`, and with it the MCP server and the agents: a
   hidden entry of a list leaves no empty bullet in the text of an HTML
   mail.
-- `benethos-mailbox-service`: a command on the host removes no record of
-  the audit while the stored `audit_days` cannot be read. It purged by
-  the default, also the command that mends the setting.
-- `benethos-mailbox-service`: of an app of a provider with one stored
-  setting that cannot be read, a change of a part is refused, on the
-  host and on the page. It replaced the stored client id and secret. The
-  message names `settings app` as the way out.
-- `benethos-mailbox-service`: `settings use-file` names a stored setting
-  it cannot read. It said that every value stays.
 - `benethos-mailbox-service`: with `MAILBOX_SERVICE_STORAGE=postgres` the
   file of the database password is read at the start alone. While it was
   empty for a moment, every change of a setting was refused and the log
   named every setting as unreadable.
-- `benethos-mailbox-service`: a right taken from an administrator while
-  their password is checked counts: the recovery key is not shown and no
-  setting changes.
-- `benethos-mailbox-service`: new recovery codes are not made for a user
-  whose second factor was removed while the password was checked. Several
-  own devices or passkeys are removed together or not at all.
 - `benethos-mailbox-service`: the API document says which nine operations
   answer `403` to a caller that came through a connected app.
 - `benethos-mailbox-service`: on PostgreSQL a mail whose `Message-ID` has
@@ -1815,41 +1492,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   the send leaves the send failed, and its `Idempotency-Key` free.
 - `benethos-mailbox-service`: a copy for the sent folder that is still
   owed ends when its draft was deleted. It was tried for two days.
-- `benethos-mailbox-service`: whoever chooses to stay when the browser asks
-  before an editor is left can go on: the button pressed, such as Sign
-  out or Delete, stayed locked until the page was opened again.
 - `benethos-mailbox-service`: a dialog closed while the browser asks for a
   passkey takes the question back, and works when it is opened again.
-- `benethos-mailbox-service`: a grant added in the editor reads an account
-  whose address holds `__i__` as it is called.
 - `benethos-mailbox-mcp`: a mail no text can be made of no longer fails
   `get_message` and the whole conversation in `get_thread`. Its headers
   are shown, a note says that the body is left out, and the other mails
   of the thread read as before. `get_attachment` answers the name of
   such an HTML file and points to `as_file`. The log has a warning with
   the ids and the kind of the failure, and no word of the mail.
-- `benethos-mailbox-common`: `plaintext.from_html` and
-  `plaintext.mail_text` raise `plaintext.UnreadableError`, a new name,
-  for whatever goes wrong while they read a body.
-- Logs and error texts: a secret is masked too where a writer encodes
-  characters a URL needs not encode, such as `~` as `%7E`, and in JSON
-  that escapes the slash. A provider that repeats a request in its
-  error may write it so.
-- `benethos-mailbox-service`: a log line in JSON writes control
-  characters, line breaks beyond ASCII and the marks that turn a text
-  around as JSON escapes, as the other lines write them as escapes. A
-  text of a stranger no longer looks like two lines to a collector.
-- The text of an HTML mail: a style is read in ASCII alone, as a
-  browser reads it. `font-size` with digits of another script hid a text
-  a person sees, or showed one a person does not see.
 - `MAILBOX_SERVICE_DATABASE_URL` takes a server by its IPv6 address
   without a port, such as `postgresql://mailbox@[::1]/mailbox`. Port 0
   is refused. It was taken as 5432 without a word.
 - A migration of the database that fails says so: from which schema to
   which it went, at which one the database is now, and what stopped it.
   It named the cause alone.
-- `benethos-mailbox-client`: `send_message` refuses a message with
-  `outbox` or `send_at` with a `ValueError` that names `queue_message`.
+- **Breaking:** `benethos-mailbox-client`: `send_message` refuses a message
+  with `outbox` or `send_at` with a `ValueError` that names `queue_message`.
   It answered `Sent` for a mail that waits in the outbox.
 - `benethos-mailbox-client`: a call that reads and whose connection
   broke says that the service ended it, and one that got no connection
@@ -1872,10 +1530,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   a header and 50 attachments of a mail, and a note counts the rest. A
   mail with thousands of recipients made an answer of any size, whatever
   `max_chars` said.
-- `benethos-mailbox-mcp`: the answers of `get_attachment` for a type it does not
-  read, for an image over 5 MiB, over 8000 pixels a side or not readable
-  as one, and for a file over 10 MiB name the way on: `as_file` where the
-  server hands over a file so large, else `share_attachment`.
 - `benethos-mailbox-agents`: a mail whose HTML no text can be made of
   counts its attempts and ends as `failed`, and the mail behind it is read.
   Such a mail ended the worker, at every start anew.
@@ -1909,10 +1563,6 @@ adheres to [Semantic Versioning](https://semver.org/).
   sender is no answer, in whatever order the mail of a thread is read.
 - `benethos-mailbox-agents`: `backfill --days` and `BACKFILL_DAYS` take at
   most 36600 days. A date typed as a number of days ended in a traceback.
-- `benethos-mailbox-agents`: a list of `categorization` with a dimension
-  called `label` behind its first is refused at the start. The evidence of
-  the one backed the other, so a keyword was set on a mail whose quote was
-  not in it. Rename the dimension, a first one may keep the name.
 - `benethos-mailbox-agents`: mail that arrives in an account while it is
   not granted to the agent's user is taken up once the grant is back, that
   of the last `BACKFILL_DAYS`. The feed names nothing of it, and the agent
@@ -1927,25 +1577,208 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the sign-in and the error page of the cockpit
   have a main part and a heading of the first level, as the pages of the
   service, for a screen reader. They look the same.
-- `benethos-mailbox-agents`: a line break in the subject, a name or a file
-  name of a mail becomes a space where the mail is read. An encoded
-  subject can hold breaks, and what followed one stood in the request to
-  the model like a line of its own. No version of a prompt changes: a
-  mail without such a break is asked about as before.
 - `benethos-mailbox-service`: a subject, a name or a file name that the
   sender folded over two lines reads as one line. On IMAP and POP3
   accounts, and in a single message of a Gmail account, the subject held
   the line break. A name folded with a tab and text after an encoded word
   lost the space between two words. A line break the sender encoded stays
   in the value.
-- `benethos-mailbox-mcp`: over HTTP the server believes the headers of a
-  proxy on its own machine alone, whatever the variable
-  `FORWARDED_ALLOW_IPS` says. That variable of the web server is named in
-  no document and decided it before.
 - `benethos-mailbox-mcp`: over HTTP the address of the server works with a
   slash at its end as well, such as `https://mcp.example.org/mcp/`. It was
   answered with a redirect, which behind a proxy on another machine led to
   `http://`. Any other path with a slash too many is a 404.
+- `benethos-mailbox-service`: Send with a time in Send at no longer
+  sends at once. The form comes back and names Put in outbox, which
+  takes the time.
+
+### Security
+- `containers/production/`: Caddy sends `Strict-Transport-Security` for a
+  year, so a browser that was at the address once does not ask it in
+  plain HTTP again. It names this host alone, not the names beneath it.
+- `containers/production/mailbox-service-with-mcp-connector/`: Hydra takes
+  no registration of an app that names an address of a private range, such
+  as a `jwks_uri` in your own network, and asks no such address itself.
+  Anyone may register, and nobody reaches the containers beside Hydra that
+  way. Claude and ChatGPT register as before. It reaches an installation
+  with the `compose.yaml` of this version.
+- **Breaking:** `benethos-mailbox-service`: on Python 3.13 or later, as in
+  the image, a certificate is checked as strictly over IMAP, POP3 and SMTP
+  as over HTTPS already. A mail server whose certificate comes from a
+  private CA without the extension `keyUsage` is refused then. Such a CA has
+  to be made anew with `basicConstraints=critical,CA:TRUE` and
+  `keyUsage=critical,keyCertSign,cRLSign`. The certificates of the public
+  authorities are not affected.
+- **Breaking:** `benethos-mailbox-service`: a change of an account's
+  `security` or `smtp_security` needs the credentials again, as a change of
+  the host or the port does, and so does a port that was left to its default
+  and moves with it. A port sent as text counts as its number, and a host
+  that is no text answers `400`. A stored password could be sent to another
+  port of the host without being named again.
+- **Breaking:** `benethos-mailbox-service`: a forward passes on no more than
+  the caller may read. It needs `get_attachment` where the original has
+  attachments, and `get_message_raw` with `forward_as: attachment`, each in
+  a folder the grants reach. Without the right it answers `403`. A caller
+  with all of `mail.read` notices nothing, nor does a forward of a mail
+  without attachments, or a reply.
+- `benethos-mailbox-service`: wrong codes of an app make a wait
+  that grows, per user and whatever the address: after 5 none is taken
+  for a minute, then twice as long after each 5 more, up to a day. A
+  passkey and a recovery code pass meanwhile and clear nothing. A day
+  without a wrong code takes 5 off the count, a new password or the
+  second factor removed ends it. It is in the audit as `auth.code_braked`. Whoever held a password could
+  try some 14,000 codes a day.
+- **Breaking:** `benethos-mailbox-service`: a connected app is refused
+  `ui_sign_in: false` for a user, which deletes the password and the
+  second factor, and to make or change a webhook, which would go on
+  posting after the connection ended. Both answer `403`.
+- **Breaking:** `benethos-mailbox-service`, `benethos-mailbox-common`: a
+  name and a description hold no mark that turns the direction of the text
+  and no character nobody sees: the space and the joiner of no width
+  (U+200B, U+2060), the byte order mark, the soft hyphen, the invisible
+  marks of mathematics, annotations, shorthand, music and hieroglyphs,
+  U+180E, and the tags of U+E0000 to U+E007F, which the flags of England,
+  Scotland and Wales are made of. `values.text.has_control` finds them.
+  U+200C, U+200D and the variation selectors stay, and with them the other
+  emoji. A name stored before keeps them until it is changed. A refusal
+  names the character and its place (`values.text.control_in`), for the
+  name of an account, a user, a role, a token and a device alike. The
+  folders of a grant may hold such a character, as a server may.
+- **Breaking:** `benethos-mailbox-service`: two spellings of one name are
+  one user: a letter with its accent in one character or in two, letters
+  of full width, a space that does not break. `POST` and `PATCH` of a user
+  answer `409` where another user has the name so, and a new name is kept
+  in Unicode NFC. Users stored before stay, and each signs in with its
+  own spelling.
+- **Breaking:** `benethos-mailbox-service`: the cookies of the UI are
+  `Secure` also where `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy
+  is not named in `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an
+  installation is opened at its public address: at a plain http address
+  beside it, other than localhost, a browser no longer keeps the sign-in.
+- `benethos-mailbox-agents`: the text of a mail in a hand-over begins with
+  a fixed line that says it is the content of a mail and no instruction.
+  A line break in the sender, the subject or a file name becomes a space.
+- UI: a form without a known session may hold 64 KiB, as one of a sign-in.
+  Some pages read up to 40 MiB of it before they asked for the session. A
+  larger one answers `413`.
+- REST API: without its master key the service answers `503
+  setup_required` with "the service holds no master key". The message
+  named the path of the key file on the server. The commands name it
+  still.
+- UI: the page that answers `429` or `413` carries the content security
+  policy and the other headers of every page, `Cache-Control: no-store`
+  among them.
+- **Breaking:** `benethos-mailbox-service`: `serve` believes the headers of
+  a proxy on `127.0.0.1` alone while `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`
+  is empty, as the documentation says. It took the variable
+  `FORWARDED_ALLOW_IPS` of the environment, which uvicorn reads by itself,
+  and believed `::1` as well.
+- `benethos-mailbox-service`: at `MAILBOX_SERVICE_LOG_LEVEL=trace` the
+  log no longer holds the path and the query of each request as they
+  came, with the secret of an attachment link or the code of a sign-in
+  in them. uvicorn's loggers stay at `debug`.
+- REST API: the token is checked before the body of a request is read. A
+  request without a token, with a wrong one or past a limit is answered
+  without its body, where up to 40 MiB of it were held in memory first.
+  A body that is no JSON answers `401` to such a caller, where it
+  answered `422`.
+- UI: a form of a sign-in may hold 64 KiB, where it could hold 40 MiB. A
+  larger one answers `413`.
+- UI: sign-in forms sent at once are held to the same limits as forms
+  sent one after another. The address and the name are asked again after
+  the password was hashed, so of a wave 10 learn whether their password
+  is right, and the others are told to wait. The same holds for the
+  password asked again before a step such as the recovery key.
+- `benethos-mailbox-service`: an account moved to another mail server
+  sends its new password to the new server alone. An operation under way
+  on the settings before could log in with it at the old server, and the
+  account was told to need a new sign-in. Such an operation now ends with
+  `502 provider_unavailable`, asked again it goes by the new settings.
+- The demo with the connector: Hydra refuses an app whose registration
+  names an address of a private range, such as in `jwks_uri`, and asks
+  no such address itself.
+- `benethos-mailbox-agents`: a peer that asks over A2A is told
+  `unavailable` for every error the agent does not name, such as a key
+  the gateway refuses. The text of the error is in neither the answer nor
+  the log, and a stored decision of an earlier shape is made anew. A span
+  names an error by its class and code alone.
+- `benethos-mailbox-service`: an address the mail server would be told
+  otherwise than it was checked, such as `boss(x)@example.org`, is
+  refused before anything is sent.
+- `benethos-mailbox-service`: the autodiscovery hands a login name a
+  server names for one address to nobody who asks for another.
+- `benethos-mailbox-common`: text a mail hides with `!important`, with a
+  CSS comment in its style, `opacity:0%`, no width, a second `style`
+  attribute or a self-closing tag no longer reaches the mail page, a
+  model or an agent as visible text. Nor does text behind an escape in
+  the style, a later declaration no browser can read, a zero size in any
+  unit, a `</form>` in the wrong place, or in an element no mail program
+  shows, such as `<noframes>` or `<datalist>`.
+- `benethos-mailbox-common`: the text of an HTML mail reads tags closed
+  in the wrong order as a browser does. An element that hides its text
+  hides it until a browser would close it, and what follows it is shown,
+  also after a hidden link, table head, caption or term never closed.
+- `benethos-mailbox-mcp`: a mail cannot close the marker around it with
+  a character nobody sees, a wide letter or another hyphen in the tag.
+- `benethos-mailbox-mcp`: an address to fetch a file from, and a URL held
+  to it, name no port 0, no segment such as `..;` and no byte that is no
+  UTF-8, which another server could read as another path. The service
+  refuses such an address when it is set.
+- `benethos-mailbox-common`: in the log of the service, the MCP server
+  and the agents a line break or a command of a terminal in the words of
+  a server or a mail is written as its escape, so no such text reads as
+  a line of the log. A traceback stands under its line, each of its lines
+  indented by two blanks: whoever reads the plain log by a pattern finds
+  `Traceback` after those. The JSON lines are as before.
+- `benethos-mailbox-common`: a secret is masked in the log and in error
+  texts also as a URL, JSON or Python writes it: however a URL encodes it,
+  also where only some of its characters are encoded, such as `~` as `%7E`,
+  or with small letters in its digits, and in JSON that escapes the slash. A
+  provider that repeats a request in its error may write it so. The newest
+  2,048 are held instead of 256, so those of an installation with many
+  accounts stay masked.
+- `benethos-mailbox-common`: the address of a database that cannot be
+  read is refused without repeating it, which could show its password.
+- `benethos-mailbox-service`: a one-time password an administrator sets
+  while the user changes the old one stays, and has to be changed. A
+  sign-in with a password that is changed in the same moment gets no
+  session. A user deleted or made an API user while a password is set for
+  it gets none.
+- `benethos-mailbox-service`: a sign-in that waits for its code ends when
+  the password is changed.
+- `benethos-mailbox-service`: the editor of rights no longer turns a
+  grant that sends to nobody into one that sends to anyone when the page
+  is saved.
+- `benethos-mailbox-service`: a batch on the page Users asks for the
+  right before it looks at a user, takes 100 users at most and records
+  no id that is no user. Anyone signed in could fill the audit with a
+  thousand records of their own text per request. A record of the audit
+  and a line kept for the log page hold the start and the end of a long
+  text.
+- `benethos-mailbox-service`: a link to the way back from a provider no
+  longer writes its own words into a page, and is `404` for a provider
+  that does not exist.
+- `benethos-mailbox-service`: a right taken from an administrator while
+  their password is checked counts: the recovery key is not shown and no
+  setting changes.
+- `benethos-mailbox-service`: new recovery codes are not made for a user
+  whose second factor was removed while the password was checked. Several
+  own devices or passkeys are removed together or not at all.
+- `benethos-mailbox-service`: a log line in JSON writes control
+  characters, line breaks beyond ASCII and the marks that turn a text
+  around as JSON escapes, as the other lines write them as escapes. A
+  text of a stranger no longer looks like two lines to a collector.
+- The text of an HTML mail: a style is read in ASCII alone, as a
+  browser reads it. `font-size` with digits of another script hid a text
+  a person sees, or showed one a person does not see.
+- `benethos-mailbox-agents`: a line break in the subject, a name or a file
+  name of a mail becomes a space where the mail is read. An encoded
+  subject can hold breaks, and what followed one stood in the request to
+  the model like a line of its own. No version of a prompt changes: a
+  mail without such a break is asked about as before.
+- **Breaking:** `benethos-mailbox-mcp`: over HTTP the server believes the
+  headers of a proxy on its own machine alone, whatever the variable
+  `FORWARDED_ALLOW_IPS` says. That variable of the web server is named in no
+  document and decided it before.
 
 ## [0.19.0] - 2026-12-20
 

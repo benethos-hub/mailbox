@@ -79,6 +79,11 @@ numbers the items name.
   a minor with a release. The client and the common package keep floors.
   Dependabot groups the patches of the windowed packages and proposes a
   minor of one alone, `tests/test_dependency_windows.py` holds both
+- **Two reviews of the whole repository**, done 2026-12-22 and
+  2026-12-24: every package read for security, bugs, tests, documents
+  and refactoring, each finding checked in the code before it was
+  built. The first in two passes, #799 to #811, the second by strands,
+  #827 to #843
 
 ## Open
 

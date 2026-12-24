@@ -97,6 +97,46 @@ Over the REST API: `GET /v1/users/{user_id}/connections` and
 `DELETE /v1/users/{user_id}/connections/{app_id}`. Deleting a user ends
 the user's connections as well.
 
+## When a user's rights change
+
+A right taken away holds at once in the service, whatever the assistant
+shows. The MCP server asks for a caller's rights again at the first
+request after `MAILBOX_MCP_RIGHTS_SECONDS`, 60 by default, and offers the
+tools that fit from then on. Whether an assistant lists them anew is up
+to the assistant.
+
+**What the MCP specification says.** A server that announces
+`tools.listChanged` tells that it will send a notification when its tools
+change. When they do, it SHOULD send `notifications/tools/list_changed`.
+The specification shows a client that then asks `tools/list` again, in its
+message flow, and demands it nowhere. How the notification reaches a
+client depends on the version:
+
+- Up to 2025-11-25, over streamable HTTP: a client MAY open a stream for
+  the server's messages with a GET. Without it a message between two
+  requests has no way to the client.
+- From 2026-07-28: a client opens the stream with `subscriptions/listen`
+  and names `toolsListChanged`. The server SHOULD tell the clients that
+  did, and MUST NOT send what a client did not ask for.
+
+The MCP server announces the changes, and serves both ways.
+
+**What the assistants do.** Measured on 2026-12-24 with Claude as a
+connector, in Claude Desktop and in the browser, and with ChatGPT on the
+web, the interval at 10 seconds. Neither opened a stream for the server's
+messages, so none heard of a change.
+
+| Change | In a running chat | In a new chat |
+|---|---|---|
+| a right taken away | the tool is still shown. A call is refused by the MCP server, which names the missing right, and nothing reaches the service | the tool is gone |
+| an account taken away | `list_accounts` no longer lists it, a call with its old id gets `not_found` | the same |
+| a right given | nothing by itself. In ChatGPT the refresh button of the connector in its settings brings the tool | Claude has the tool. In ChatGPT refresh the connector first |
+
+So after giving a right, tell the person to start a new chat in Claude, or
+to refresh the connector in the settings of ChatGPT. A smaller
+`MAILBOX_MCP_RIGHTS_SECONDS` makes the MCP server know sooner. It does not
+make an assistant list the tools anew.
+
 ## How long a connection lasts
 
 | What | Lifetime |
@@ -292,6 +332,12 @@ A file attached by its content needs none.
   `chatgpt.com`. Another assistant's host is added on the page
   Settings, or with `settings set` on the host. The audit keeps
   `connect.app_refused`.
+- **Hydra refuses the registration.** A registration that names an
+  address of a private range or a name that leads to one, such as a
+  `jwks_uri` in your own network, gets `400`. Anyone may register, so
+  Hydra asks no address there (`CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES`
+  in `compose.yaml`). Claude and ChatGPT name none. The address a
+  sign-in goes back to is not one of them: Hydra does not ask it.
 - **Every call answers `401` after the sign-in.** The service did not
   take the token. Where Hydra named a user and an app, the service log
   names why in `auth.connection_refused`: it is for another address, or

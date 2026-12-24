@@ -170,8 +170,10 @@ an app password is the credential to ask for.
   Outlook shows it. A change Exchange refuses as a conflict, as a mark
   set right after another one (seen live), is tried again after a pause.
   The other system keywords have no place: setting or taking one off
-  answers `501`. A next-page
-  cursor is a Graph path below `/me/` and never leaves the Graph host.
+  answers `501`. The cursor of a list names the second of the last
+  message it gave and the messages of that second. Only a search with
+  text uses Graph's own next page. That cursor is a Graph path below
+  `/me/` and never leaves the Graph host.
 - Exchange has no folder with the role `all`. The adapter shows one,
   "All Mail" with the id `all`: every folder but the trash and junk,
   which leave a page after Graph answers it, so a page can come back

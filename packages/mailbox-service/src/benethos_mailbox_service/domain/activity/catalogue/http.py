@@ -25,9 +25,7 @@ class BodyTooLarge(Activity):
     limit: int
 
     def says(self) -> str:
-        return (
-            f"sent a request to {self.path} larger than {sizes.megabytes(self.limit)}"
-        )
+        return f"sent a request to {self.path} larger than {sizes.bound(self.limit)}"
 
     def why(self) -> str:
         return "refused"

@@ -296,3 +296,6 @@ installation, and what to check when an assistant does not connect.
   and asks none itself (`CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES`). The
   demo with the connector has the setting first. The production folder
   gets it once assistants have registered through it from outside.
+  Since 2026-12-24 the production folder has it as well: Claude and
+  ChatGPT registered through the demo with the setting on, and neither
+  names an address for its keys (`jwks_uri`).

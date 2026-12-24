@@ -190,12 +190,67 @@ seconds after the last file the process was back at 83 MiB. By the
 same ratio a file at 50 MiB adds about 320 MiB, which was not
 measured.
 
+### The service beside it
+
+The service reads the whole mail to hand over one of its files.
+Measured 2026-12-24 on the code of commit `26264e91`, in the image, with
+the limits of the production folder: SQLite, one IMAP account on the test
+mail server, a file of 20 MiB in a mail of 27 MiB, read over the REST
+API. The peak is the kernel's own highest value of the process, set back
+before each step.
+
+| Files | At rest before | Peak | 60 seconds after |
+|---|---|---|---|
+| 1 | 211 MiB | 419 MiB | 215 MiB |
+| 5 in a row | 215 MiB | 395 MiB | 215 MiB |
+| 20 in a row | 215 MiB | 395 MiB | 218 MiB |
+| 4 at once | 218 MiB | 424 MiB | 216 MiB |
+
+- **At rest** the process held 150 MiB before it had an account. The first
+  read of the large mail, to show it, brought it to 211. It keeps what one
+  large mail needed, and does not grow with the number of files: 30 files
+  later it held 216.
+- **At its peak** a file added up to 209 MiB, ten times its size, for less
+  than a second.
+- **Files at once** count per account: an account reads one mail at a
+  time, so four at once cost no more than one. By these figures the limit
+  of 2 GiB holds such a file of eight accounts at the same moment.
+
+Most of the peak was the mail made into a text as a whole before it was
+parsed. Since then the parser gets the mail in pieces. Traced with the same
+mail, without a container, parsing peaks at 72 MiB beside the mail's own
+bytes in place of 209, and the whole read, which decodes the file after
+that, at 151.
+
+Measured again the same day with that change, on commit `90ef9316`, in
+the same way:
+
+| Files | At rest before | Peak | 60 seconds after |
+|---|---|---|---|
+| 1 | 205 MiB | 327 MiB | 208 MiB |
+| 5 in a row | 208 MiB | 327 MiB | 208 MiB |
+| 20 in a row | 208 MiB | 328 MiB | 262 MiB |
+| 4 at once | 262 MiB | 443 MiB | 266 MiB |
+
+- **A file read alone** now adds about 121 MiB at its peak, where it added
+  up to 209.
+- **At rest** the process went up once, by 55 MiB, at the fifth of the
+  twenty files, and stayed there for the fifteen after it and until three
+  minutes after the last. That is one step, not a rise with every file.
+  One run does not tell whether a further step follows later.
+- **Four at once** added 181 MiB above rest, where they added 206. With
+  the higher resting value the highest value of the run was 443 MiB, above
+  the 424 before the change.
+- The limit of 2 GiB still holds such a file of eight accounts at the same
+  moment.
+
 ## 6. How the limits and the alerts follow
 
 **The service.** The highest value of the run was 218 MiB, with 16
-accounts. 2 GiB is nine times that. Large mailboxes, PostgreSQL and
-other providers than IMAP were not measured, and the room is there for
-them.
+accounts. 2 GiB is nine times that. A file of 20 MiB brought it to
+443 MiB for a moment (section 5), a fifth of the limit. Large mailboxes,
+PostgreSQL and other providers than IMAP were not measured, and the room
+is there for them.
 
 **The MCP server.** The highest value of the run was 142 MiB. A file
 handed over at the ceiling of 50 MiB adds about 320 MiB. 1 GiB holds

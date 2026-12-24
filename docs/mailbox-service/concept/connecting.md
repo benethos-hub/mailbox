@@ -188,7 +188,9 @@ What the adapters handle, covered by tests:
 
 - **Folder names** travel in modified UTF-7 (RFC 3501): "Entwürfe" arrives as
   `Entw&APw-rfe`. `UTF8=ACCEPT` (RFC 6855) is not used. The API only
-  ever shows the decoded name.
+  ever shows the decoded name. A folder whose name is no modified UTF-7,
+  such as `R&D` written as it is, is left out of the list: the service
+  could not open it.
 - **Special folders without `SPECIAL-USE`.** Many servers name them in the
   mailbox language: Gesendet, Entwürfe, Papierkorb, Spam, Archiv. A name
   list per language maps them to roles when the server announces none.

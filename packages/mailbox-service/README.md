@@ -43,7 +43,7 @@ holds a mail password.
 
 <picture>
   <source srcset="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture.png" alt="mailbox-service on your own server with four doors: the REST API for the client, the MCP server, the agents and your scripts, the configuration UI for people in the browser, signed webhooks to your systems and metrics for Prometheus. Below them three layers, web, domain and data, on SQLite or PostgreSQL, the credentials encrypted under a master key outside the database. It reaches the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API, Microsoft and Google accounts by an OAuth sign-in.">
+  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture.png" alt="mailbox-service on your own server with four doors: the REST API for the client, the MCP server, the agents, your scripts and apps signed in by OAuth, the configuration UI for people in the browser, signed webhooks to your systems and metrics for Prometheus. Below them three layers, web, domain and data, on SQLite or PostgreSQL, the credentials encrypted under a master key outside the database. It reaches the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API, Microsoft and Google accounts by an OAuth sign-in.">
 </picture>
 
 A request comes in over REST, from the client, from the MCP server and
@@ -451,6 +451,7 @@ and `traceback` where there is one. A request adds `method`, `path`,
 ```
 
 `MAILBOX_SERVICE_LOG_LEVEL` sets the level of the service and of uvicorn.
+At `trace` uvicorn stays at `debug`.
 Libraries write from `warning` on at any level, so `debug` shows the
 service without the commands a library sends to a mail server. What
 people and the service do is one sentence per activity under
@@ -594,10 +595,15 @@ docker run --rm -v mailbox-data:/data -v "$PWD/master_key:/run/secrets/master_ke
 
 # the service, on the loopback address of the host only
 docker run -d --name mailbox-service --restart unless-stopped \
+  --stop-timeout 100 \
   -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp \
   -v mailbox-data:/data -v "$PWD/master_key:/run/secrets/master_key:ro" \
   "$IMAGE"
 ```
+
+`--stop-timeout 100` gives the service the time it takes to stop: a
+request under way has 30 seconds, a mail that is going out 60 more.
+Docker's own 10 seconds would end it in the middle of a request.
 
 The file `master_key` holds the recovery key. Whoever has it and a backup
 has the credentials. Keep a copy apart from the host.

@@ -90,7 +90,7 @@ Once the database is the source of the settings, the level changes
 while the service runs, on the page Settings or with `settings set
 log_level`. It applies at once to every line written after it, the
 service's own loggers and uvicorn's (`uvicorn`, `uvicorn.error`,
-`uvicorn.access`). The level of the libraries stays at `WARNING`. A
+`uvicorn.access`, `uvicorn.asgi`). The level of the libraries stays at `WARNING`. A
 change from the command line beside the service applies when the
 service next looks at the store, within seconds
 ([CONCEPT 7.10](concept/settings.md#when-a-change-applies)).

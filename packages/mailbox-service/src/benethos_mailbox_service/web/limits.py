@@ -96,18 +96,11 @@ class BodyLimit:
                 limit=limit,
             )
         )
-        return HTTPException(413, f"the request is larger than {_named(limit)}")
+        return HTTPException(413, f"the request is larger than {sizes.bound(limit)}")
 
     @staticmethod
     def _activity(scope: Scope) -> ActivityLog:
         return _activity(scope)
-
-
-def _named(limit: int) -> str:
-    """``limit`` as a message names it."""
-    if limit < sizes.MIB:
-        return f"{limit // 1024} KiB"
-    return sizes.megabytes(limit)
 
 
 def _content_length(scope: Scope) -> int | None:

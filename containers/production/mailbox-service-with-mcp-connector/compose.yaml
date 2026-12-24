@@ -243,6 +243,10 @@ services:
       # An assistant registers itself before it signs in.
       OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
       WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: https://${MAILBOX_DOMAIN}/oauth2/register
+      # Anyone may register, and a registration may name addresses Hydra
+      # asks itself. It takes and asks none of a private range, so nobody
+      # reaches the containers beside it, or your network, that way.
+      CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES: "true"
     depends_on:
       hydra-migrate:
         condition: service_completed_successfully

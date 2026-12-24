@@ -36,7 +36,9 @@ def _started(server: Server) -> None:
     with Store.open_server(server) as store:
         store.set_profile(profile(NOW))
         store.enqueue(MessageRef(account_id="acc", message_id="m1"), NOW)
-        store.set_progress(NOW)
+        # Now, not when the module was read: health calls a worker without
+        # progress for five minutes unhealthy, and the suite takes longer.
+        store.set_progress(datetime.now(UTC))
 
 
 def test_before_the_first_start_there_is_no_state(

@@ -23,7 +23,9 @@ client and the common package.
    `containers/test-authorization-server/compose.yaml` and
    `containers/production/mailbox-service-with-mcp-connector/compose.yaml`,
    with Hydra at the version the tests ran against, a newer
-   tag or a new digest under the same tag, the build backend
+   tag or a new digest under the same tag, the image of Stalwart's
+   command line, `cli_image` in `containers/test-mail-server/setup.sh`,
+   the build backend
    `hatchling==` in the five packages' and `live/pyproject.toml`, uv
    in the Dockerfiles and as the `version` of `setup-uv` in the
    workflows, the actions of the workflows, and htmx, Bootstrap Icons
@@ -47,7 +49,10 @@ client and the common package.
    `containers/production/mailbox-service/.env.example`,
    `containers/production/mailbox-service-with-mcp-connector/.env.example`
    and `containers/production/mailbox-agents/.env.example`, in the example of
-   `containers/live/mailbox-agents/README.md`, and regenerate
+   `containers/live/mailbox-agents/README.md`, in the address the
+   READMEs of `containers/production/mailbox-service/` and
+   `containers/production/mailbox-service-with-mcp-connector/` download
+   their folder from, as the tag `vX.Y.Z`, and regenerate
    `docs/mailbox-service/openapi.json`, which carries it. `test_packaging.py` names
    every such place and every version example in the documentation
    that still shows the old one.
@@ -72,13 +77,23 @@ client and the common package.
    each revision, with `revision_fingerprint(N)`, to
    `RELEASED_REVISIONS` in
    `packages/mailbox-agents/tests/store/test_store_steps.py`.
-5. After the squash merge: an annotated tag `vX.Y.Z` on `main`, pushed,
+5. Before the merge, run three live checks from the branch of the
+   release against the test accounts, each once:
+   `uv run python live/mailbox-service/smoke.py`, which only reads,
+   `uv run python live/mailbox-service/ui.py`, the configuration UI in a
+   browser, and `uv run python live/mailbox-mcp/mcp_stdio.py`, the MCP
+   server over stdio. The last two start a service of their own, write
+   mail, a folder and drafts and remove them again
+   ([LIVE.md](LIVE.md)). The suite reaches no mail server, so these
+   three show the release against real ones. A check that fails holds
+   the release until it passes. **Decided 2026-12-24.**
+6. After the squash merge: an annotated tag `vX.Y.Z` on `main`, pushed,
    then `gh release create vX.Y.Z --verify-tag --title X.Y.Z` with the
    changelog section as the notes. The published release starts `publish.yml`, which
    uploads the five packages to PyPI and three images to GHCR, attaches
    the Claude Desktop bundle to the release and sends the entry to the
    MCP Registry.
-6. Check what shipped: the five packages on PyPI, each image's tags
+7. Check what shipped: the five packages on PyPI, each image's tags
    `X.Y.Z`, `X.Y` and `latest` on the same revision, the bundle
    `benethos-mailbox-mcp-X.Y.Z.mcpb` and `benethos-mailbox-mcp.mcpb` on
    the GitHub release, and the version in the MCP Registry:

@@ -71,7 +71,10 @@ A caller is kept by the SHA-256 of its token, never by the token, which
 only its client of the REST API holds. It is asked for at `/v1/me` at its
 first request, and again at its first request after
 `MAILBOX_MCP_RIGHTS_SECONDS`, and its own connections are told when its
-tools change. A token without a bearer of printable ASCII up to 512
+tools change. A client hears of it only on a stream it opened, which
+Claude and ChatGPT as connectors do not (measured 2026-12-24,
+[CONNECT.md](../mailbox-service/CONNECT.md#when-a-users-rights-change)).
+A token without a bearer of printable ASCII up to 512
 bytes, or one the service refuses, gets `401` alike. A refused token is
 answered so for 15 minutes without asking, the window the service
 counts failures in. The service's limit reaches the caller as `429`, a
@@ -179,7 +182,9 @@ and the ending of the sender's name where that is short and plain, an
 image type only for an image a model takes, and `application/pdf` only
 for bytes that start as a PDF. The sender's name and type stay inside
 the foreign-content marker. No type is left out. One file is handed over
-at a time, and the next waits until the client took it. With several
+at a time. Over HTTP its turn lasts until the client took the answer,
+over stdio until the tool answered. The next call waits up to 30 seconds
+for its turn and is refused then, to be tried again shortly. With several
 callers the turns go round by user, so one that asks for many files
 keeps no other from its first. What a model reads in such a file passes
 no marker and may
@@ -195,10 +200,19 @@ unless told otherwise, and `MAILBOX_MCP_AS_FILE_BYTES` names another
 bound, 50 MiB at most: lower for a client that takes less, higher only
 for one known to take more. The description of the tool names the bound
 in force, so a model that read a size in `get_message` does not ask for
-a file the server would refuse, and it says that some clients take only
-about 3 MiB. A server cannot learn the bound of its client: no client
+a file the server would refuse. At the default of 20 MiB it also says
+that some clients take only about 3 MiB. A server with a bound of its
+own names that bound alone. A server cannot learn the bound of its client: no client
 names it, and none tells the server of a result it threw away. The
 Claude Desktop extension sets 3,000,000 bytes.
+
+Over streamable HTTP Claude takes more. Measured on 2026-12-24 with the
+program `oauth` and Claude as a connector, in Claude Desktop and in the
+browser alike: files of 1, 3, 10 and 12 MiB arrived byte for byte. At 14,
+15 and 20 MiB the server answered and the client ended the call with "too
+large or could not be parsed". So Claude takes about 12 MiB at the moment,
+a bound of the client that may change without notice. The default stays at
+20 MiB. ChatGPT is not measured.
 
 **Decided 2026-09-24:** sending a new mail and sending a draft are two
 tools, `send_message` and `send_draft`. The model may create folders

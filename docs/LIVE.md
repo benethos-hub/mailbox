@@ -28,7 +28,7 @@ checks of the agents run against a setup of their own
 | [`smoke.py`](#smokepy) | the test accounts | nothing |
 | [`changes.py`](#changespy) | the two test accounts | mail, a folder, all deleted for good |
 | [`register.py`](#registerpy) | a running service | the test accounts in that service |
-| [`mark_read.py`](#mark_readpy) | one account of a running service | with `--apply` its unread messages marked read, with `--undo` unread again |
+| [`mark_read.py`](#mark_readpy) | one account of a running service | with `--apply` the unread messages of its inbox, or of the folders `--folder` names, marked read, with `--undo` unread again |
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own, a file server of its own on 127.0.0.1 | a draft in the first test account, deleted |
@@ -279,9 +279,10 @@ Checks the configuration UI against the test accounts.
   the first and removes them. It sends one mail from the first to the
   second, which it stars, marks read and gives a keyword there, then
   deletes for good on both sides. At the end every mail and draft of
-  this check in the two accounts, of this run or an earlier one, is
-  deleted for good, found by its subject, and at the start a folder of
-  its name an earlier run left.
+  this check in the sent folder and the drafts of the first account and
+  in the inbox of the second, of this run or an earlier one, is deleted
+  for good, found by its subject, and at the start a folder of its name
+  an earlier run left.
 - It also makes a user, a role and a token and uses the token on the
   API, reads the state of the service on the overview and the Accounts
   list, adds and removes a webhook, shows the recovery key of its own
@@ -318,7 +319,8 @@ set up: [MICROSOFT.md](mailbox-service/MICROSOFT.md).
 
 - It makes and removes a folder and a reply draft there, sends one mail
   with a file from it to the first test account and deletes it for good
-  on both sides.
+  on both sides. An empty folder of the check's name that an earlier run
+  left is removed first.
 - The send names the sent copy, whose text and file are as sent, and
   the mail arrives under the Message-ID the send answered.
 - A reply to the copy goes to the first test account too and names what
@@ -353,7 +355,8 @@ own. How the client is set up: [GOOGLE.md](mailbox-service/GOOGLE.md).
   Gmail test account to the first test account, deleted for good there,
   stars, labels, unlabels and labels again, reads the thread of and
   archives the copy in Sent, deletes it for good, and checks that the
-  change feed learns of it through Gmail's history.
+  change feed learns of it through Gmail's history. Empty labels of the
+  check's name that an earlier run left are removed first.
 - It gives the copy in Sent the keyword `mailbox-live`, which the
   service keeps as the label `Keywords/mailbox-live`, checks that it is
   no folder, that a move keeps it and that the change feed names the
@@ -486,8 +489,9 @@ at the authorization server until its `setup.sh` makes it anew.
 
 The live checks of the agents run against a setup of their own,
 [containers/live/mailbox-agents/](../containers/live/mailbox-agents/README.md):
-a mail server with one account made for them and filled with invented
-mail, a mailbox service and a model gateway. None of them reaches a test
+a mail server with two accounts made for it, the agents' own, filled with
+invented mail, and `books@agents.test`, where a forward of the agents
+goes, a mailbox service and a model gateway. None of them reaches a test
 account of `live/.env`. Each reads
 `containers/live/mailbox-agents/secrets/agent.env`, or the file
 `--env-file` names, and stops with exit code 2 when the mailbox service

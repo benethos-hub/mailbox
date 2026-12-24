@@ -537,10 +537,17 @@ server hands over, and no client tells the server its bound. Claude
 Desktop took 4 MiB in one result in December 2026, a file of just under
 3 MiB since Base64 makes it a third larger, and over stdio it ended the
 connection of the server on an answer above 32 MiB, a file of about
-24 MiB. Set the bound lower for such a client, `3000000` for one that
-takes 4 MiB, and higher only for a client known to take more. Above the
-bound a PDF or a text is still read up to 10 MiB and an image up to
-5 MiB, and `share_attachment` makes a link for another service.
+24 MiB. Claude as a connector, over HTTP, takes a file of about 12 MiB at
+the moment (2026-12-24): 12 MiB arrived whole, at 14 MiB the client ended
+the call with "too large or could not be parsed". That bound is the
+client's and may change without notice. ChatGPT is not measured.
+Set the bound lower for such a client, `3000000` for one that
+takes 4 MiB, `12582912` where you serve Claude as a connector alone, and
+higher only for a client known to take more. The server then refuses a
+larger file with a sentence that names the bound. Where the bound is
+below 10 MiB, a larger PDF or text is still read without `as_file` up to
+10 MiB, and an image up to 5 MiB. `share_attachment` makes a link for
+another service.
 
 In `passthrough` and `oauth` a file to attach comes by its content or
 by a URL, never by a path, since the server reads no file from its
@@ -631,7 +638,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   past the service's limit `429`, each with `Retry-After`.
 - **Rights.** The server asks `/v1/me` at a token's first request and
   again at its first request after `MAILBOX_MCP_RIGHTS_SECONDS`, and
-  tells that client's connections when its tools change. A session
+  tells that client's connections when its tools change. A smaller number
+  makes the server know sooner, and no client list the tools anew. A session
   belongs to the token that opened it. A user keeps 50 sessions open at
   most, one more gets `429` with `Retry-After`.
 - **What it keeps.** Each token's client, its user id and its tools, by
@@ -711,7 +719,10 @@ it names no service and no tools. It warns at start that it lists
 every tool and runs none, and writes nothing for a call it refuses. A tool that
 fails writes a warning with the tool's name and the error's code, or
 why it failed where there is none, such as a PDF that took too long,
-never its arguments. `httpx`, `httpcore`, their copies `httpx2` and
+never its arguments. Where no text can be made of the HTML of a mail or
+of an attachment, the tool leaves it out and a warning names the
+account, the mail and the attachment by their ids, never a word of the
+mail. `httpx`, `httpcore`, their copies `httpx2` and
 `httpcore2` that the MCP library brings, and the MCP library itself
 write from `warning` on, since a request's URL carries search terms and
 message ids.
@@ -723,6 +734,11 @@ model reads that the service is not reachable, or that it did not answer
 in time. Then a narrower request may help a search. A send may have gone
 out: the model is told to repeat it with the same arguments, which sends
 nothing twice within 24 hours.
+
+Over HTTP a client has 60 seconds to take one answer. Past that the
+server closes the connection and writes a warning. A stream that stays
+open is held to it for each message, not for the time between. A large
+file handed over with `as_file` counts as one answer.
 
 ## Container
 
@@ -785,10 +801,16 @@ The programs `passthrough` and `oauth` ask nothing at start and ask
 for each caller at its first request. While it runs it asks again every
 `MAILBOX_MCP_RIGHTS_SECONDS`, and when a tool is refused for a
 missing right, and tells its client when the tools change
-(`notifications/tools/list_changed`), so a right granted or taken away
-in the service shows without a restart. A client on the newer MCP
+(`notifications/tools/list_changed`), so a client can list them anew
+without a restart. A client on the newer MCP
 protocol of 2026-07-28, which has no sessions, opens a stream of its
-own for such changes (`subscriptions/listen`) and is told there. Each time it also asks
+own for such changes (`subscriptions/listen`) and is told there. What the
+server offers has changed then, also for a client that does not listen.
+Claude and ChatGPT as connectors, as tested on 2026-12-24, open no stream
+and hear of no change: a running chat shows the old list, a call of a tool
+taken away is refused, and a new right shows in a new chat of Claude or
+after a refresh of the connector in ChatGPT
+([When a user's rights change](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md#when-a-users-rights-change)). Each time it also asks
 `/v1/health` for the service's version, with its token. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat
@@ -806,7 +828,7 @@ beside `server_status`, and it lists no account. The tools:
 | `list_accounts` | – | the accounts, their addresses, what may be done on each, the limits on sending, a warning where the token may read and send anywhere, what an account cannot do, such as a POP3 mailbox without folders, the marks it writes (`marks_written`), and an account that needs a person, such as a new sign-in |
 | `list_folders` | `mail.read` | folders with id, name, role, parent and counts |
 | `search_messages` | `mail.read` | find mail by text, sender, recipient, subject (each one line of up to 200 characters), days, flags, attachments, in one account, several or all, in the inbox or a folder, or with `all` in every folder but the trash and junk, each hit with the first 120 characters of its text where the account gives a preview, which IMAP and POP3 accounts do not |
-| `get_message` | `mail.read` | one mail as plain text, cut to `max_chars`, 4,000 by default, with its headers, `bcc` and `reply_to` among them, its folders, its marks in words, its keywords, its attachments with id, type and size, an inline one such as a logo marked `(inline)`, and for a draft the mail it answers |
+| `get_message` | `mail.read` | one mail as plain text, cut to `max_chars`, 4,000 by default, with its headers, `bcc` and `reply_to` among them, its folders, its marks in words, its keywords, its attachments with id, type and size, an inline one such as a logo marked `(inline)`, and for a draft the mail it answers. Of the addresses of one header and of the attachments the first 50 are shown, and a note counts the rest |
 | `get_thread` | `mail.read` | a conversation in every folder, oldest first, from a mail of it such as a search hit or from its thread id: the newest 20 mails as plain text, sharing `max_chars`, 12,000 by default, each mail at least 200 characters |
 | `whats_new` | `mail.read` | mail created, updated or deleted since the `state` of an earlier call, ids only, in one account, several or all |
 | `get_attachment` | `mail.read` | an attachment: images up to 5 MiB as images, PDF pages as PNG images (`first_page`, `pages`, up to 10, 4 megapixels a page and 12 together), text as text, HTML as the text a reader sees, both cut to `max_chars`, 20,000 by default. Other types go by name only. So do images over 5 MiB or 8000 pixels a side, and images whose header does not read as their type. An image, PDF or text above 10 MiB is refused, and a PDF whose pages take longer than 30 seconds to render. With `as_file` any type comes as the file itself, an embedded resource, up to 20 MiB or the bound `MAILBOX_MCP_AS_FILE_BYTES` names, for a model whose client can open files. Its name and its type are the server's, the sender's stay inside the marker. One file is handed over at a time. |

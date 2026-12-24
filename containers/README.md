@@ -188,6 +188,12 @@ version as the PyPI packages:
   raise `max-size` or `max-file`. To keep the log elsewhere, replace the
   driver, for example with `journald`, and read it with `journalctl
   CONTAINER_NAME=<name>`.
+- The compose files of `development/mailbox-service/`, of `production/`
+  and of the two demos give the container of the service 2 GiB of memory
+  at most and each container of the MCP server 1 GiB, without swap
+  (`mem_limit`, `memswap_limit`). They give the service 100 seconds to
+  stop (`stop_grace_period`). What a run measured and how to raise a
+  limit: [SIZING.md](../docs/mailbox-service/SIZING.md).
 
 Built from the repository root:
 
@@ -214,9 +220,9 @@ file, and those of `test-database/`, `test-mail-server/`,
 The agents' files of `development/` and `production/` have a step of
 their own, and the security test's publishes no port at all. It also starts the
 service until its health check reports healthy, and the MCP server's
-image three times: for its version, for the tools of its programs
-`passthrough` and `oauth`, as many as the record of each names, and as
-a catalogue (`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools
+image four times: for its version, once for each of its programs
+`passthrough` and `oauth`, whose tools must be as many as the record of
+each names, and as a catalogue (`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools
 must be as many as `docs/mailbox-mcp/mcp-tools-token.json` names. Its job `dockerfile-lint` reads every
 Dockerfile with hadolint, and what that finds goes to Security, Code
 scanning.
