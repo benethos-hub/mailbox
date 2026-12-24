@@ -4,35 +4,27 @@ download, and the security test with no way out."""
 
 from __future__ import annotations
 
-import importlib.util
-import itertools
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from .compose_helpers import (
     CONTAINERS,
-    QUIET,
-    around_role,
+    ISOLATED,
+    compose_files,
     entries,
-    guard,
     host_ports,
     joined,
-    made_again,
+    published,
     services,
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports
+from .pentest_helpers import PENTEST, load
 from .repository_helpers import ROOT
-
-# The agents' folders a host may run side by side.
-AGENT_FOLDERS = (
-    "development/mailbox-agents",
-    "production/mailbox-agents",
-    "live/mailbox-agents",
-)
 
 
 def test_no_step_of_a_script_fails_without_a_word() -> None:
@@ -44,13 +36,94 @@ def test_no_step_of_a_script_fails_without_a_word() -> None:
             assert not line.endswith(">/dev/null 2>&1"), f"{path.name}: {line.strip()}"
 
 
-def test_the_agents_folders_publish_ports_apart() -> None:
-    """Development, production and the live setup on one host: no port
-    of one is a port of another."""
-    found = {folder: host_ports(folder) for folder in AGENT_FOLDERS}
-    assert all(found.values()), found
-    for one, other in itertools.combinations(AGENT_FOLDERS, 2):
-        assert not found[one] & found[other], (one, other, found[one] & found[other])
+# The folders that stand in for each other: a host runs one of them.
+INSTEAD = {
+    "development/mailbox-service",
+    "production/mailbox-service",
+    "production/mailbox-service-with-mcp-connector",
+}
+
+
+def _met(root: Path) -> dict[int, set[str]]:
+    """The host ports two folders publish that may run side by side."""
+    return {
+        port: folders
+        for port, folders in host_ports(root).items()
+        if len(folders) > 1 and not folders <= INSTEAD
+    }
+
+
+def test_no_two_folders_publish_the_same_port() -> None:
+    """A host may run the test folders, the demos, the agents and the
+    service side by side: no port of one is a port of another."""
+    assert len(host_ports()) > 25
+    assert _met(CONTAINERS) == {}
+
+
+def test_the_check_of_the_ports_finds_two_folders_on_one(tmp_path: Path) -> None:
+    """Also in an override, without quotes, and set by an example."""
+    text = "services:\n  one:\n    ports:\n      - "
+    for folder, name, entry in (
+        ("one", "compose.yaml", '"127.0.0.1:${DOOR:-1}:80"'),
+        ("two", "compose.override.yaml.example", "127.0.0.1:9000:80"),
+        ("three", "mcp.yaml", '"127.0.0.1:9001:80"'),
+    ):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / name).write_text(f"{text}{entry}\n", "utf-8")
+    assert _met(tmp_path) == {}
+    (tmp_path / "one/.env.example").write_text("DOOR=9000\n", "utf-8")
+    assert _met(tmp_path) == {9000: {"one", "two"}}
+
+
+# Caddy is the door of the two production folders and listens on every
+# address, HTTP for the certificate and the redirect.
+OPEN = {
+    f"production/{folder}/compose.yaml": ["80:80", "443:443", "443:443/udp"]
+    for folder in ("mailbox-service", "mailbox-service-with-mcp-connector")
+}
+
+
+def _open_ports(root: Path) -> dict[str, list[str]]:
+    """The ports published on more than the loopback address, by file."""
+    found = {
+        path.relative_to(root).as_posix(): [
+            entry
+            for entry in published(path.read_text("utf-8"))
+            if not entry.startswith("127.0.0.1:")
+        ]
+        for path in compose_files(root)
+    }
+    return {name: entries for name, entries in found.items() if entries}
+
+
+def test_only_caddy_listens_beyond_the_loopback_address() -> None:
+    """The service speaks plain HTTP and the test folders have test
+    passwords: published without 127.0.0.1 they answer the network."""
+    assert len(compose_files()) > 15
+    assert _open_ports(CONTAINERS) == OPEN
+
+
+@pytest.mark.parametrize(
+    ("name", "entry"),
+    [
+        ("compose.yaml", '"9090:9090"'),
+        ("compose.other.yaml", "0.0.0.0:9090:9090"),
+        ("mcp.yaml", '"9090:9090" # Prometheus'),
+        ("compose.override.yaml.example", "target: 9090"),
+    ],
+)
+def test_the_check_of_the_loopback_address_reads_every_form(
+    name: str, entry: str, tmp_path: Path
+) -> None:
+    text = "services:\n  one:\n    ports:\n      # a comment\n"
+    good = '      - "127.0.0.1:8080:8080"\n'
+    (tmp_path / name).write_text(f"{text}{good}", "utf-8")
+    assert _open_ports(tmp_path) == {}
+    (tmp_path / name).write_text(f"{text}{good}      - {entry}\n", "utf-8")
+    assert list(_open_ports(tmp_path)) == [name]
+    (tmp_path / name).write_text('services:\n  one:\n    ports: ["1:1"]\n', "utf-8")
+    with pytest.raises(AssertionError, match="not one entry per line"):
+        _open_ports(tmp_path)
 
 
 # The folders with compose files the step of ci.yml that checks them
@@ -108,13 +181,6 @@ def test_the_production_readme_downloads_every_file_of_its_folder(
     assert named == {path.removeprefix(f"{folder}/") for path in kept}
 
 
-# The options that leave an internal bridge no address on the host.
-ISOLATED = (
-    "com.docker.network.bridge.gateway_mode_ipv4: isolated",
-    "com.docker.network.bridge.gateway_mode_ipv6: isolated",
-)
-
-
 def _stripped(found: dict[str, list[str]]) -> dict[str, list[str]]:
     return {name: [line.strip() for line in lines] for name, lines in found.items()}
 
@@ -169,9 +235,6 @@ def test_the_check_of_no_way_out_refuses_a_network_the_file_does_not_make(
     assert opened != text
     with pytest.raises(AssertionError, match=joined):
         _closed(opened)
-
-
-PENTEST = CONTAINERS / "pentest/mailbox-service"
 
 
 def test_the_check_of_mail_inside_knows_the_answer_of_the_service() -> None:
@@ -399,12 +462,7 @@ SUBNET = _route("00001EAC", "00000000", "0000FFFF")
 def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
     """With an address on the host, it is the default gateway and the
     first address of the subnet. Isolated, the subnet alone."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
 
     with_host = closed.near_host("\n".join((HEADER, DEFAULT, SUBNET)))
     assert with_host == ["172.30.0.254", "172.30.0.1"]
@@ -415,12 +473,7 @@ def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
 def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
     """A way out for mail alone would answer on SMTP, SMTPS or
     submission, so each public address is tried on them as well."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
 
     assert set(closed.BY_NUMBER) == {
         (host, port) for host in ("1.1.1.1", "9.9.9.9") for port in (443, 25, 465, 587)
@@ -432,12 +485,7 @@ def test_the_check_of_no_way_out_counts_a_name_that_resolves(
 ) -> None:
     """A lookup that leaves the network is a way out, though every
     connection fails."""
-    spec = importlib.util.spec_from_file_location(
-        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
-    )
-    assert spec and spec.loader
-    closed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(closed)
+    closed = load("closed")
     monkeypatch.setattr(closed, "reaches", lambda host, port: False)
     monkeypatch.setattr(closed, "answers", lambda host, port: False)
     monkeypatch.setattr(closed, "_known", set)
@@ -450,41 +498,3 @@ def test_the_check_of_no_way_out_counts_a_name_that_resolves(
 
     monkeypatch.setattr(closed.socket, "getaddrinfo", unknown)
     assert closed.main() == 0
-
-
-@pytest.mark.parametrize(
-    "folder",
-    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
-)
-def test_the_production_setup_lets_no_other_user_read_a_secret(folder: str) -> None:
-    """Every mode it sets on a file of secrets/ gives other users of the
-    host no right. Caddy needs the folder secrets/tls open, inside
-    secrets/, which is the owner's alone, and a CA is no secret."""
-    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
-    modes = re.findall(r"chmod (\d{3}) (\S+)", script)
-    secret = [(mode, path) for mode, path in modes if "secrets" in path]
-    assert ("700", "secrets") in modes
-    for mode, path in secret:
-        if path != "secrets/tls" and not path.endswith("ca.pem"):
-            assert mode.endswith("0"), (mode, path)
-
-
-def test_the_role_password_stands_in_no_log_of_the_database() -> None:
-    """setup.sh of production makes the role mailbox with a password. The
-    statement runs in a transaction that logs none of its statements,
-    also when it fails, so the server's log never holds the password."""
-    script = (CONTAINERS / "production/mailbox-service/setup.sh").read_text("utf-8")
-    assert around_role(script, "mailbox") == ([*QUIET, guard("mailbox")], "COMMIT;")
-
-
-@pytest.mark.parametrize(
-    "folder",
-    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
-)
-def test_the_production_setup_runs_again_after_a_stop(folder: str) -> None:
-    """A run stopped after it made a role and before it wrote the
-    role's password file enters the same step again. Nothing it makes
-    there may fail for being there."""
-    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
-    assert "CREATE ROLE" in script
-    assert made_again(script) == []

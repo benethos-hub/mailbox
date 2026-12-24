@@ -59,8 +59,12 @@ CREDENTIAL = re.compile(
     r"|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
     r"|Bearer [A-Za-z0-9._-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}"
     r"|github_pat_[A-Za-z0-9_]{20,}"
-    # A cookie of the configuration UI: a session, a sign-in under way.
-    r"|mailbox_ui_(?:session|login|pending)=[A-Za-z0-9_-]{16,}"
+    # A token or a code of the authorization server of the connected apps.
+    r"|ory_(?:at|rt|ac)_[A-Za-z0-9_-]{20,}"
+    # A cookie of the configuration UI and of the agents' cockpit: a
+    # session, a sign-in under way.
+    r"|mailbox_(?:ui_(?:session|login|pending)|cockpit_(?:session|login))"
+    r"=[A-Za-z0-9_-]{16,}"
     r"|BEGIN (?:RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
     # The recovery key keys init prints, a basic authorization, the secret
     # of a second factor as an otpauth link, and a URL with a password.
@@ -78,6 +82,9 @@ CREDENTIAL = re.compile(
     # value that starts with / is a path.
     r"|(?:TOKEN|SECRET|PASSWORD|_KEY)(?:_[A-Z]+)*\s*[:=]\s*[\"']?"
     r"[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
+    # An app password of Google in the four groups its page shows, behind
+    # a name that ends in PASSWORD: words of a sentence look alike.
+    r"|PASSWORD(?:_[A-Z]+)*\s*[:=]\s*[\"']?(?:[a-z]{4} ){3}[a-z]{4}(?:[^a-z]|$)"
 )
 # The same in any case, as JSON and YAML write it: a quoted value, or a
 # bare one that ends the line or a word. A bare value with a dot or a
@@ -254,6 +261,11 @@ CREDENTIALS = {
     "env-bare": "MAILBOX_SERVICE_TOKEN" + "=" + _RANDOM,
     "env-spaced-quoted": "LIVE_IMAP_PASSWORD = " + '"' + _RANDOM + '"',
     "env-app-password": "LIVE_IMAP_PASSWORD" + "=" + "abcdefghijklmnop",
+    "env-app-password-groups": "LIVE_GMAIL_APP_PASSWORD"
+    + '="'
+    + 'abcd efgh ijkl mnop"',
+    "env-app-password-groups-bare": "LIVE_PASSWORD" + "=" + "abcd efgh ijkl mnop",
+    "hydra-token": "the answer held " + "ory" + "_at_" + _RANDOM * 2,
     "client-secret": "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET" + "=" + _RANDOM,
     "master-key": "MAILBOX_SERVICE_KEY" + ": " + _RANDOM + "x9",
     "yaml-quoted": "SERVICE_TOKEN: " + "'" + "abcdefghijklmnop1234" + "'",
@@ -269,6 +281,7 @@ CREDENTIALS = {
     + "&issuer=x",
     "url-password": "https://" + "admin:" + "Tr0ub4dor3x" + "@" + "host.example/",
     "ui-cookie": "Cookie: " + "mailbox_ui_" + "session=" + "A1b2C3d4E5f6G7h8I9j0K1",
+    "cockpit-cookie": "-H 'Cookie: mailbox_cockpit_" + "session=" + _RANDOM + "'",
     "special-quoted": "password = " + '"' + "Tr0ub&dor#3" + '"',
     "special-env": "LIVE_IMAP_PASSWORD" + "=" + "Tr0ub&dor#3",
     "short-json": '{"password": "' + 'hunter22"}',
@@ -332,6 +345,7 @@ REFERENCES = [
     "MAILBOX_SERVICE_KEY_FILE=/run/secrets/master_key",
     "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET_FILE=config/google_client_secret",
     "MAILBOX_SERVICE_TOKEN: ${MAILBOX_SERVICE_TOKEN}",
+    "MIN_PASSWORD: each name must begin with a letter",
     'headers={"Authorization": f"Bearer {token}"}',
     "token = base64.b64encode(raw).decode()",
     "tokens_in=calls.tokens_in",

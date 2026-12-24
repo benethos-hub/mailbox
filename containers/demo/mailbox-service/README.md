@@ -118,6 +118,9 @@ It removes the containers, volumes and network of the project
 `mailbox-demo`, the images built with `MAILBOX_DEMO_SERVICE=local`,
 `secrets/` and `.env`. Images pulled from a registry stay.
 
+The certificates of the demo hold for 90 days. After that no account
+reads or sends mail any more: `setup.sh` makes the demo anew.
+
 ## The files
 
 | File | What it is |

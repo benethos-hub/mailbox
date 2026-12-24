@@ -232,12 +232,14 @@ other users of the host: `chmod 600 service.env`.
 docker compose ps
 docker compose logs -f mailbox-service
 
-# update: set MAILBOX_VERSION in .env to the new version, then
+# update: set MAILBOX_VERSION in .env to the new version, fetch the
+# files of that version as below, then
 docker compose pull && docker compose up -d
 
 # backup of the service, while it runs
-docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx
-docker compose cp mailbox-service:/data/backup.mbx .
+docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx &&
+  docker compose cp mailbox-service:/data/backup.mbx . &&
+  docker compose exec mailbox-service rm /data/backup.mbx
 
 # backup of Hydra's database, while it runs
 docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump
@@ -265,14 +267,22 @@ of Hydra: a newer one comes with the compose file of a newer release.
 older version opens it again. Before an update take the backup as above,
 while the old version still runs: it is the one to go back to.
 
-An update takes `compose.yaml` of the new version as well, fetched from
-its tag as in [Get the folder](#get-the-folder). The file of 0.19.0
-names the MCP server's program by a setting that is gone: a later
-image does not start with it.
+An update takes `compose.yaml`, `mcp.yaml` and `Caddyfile` of the new
+version as well, fetched from its tag as in
+[Get the folder](#get-the-folder): such things as the limits on memory
+stand in them. `.env`, `service.env`, `compose.override.yaml` and the
+routes in `caddy.d/` are yours and stay. Caddy reads a new `Caddyfile`
+after `docker compose restart caddy`.
+
+The `compose.yaml` of 0.19.0 names the MCP server's program by a
+setting that is gone: a later image does not start with it.
 
 Hydra logs each token it does not take at the level error, such as one
 that ran out. Those lines are no fault
 ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#when-it-does-not-connect)).
+
+`backup` writes over no file. So the one in the volume goes once it is
+copied out, and a backup that failed copies nothing.
 
 The backup of the service holds its database. Hydra's dump holds the
 registered assistants and the connections, sealed with the secret in
@@ -290,6 +300,7 @@ docker compose run --rm -T --entrypoint sh mailbox-service \
   -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
+docker compose exec mailbox-service rm /data/backup.mbx
 ```
 
 Once the service runs on the restored schema and a new backup is

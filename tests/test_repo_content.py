@@ -22,6 +22,7 @@ line that must hold it ends with ``pragma: allowlist unseen``.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -39,10 +40,11 @@ from .content_helpers import (
     REFERENCES,
     SHORT_IDS,
     UNSEEN_KEPT,
+    credentials,
     problems,
     unseen,
 )
-from .repository_helpers import ROOT, text_of, tracked
+from .repository_helpers import ROOT, repository_files, text_of, tracked
 
 
 def test_the_repository_holds_none_of_it() -> None:
@@ -162,3 +164,23 @@ def test_the_files_kept_as_published_are_there() -> None:
     nothing, but a moved copy would take its exception along unseen."""
     for name in NOTICES | UNSEEN_KEPT:
         assert (ROOT / name).is_file(), name
+
+
+# A cookie that opens nothing: the time zone the browser shows.
+OPENS_NOTHING = {"mailbox_ui_zone"}
+
+
+def test_the_cookies_of_every_package_are_known_as_credentials() -> None:
+    """A session pasted with its cookie signs in, so a package that names
+    a new cookie adds it to the rule."""
+    named = {
+        cookie
+        for path in repository_files()
+        if path.suffix == ".py" and "src" in path.parts
+        for cookie in re.findall(
+            r'^\w*COOKIE\w*(?:: \w+)? = "(\w+)"', path.read_text("utf-8"), re.M
+        )
+    }
+    assert {"mailbox_ui_session", "mailbox_cockpit_session"} | OPENS_NOTHING <= named
+    for cookie in named - OPENS_NOTHING:
+        assert credentials(f"{cookie}=" + "Zq7xW2pL9mN4vB8k"), cookie

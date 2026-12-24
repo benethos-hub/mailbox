@@ -58,14 +58,15 @@ Read-only, the folder `all` among it, and the `sender_check` of the
 newest message, without `--show` its result and reason only. It also
 lists across all accounts and syncs each account once.
 
-- `--show` prints the messages of the first page: sender, recipients,
-  subject, attachment names and the start of the text.
+- `--show` prints the addresses of the test accounts, which are "account
+  1" and so on without it, and the messages of the first page: sender,
+  recipients, subject, attachment names and the start of the text.
 - `--wrong-password` also tries one login with a wrong password, which
   the server may count against the account.
 
 ## `changes.py`
 
-`uv run python live/mailbox-service/changes.py [--keep]`
+`uv run python live/mailbox-service/changes.py [--keep] [--show]`
 
 Sends one test mail from the second test account to the first, flags
 and moves it, replies, forwards and sends a draft back to the second,
@@ -74,20 +75,23 @@ makes and removes a folder, deletes it all for good, and checks the
 change feed and a webhook on a receiver at 127.0.0.1. It needs
 `LIVE_IMAP_HOST` in `live/.env`.
 
-With `--keep` the mail stays in the inbox and the copy in the sent
-folder, to look at in a mail client. Delete them by hand.
+With `--keep` every mail of the run stays, to look at in a mail client:
+the test mail, the reply, the forward and the sent draft, each in the
+inbox of one account and in the sent folder of the other. Delete them
+by hand. The last line names the subject they share. With `--show` the
+two accounts are named with their addresses.
 
 ## `register.py`
 
-`MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/register.py [--url URL] [--count N]`
+`MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/register.py [--url URL] [--count N] [--show]`
 
-`uv run python live/mailbox-service/register.py --own-service [--count N]`
+`uv run python live/mailbox-service/register.py --own-service [--count N] [--show]`
 
 Adds the first two test accounts, or the first `N`, to a running
 service over its API and checks them. An account the service has
 already is only checked. Nothing in the mailboxes is written. With
 `--own-service` it starts a service and database of its own and needs
-no token.
+no token. With `--show` the accounts are named with their addresses.
 
 ## `mark_read.py`
 
@@ -307,7 +311,8 @@ counts at the next run.
 the browser), then `uv run python live/mailbox-service/microsoft.py` checks the adapter
 against the Microsoft test account in `live/.env` with an app of your
 own, named there as well. With `--project` both use the project's app:
-`--connect` prints a code a person enters at Microsoft. How an app is
+`--connect` prints a code a person enters at Microsoft, and with
+`--show` the address of the account to sign in with. How an app is
 set up: [MICROSOFT.md](mailbox-service/MICROSOFT.md).
 
 - It makes and removes a folder and a reply draft there, sends one mail

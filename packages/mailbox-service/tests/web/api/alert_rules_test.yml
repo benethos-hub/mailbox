@@ -1,0 +1,154 @@
+# The unit tests of the alerts on the process, for promtool test rules.
+# The job alert-rules of ci.yml runs them. A sample a minute: "a+0xn"
+# is the value a and n more of it, and a new value starts a minute later.
+rule_files:
+  - ../../../src/benethos_mailbox_service/web/api/alert_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: the process of another program fires nothing
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x1900'
+      - series: 'process_resident_memory_bytes{job="mailbox", instance="mailbox:8080"}'
+        values: '314572800+0x1900'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x1900'
+      # Prometheus itself: 1 GiB, then 3 GiB for good.
+      - series: 'process_resident_memory_bytes{job="prometheus", instance="localhost:9090"}'
+        values: '1073741824+0x1800 3221225472+0x99'
+      - series: 'process_start_time_seconds{job="prometheus", instance="localhost:9090"}'
+        values: '0+0x1900'
+      # Another one that starts every ten minutes.
+      - series: 'process_start_time_seconds{job="other", instance="other:9000"}'
+        values: '0+0x9 600+0x9 1200+0x9 1800+0x9 2400+0x20'
+    alert_rule_test:
+      - eval_time: 1830m
+        alertname: MailboxMemoryHigh
+        exp_alerts: []
+      - eval_time: 1830m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: MailboxRestarts
+        exp_alerts: []
+
+  - name: one high sample fires nothing
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x1900'
+      # 300 MiB, 3 GiB once, 300 MiB again.
+      - series: 'process_resident_memory_bytes{job="mailbox", instance="mailbox:8080"}'
+        values: '314572800+0x1800 3221225472 314572800+0x98'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x1900'
+    alert_rule_test:
+      - eval_time: 1801m
+        alertname: MailboxMemoryHigh
+        exp_alerts: []
+      - eval_time: 1820m
+        alertname: MailboxMemoryHigh
+        exp_alerts: []
+      - eval_time: 1801m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+      - eval_time: 1820m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+
+  - name: memory that stays high fires after a quarter of an hour
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x60'
+      # 1.75 GiB, over three quarters of 2 GiB.
+      - series: 'process_resident_memory_bytes{job="mailbox", instance="mailbox:8080"}'
+        values: '1879048192+0x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MailboxMemoryHigh
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: MailboxMemoryHigh
+        exp_alerts:
+          - exp_labels:
+              job: mailbox
+              instance: mailbox:8080
+
+  - name: a rise that lasts fires, before the memory is high
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x1900'
+      # 300 MiB for thirty hours, then 600 MiB.
+      - series: 'process_resident_memory_bytes{job="mailbox", instance="mailbox:8080"}'
+        values: '314572800+0x1800 629145600+0x99'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x1900'
+    alert_rule_test:
+      - eval_time: 1805m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+      - eval_time: 1830m
+        alertname: MailboxMemoryRises
+        exp_alerts:
+          - exp_labels:
+              job: mailbox
+              instance: mailbox:8080
+      - eval_time: 1830m
+        alertname: MailboxMemoryHigh
+        exp_alerts: []
+
+  - name: the rise every start brings fires nothing
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x1700'
+      # 100 MiB in the first hour, then 600 MiB.
+      - series: 'process_resident_memory_bytes{job="mailbox", instance="mailbox:8080"}'
+        values: '104857600+0x59 629145600+0x1640'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x1700'
+    alert_rule_test:
+      - eval_time: 1490m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+      - eval_time: 1650m
+        alertname: MailboxMemoryRises
+        exp_alerts: []
+
+  - name: four starts in an hour fire
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x75'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x14 900+0x14 1800+0x14 2700+0x30'
+    alert_rule_test:
+      - eval_time: 44m
+        alertname: MailboxRestarts
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: MailboxRestarts
+        exp_alerts:
+          - exp_labels:
+              job: mailbox
+              instance: mailbox:8080
+
+  - name: one restart fires nothing
+    interval: 1m
+    input_series:
+      - series: 'mailbox_info{job="mailbox", instance="mailbox:8080", version="test"}'
+        values: '1+0x90'
+      - series: 'process_start_time_seconds{job="mailbox", instance="mailbox:8080"}'
+        values: '0+0x29 1800+0x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MailboxRestarts
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: MailboxRestarts
+        exp_alerts: []

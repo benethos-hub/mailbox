@@ -60,9 +60,11 @@ def test_no_test_module_imports_another() -> None:
     """What tests of several modules share is a fixture in the conftest.py
     of their nearest common folder, or a helper in a module of its own
     there (docs/mailbox-service/ARCHITECTURE.md 13): a test module is no library. In the
-    tests of all five packages."""
+    tests of all five packages and in tests/ at the root."""
     violations = []
-    for path in sorted((ROOT / "packages").glob("*/tests/**/*.py")):
+    for path in sorted(
+        [*(ROOT / "packages").glob("*/tests/**/*.py"), *(ROOT / "tests").glob("*.py")]
+    ):
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
             if not (isinstance(node, ast.ImportFrom) and node.level):
                 continue

@@ -53,7 +53,9 @@ earlier one, is deleted for good, found by the subject. The change feed
 must name the copy in Sent Items, which the service learns of through
 Graph delta queries only.
 For that the worker polls every 20 seconds while the check runs, without
-IMAP IDLE. Credentials and mail content are never printed.
+IMAP IDLE. Credentials and mail content are never printed, but for the
+start of a report of non-delivery, its addresses masked. The address of
+the test account is printed only with ``--show``.
 """
 
 from __future__ import annotations
@@ -111,7 +113,7 @@ def microsoft_env(
     return own.env("MAILBOX_SERVICE_OAUTH_MICROSOFT_", oauth)
 
 
-def connect_with_code(client: httpx.Client, email: str) -> int:
+def connect_with_code(client: httpx.Client, email: str, show: bool) -> int:
     """Over the API: a code a person enters at Microsoft, then polling
     until the test account is connected."""
     started = client.post("/v1/oauth/microsoft/device", json={})
@@ -120,7 +122,8 @@ def connect_with_code(client: httpx.Client, email: str) -> int:
         return 1
     body = started.json()
     print(f"Open {body['verification_uri']} and enter the code {body['user_code']}.")
-    print(f"Sign in there as the test account {email}. Waiting...")
+    whose = f" {email}" if show else ", the address of LIVE_MICROSOFT_EMAIL"
+    print(f"Sign in there as the test account{whose}. Waiting...")
     poll = f"/v1/oauth/microsoft/device/{body['sign_in_id']}"
     deadline = time.monotonic() + WAIT
     while time.monotonic() < deadline:
@@ -350,6 +353,9 @@ def main() -> int:
         action="store_true",
         help="read, then mark and unmark the newest inbox mail; sends nothing",
     )
+    parser.add_argument(
+        "--show", action="store_true", help="name the test account with its address"
+    )
     options = parser.parse_args()
     env = read_env()
     email = (env.get("LIVE_MICROSOFT_EMAIL") or "").strip().lower()
@@ -373,7 +379,7 @@ def main() -> int:
         with running.admin(timeout=120) as client, running.mailbox() as mailbox:
             if options.connect:
                 if options.project:
-                    return connect_with_code(client, email)
+                    return connect_with_code(client, email, options.show)
                 return wait_connected(own, client, "microsoft", email, STEPS)
             account = account_of(client, "microsoft", email)
             if not run.check("the test account is connected", account is not None):

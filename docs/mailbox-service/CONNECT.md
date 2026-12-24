@@ -148,12 +148,16 @@ its own backup:
 
 ```sh
 # the service, while it runs
-docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx
-docker compose cp mailbox-service:/data/backup.mbx .
+docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx &&
+  docker compose cp mailbox-service:/data/backup.mbx . &&
+  docker compose exec mailbox-service rm /data/backup.mbx
 
 # Hydra, while it runs
 docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump
 ```
+
+`backup` writes over no file. So the one in the volume goes once it is
+copied out, and a backup that failed copies nothing.
 
 The backup of the service opens only with its master key or the
 recovery key. Hydra seals its data with the secret in
@@ -186,9 +190,10 @@ folder stays as it is until the move is done, as the way back.
 2. **Take a backup** there, check it and copy it out:
 
    ```sh
-   docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx
-   docker compose exec mailbox-service benethos-mailbox-service backup verify /data/backup.mbx
-   docker compose cp mailbox-service:/data/backup.mbx .
+   docker compose exec mailbox-service benethos-mailbox-service backup /data/backup.mbx &&
+     docker compose exec mailbox-service benethos-mailbox-service backup verify /data/backup.mbx &&
+     docker compose cp mailbox-service:/data/backup.mbx . &&
+     docker compose exec mailbox-service rm /data/backup.mbx
    ```
 
 3. **Stop it:** `docker compose down`. Its volumes stay.
@@ -225,6 +230,7 @@ folder stays as it is until the move is done, as the way back.
    docker compose run --rm mailbox-service backup verify /data/backup.mbx
    docker compose run --rm mailbox-service restore /data/backup.mbx
    docker compose up -d
+   docker compose exec mailbox-service rm /data/backup.mbx
    ```
 
 9. **Drop the set-aside schema** once the service runs and a new backup

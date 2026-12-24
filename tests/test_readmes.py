@@ -13,7 +13,8 @@ moved file goes unnoticed. Checked here, without the network:
   PyPI keeps it on the page;
 - a README with two sections or more lists them all, in order, in its
   contents after the title and the short description;
-- no document copies a file into a container with `docker compose cp`.
+- no document copies a file into a container with `docker compose cp`,
+  and none leaves a backup in the volume.
 """
 
 from __future__ import annotations
@@ -323,6 +324,25 @@ def test_no_document_copies_a_file_into_a_container_with_compose_cp() -> None:
         for match in COPY_IN.finditer(path.read_text("utf-8"))
     ]
     assert not found, "\n  ".join(["copies into a container:", *found])
+
+
+def test_a_backup_a_document_writes_into_the_volume_is_removed_again() -> None:
+    """The command refuses a file that exists. Left there, the second
+    backup fails, and the line after it copies out the first one."""
+    written = 0
+    for path in repository_files():
+        if path.suffix != ".md":
+            continue
+        for block in re.findall(
+            r"^ *```sh\n.*?^ *```$", path.read_text("utf-8"), re.M | re.S
+        ):
+            files = re.findall(r"(?:(?<!verify )backup|cat >) (/data/\S+?)['\s]", block)
+            gone = re.findall(r" rm (/data/\S+)", block)
+            assert sorted(files) == sorted(gone), path
+            # A backup that was refused copies nothing out.
+            assert not re.search(r" backup /data/\S+\n", block), path
+            written += len(files)
+    assert written >= 6
 
 
 def test_the_containers_readme_names_every_folder_with_a_compose_file() -> None:

@@ -40,6 +40,13 @@ def accounts(env: dict[str, str]) -> list[dict[str, str]]:
     return found
 
 
+def named(number: int, address: str, show: bool) -> str:
+    """How a check calls the test account ``number``: by its number, with
+    its address only where the person asked for it with ``--show``. The
+    output of a run is pasted into issues and chats."""
+    return f"account {number} ({address})" if show else f"account {number}"
+
+
 def imap_settings(
     env: dict[str, str], account: dict[str, str], discovered: dict[str, Any]
 ) -> dict[str, Any]:

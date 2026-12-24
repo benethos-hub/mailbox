@@ -17,8 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   container that needs more than its limit is ended and started again,
   over and over, until the limit is raised: in
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
-  The limit reaches an installation when it takes the compose files of
-  this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
+  The limit reaches an installation when it takes `compose.yaml` and
+  `mcp.yaml` of this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
 - `benethos-mailbox-service`: three more alerts in the file `alert-rules`
   prints, eight in all. `MailboxMemoryHigh` fires when the process
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
@@ -922,6 +922,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- The documents of `containers/production/` and `CONNECT.md` remove the
+  backup from the volume once it is copied out. Left there, the next
+  `backup` was refused, and the line after it copied out the old one.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,
   such as a port that is taken. Some ended without a line.
 - `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker

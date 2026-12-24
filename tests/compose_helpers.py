@@ -12,9 +12,9 @@ from pathlib import Path
 from .repository_helpers import ROOT
 
 CONTAINERS = ROOT / "containers"
-# A published port of a compose file: an address or none, then the host
-# port, given or with a default, then the port of the container.
-PORT = re.compile(r'"(?:[0-9.]+:)?(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+(?:/\w+)?"')
+# An entry of ports:, an address or none, then the host port, given or
+# with a default, then the port of the container.
+PORT = re.compile(r"(?:[0-9.]+:)?(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+(?:/\w+)?")
 # A setting of an .env.example that names a number.
 SETTING = re.compile(r"^([A-Z_]+)=(\d+)$", re.M)
 # What a setup script sets before it makes a role, so that the server
@@ -24,6 +24,11 @@ QUIET = [
     "SET LOCAL log_min_duration_statement = -1;",
     "SET LOCAL log_min_error_statement = 'panic';",
 ]
+# The options that leave an internal bridge no address on the host.
+ISOLATED = (
+    "com.docker.network.bridge.gateway_mode_ipv4: isolated",
+    "com.docker.network.bridge.gateway_mode_ipv6: isolated",
+)
 
 
 def section(text: str, indent: int, key: str) -> list[str]:
@@ -112,14 +117,31 @@ def internal(compose: str, network: str) -> bool:
     return "internal: true" in [line.strip() for line in lines]
 
 
+def compose_files(root: Path = CONTAINERS) -> list[Path]:
+    """Every file under ``root`` compose reads as a project or as a part
+    of one, the example a person copies among them."""
+    return sorted(
+        path
+        for pattern in ("compose*.yaml", "mcp.yaml", "compose*.yaml.example")
+        for path in root.rglob(pattern)
+    )
+
+
 def published(compose: str) -> list[str]:
-    """The entries of every ports: list of a compose file."""
-    blocks = re.findall(r"ports:\n((?:[ \t]+- .+\n)+)", compose)
-    return [
-        entry.strip().removeprefix("- ").strip('"')
-        for block in blocks
-        for entry in block.splitlines()
-    ]
+    """The entries of every ports: list of a compose file, as they stand.
+    A list this reader does not follow fails instead of being left out."""
+    found: list[str] = []
+    inside = False
+    for line in compose.splitlines():
+        entry = line.strip()
+        if re.match(r"\s+ports:", line):
+            assert entry.split(" #")[0] == "ports:", f"not one entry per line: {entry}"
+            inside = True
+        elif inside and entry.startswith("- "):
+            found.append(entry.removeprefix("- ").split(" #")[0].strip("\"'"))
+        elif entry and not entry.startswith("#"):
+            inside = False
+    return found
 
 
 def example_settings(folder: Path) -> dict[str, str]:
@@ -130,18 +152,32 @@ def example_settings(folder: Path) -> dict[str, str]:
     return dict(SETTING.findall(example.read_text("utf-8")))
 
 
-def ports_elsewhere(folder: Path) -> dict[int, str]:
-    """The host ports the compose files outside ``folder`` publish, with
-    the file of each."""
-    taken: dict[int, str] = {}
-    for compose in sorted(CONTAINERS.rglob("compose*.yaml")):
-        if folder in compose.parents:
-            continue
+def host_ports(root: Path = CONTAINERS) -> dict[int, set[str]]:
+    """The host ports the compose files under ``root`` publish, as the
+    example settings beside them set them where they name one, each with
+    the folders that publish it. An entry that names no host port fails."""
+    found: dict[int, set[str]] = {}
+    for compose in compose_files(root):
         given = example_settings(compose.parent)
-        for name, default, fixed in PORT.findall(compose.read_text("utf-8")):
+        for entry in published(compose.read_text("utf-8")):
+            read = PORT.fullmatch(entry)
+            assert read, f"{compose}: {entry}"
+            name, default, fixed = read.groups()
             port = int(fixed or given.get(name, default))
-            taken[port] = compose.relative_to(CONTAINERS).as_posix()
-    return taken
+            folder = compose.parent.relative_to(root).as_posix()
+            found.setdefault(port, set()).add(folder)
+    return found
+
+
+def ports_elsewhere(folder: Path) -> dict[int, set[str]]:
+    """The host ports the other folders than ``folder`` publish, with
+    the folders of each."""
+    own = folder.relative_to(CONTAINERS).as_posix()
+    return {
+        port: others
+        for port, folders in host_ports().items()
+        if (others := folders - {own})
+    }
 
 
 def statements(script: str) -> list[str]:
@@ -182,19 +218,3 @@ def around_role(script: str, role: str) -> tuple[list[str], str]:
     )
     begin = max(i for i, line in enumerate(sql[:given]) if line == "BEGIN;")
     return sql[begin + 1 : given], sql[given + 1]
-
-
-# A published port on the loopback address, given or with a default.
-PUBLISHED = re.compile(r'"127\.0\.0\.1:(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+"')
-
-
-def host_ports(folder: str) -> set[int]:
-    """The host ports the compose files of ``folder`` publish, as its
-    example settings set them where they name the port."""
-    place = CONTAINERS / folder
-    given = example_settings(place)
-    ports: set[int] = set()
-    for compose in place.glob("compose*.yaml"):
-        for name, default, fixed in PUBLISHED.findall(compose.read_text("utf-8")):
-            ports.add(int(fixed or given.get(name, default)))
-    return ports

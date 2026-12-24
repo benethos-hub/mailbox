@@ -217,7 +217,8 @@ def test_the_memory_of_the_process_is_its_resident_pages(
 
     found = lines(figures())
 
-    assert found["process_resident_memory_bytes"] >= 40000 * 4096
+    # Its 900 MiB of virtual memory would pass the lower bound as well.
+    assert 40000 * 4096 <= found["process_resident_memory_bytes"] < 900 * 1024 * 1024
     assert found["process_start_time_seconds"] > SECONDS
 
 
@@ -230,6 +231,20 @@ def test_an_alert_on_the_process_reads_the_services_own_alone() -> None:
     assert of_the_process
     for expression in of_the_process:
         assert expression.endswith(" and on (job, instance) mailbox_info")
+
+
+def test_promtool_is_given_a_case_that_fires_for_each_alert_on_the_process() -> None:
+    """alert_rules_test.yml, which the job alert-rules of ci.yml hands to
+    promtool. An alert without a case that fires could never fire."""
+    path = Path(__file__).with_name("alert_rules_test.yml")
+    cases = path.read_text("utf-8")
+    [rules] = re.findall(r"^rule_files:\n  - (\S+)$", cases, re.M)
+    assert (path.parent / rules).read_text("utf-8") == alert_rules()
+    read = re.findall(r"- alert: (\w+)\n\s*expr: .*\bprocess_", alert_rules())
+    assert len(read) == 3
+    for ending in (r" \[\]$", r"\n +- exp_labels:$"):
+        held = re.findall(rf"alertname: (\w+)\n +exp_alerts:{ending}", cases, re.M)
+        assert set(held) == set(read)
 
 
 def test_an_alert_on_a_rise_waits_for_a_process_older_than_a_day() -> None:
