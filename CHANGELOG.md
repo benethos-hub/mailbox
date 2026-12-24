@@ -931,6 +931,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: **Look in the mailbox** on the page of an
+  account keeps what was typed there, a password apart. The page came back
+  with the stored values.
 - `benethos-mailbox-service`: after a wrong code the page names the methods
   the user has. It offered a passkey to a user without one.
 - `benethos-mailbox-service`: the card Service does not say that every

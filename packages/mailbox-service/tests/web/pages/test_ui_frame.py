@@ -399,7 +399,8 @@ def test_the_forms_that_take_long_say_so(ui: TestClient, account_id: str) -> Non
     assert _busy(connect, "form", 'action="/ui/accounts"')
     account = ui.get(f"/ui/accounts/{account_id}").text
     assert _busy(account, "form", f'action="/ui/accounts/{account_id}/verify"')
-    assert _busy(account, "a", "?suggest=1")
+    # Its own Save, and Look in the mailbox beside it.
+    assert _busy(account, "form", f'action="/ui/accounts/{account_id}"')
     compose = ui.get(f"/ui/accounts/{account_id}/compose").text
     assert _busy(compose, "form", 'enctype="multipart/form-data"')
     assert '<script src="/ui/static/js/busy.js" defer></script>' in compose

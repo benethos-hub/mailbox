@@ -318,28 +318,7 @@ async def account(
     accounts: Accounts,
     status: Status,
 ) -> HTMLResponse:
-    """With ``?suggest=1`` the names receiving servers wrote into the
-    newest mails, for whoever may change the account. Without it the page
-    reads nothing from the mailbox."""
-    names = None
-    if (
-        request.query_params.get("suggest") == "1"
-        and caller.allows("update_account", account_id)
-        and caller.allows("list_server_names", account_id)
-        and takes_server_name(accounts.get(caller, account_id).provider)
-    ):
-        try:
-            names = await accounts.server_names(caller, account_id)
-        except MailboxServiceError as exc:
-            return _account_page(
-                request,
-                caller,
-                account_id,
-                accounts,
-                status,
-                err=in_page_words(exc.message),
-            )
-    return _account_page(request, caller, account_id, accounts, status, names=names)
+    return _account_page(request, caller, account_id, accounts, status)
 
 
 def _account_page(
@@ -417,6 +396,30 @@ async def update_account(
             exc.field = "password" if typed_secret else None
             raise
     return back(request, here, "Saved.")
+
+
+@router.post("/accounts/{account_id}/server-names")
+async def look_in_mailbox(
+    request: Request,
+    caller: Actor,
+    account_id: str,
+    accounts: Accounts,
+    status: Status,
+) -> Response:
+    """The names receiving servers wrote into the newest mails, beside the
+    field that takes one. Sent by the form that changes the account, so
+    what was typed stays, the password apart. Nothing is stored."""
+    form = await request.form()
+    with failing(
+        f"/ui/accounts/{account_id}",
+        again=lambda err: _account_page(
+            request, caller, account_id, accounts, status, form, err
+        ),
+    ):
+        names = await accounts.server_names(caller, account_id)
+    return _account_page(
+        request, caller, account_id, accounts, status, form, names=names
+    )
 
 
 @router.post("/accounts/{account_id}/verify")

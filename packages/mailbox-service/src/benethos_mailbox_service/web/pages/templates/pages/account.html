@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, card, copy_button, credentials, csrf_field, danger_card, fact, facts, field_error, icon, invalid, link_button, show_button with context %}
+{% from "components/ui.html" import action, breadcrumb, card, copy_button, credentials, csrf_field, danger_card, enter_button, fact, facts, field_error, icon, invalid, link_button, show_button with context %}
 {% from "components/connection.html" import connection_fields %}
 {% block title %}{{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ account.email }}{% endblock %}
@@ -65,8 +65,9 @@
 
 {% if can_update %}
 {% call card("Change", meta="A new " ~ secret_name ~ " or new servers are tried first. Nothing is stored unless the provider accepts them." if not signs_in_with_oauth else None) %}
-<form method="post" action="/ui/accounts/{{ account.id }}">
+<form method="post" action="/ui/accounts/{{ account.id }}" data-busy>
   {{ csrf_field() }}
+  {{ enter_button("Save") }}
   <div class="form-grid">
     <div class="field">
       <label for="f-display_name">Display name</label>
@@ -91,7 +92,7 @@
 {% if names is none %}
 <div class="toolbar">
   <span class="muted grow">The receiving server's name, for the sender check, stands at the start of Authentication-Results in a mail it received.</span>
-  {{ link_button("/ui/accounts/" ~ account.id ~ "?suggest=1", "Look in the mailbox", "search", cls="", busy=True) }}
+  <button type="submit" formaction="/ui/accounts/{{ account.id }}/server-names" formnovalidate>{{ icon("search") }} Look in the mailbox</button>
 </div>
 {% elif names.names %}
 <div>

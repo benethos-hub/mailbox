@@ -68,7 +68,8 @@ the display name, the password and the name of the receiving server,
 for IMAP, POP3 and JMAP accounts.
 The servers stand in a fold **Servers**, open after a refused change
 and after a look into the mailbox. There **Look in the mailbox**, under
-the field of the receiving server's name, reloads the page with the names receiving
+the field of the receiving server's name, shows the page again with what
+was typed, the password apart (2026-12-24), and with the names receiving
 servers wrote into the newest ten mails, each with a copy button, how
 many mails carry it and in how many it is on top, for the field of the
 receiving server's name. It shows for whoever holds
