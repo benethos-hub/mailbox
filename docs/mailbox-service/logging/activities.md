@@ -271,7 +271,7 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   may repeat an address or a search term the model sent. An error the
   server raises itself says what kind it was, never the message: "the
   arguments were refused", "the PDF took too long", "the attachment is
-  too large" or "no thread".
+  too large", "another file is handed over" or "no thread".
 - `INFO` for each file a tool attached by its `source`: read from disk,
   with its bytes, or fetched, with the scheme, the host, the bytes and
   the milliseconds. `INFO` for a file not fetched: the scheme, the host
