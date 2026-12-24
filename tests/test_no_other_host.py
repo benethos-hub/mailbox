@@ -3,10 +3,9 @@
 CDN, a page a framework adds by itself included.
 
 The service is asked as a visitor without a sign-in sees it: every page
-it answers to a GET without parameters. The pages of the agents'
-cockpit are read from their templates, and the stylesheets of both from
-their folders. The templates of the UI behind the sign-in are held to it
-by test_nothing_is_loaded_from_elsewhere of the service's tests.
+it answers to a GET without parameters. The pages of the UI behind the
+sign-in and those of the agents' cockpit are read from their templates,
+and the stylesheets of both from their folders.
 """
 
 from __future__ import annotations
@@ -131,6 +130,12 @@ def test_no_stylesheet_of_the_service_imports_from_another_host() -> None:
     sheets = _stylesheets(ui.STATIC_DIR, docs.FILES_DIR)
     assert "swagger-ui.css" in sheets
     assert [name for name, css in sheets.items() if IMPORTED.search(css)] == []
+
+
+def test_no_template_of_the_ui_loads_from_another_host() -> None:
+    pages = {p.name: p.read_text("utf-8") for p in ui.TEMPLATE_DIR.rglob("*.html")}
+    assert {"base.html", "user.html"} <= set(pages)
+    assert [name for name, html in pages.items() if loaded(html)] == []
 
 
 def test_no_page_of_the_cockpit_loads_from_another_host() -> None:
