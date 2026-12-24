@@ -141,6 +141,10 @@ services:
       OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
       # Without it a client does not find where to register.
       WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: ${MAILBOX_DEMO_PUBLIC_URL}/oauth2/register
+      # Anyone may register, and a registration may name addresses Hydra
+      # asks itself. It takes and asks none of a private range, so nobody
+      # reaches the containers beside it that way.
+      CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES: "true"
     depends_on:
       hydra-migrate:
         condition: service_completed_successfully
@@ -255,8 +259,9 @@ services:
       MAILBOX_MCP_AUTHORIZATION_SERVER: ${MAILBOX_DEMO_PUBLIC_URL}
       # The public host, as Caddy passes it on.
       MAILBOX_MCP_ALLOWED_HOSTS: ${MAILBOX_DEMO_PUBLIC_HOST:?run setup.sh first, it writes .env}
-      # How long a caller's rights count before they are asked again.
-      MAILBOX_MCP_RIGHTS_SECONDS: "60"
+      # How long a caller's rights count before they are asked again,
+      # in seconds.
+      MAILBOX_MCP_RIGHTS_SECONDS: ${MAILBOX_MCP_RIGHTS_SECONDS:-60}
     depends_on:
       mailbox-service:
         condition: service_healthy

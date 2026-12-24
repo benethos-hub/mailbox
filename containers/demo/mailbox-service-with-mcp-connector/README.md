@@ -86,6 +86,13 @@ Without it the setup takes the release this checkout names, and
 refused before anything is removed or started. An earlier run is
 removed first, so each run starts anew.
 
+Two more settings, both read by `setup.sh`:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `MAILBOX_DEMO_FILES` | `0` | `1` adds five mails from `ben` to `anna`, each with an invented PDF: 1, 3, 10 and 20 MiB, and 20 MiB and one byte. 20 MiB is the largest file `get_attachment` hands over with `as_file`, so they show what an assistant takes and how a file above the bound is refused |
+| `MAILBOX_MCP_RIGHTS_SECONDS` | `60` | how long the MCP server takes a caller's rights as asked before it asks again, in seconds, 1 or more. A small number shows a change of a role sooner |
+
 What it makes:
 
 - Stalwart with the mailboxes `anna@demo.test` and `ben@demo.test` and
@@ -142,7 +149,10 @@ Caddy routes by path, and everything else answers `404`:
 Never public: the REST API under `/v1`, its metrics among it, `/health`
 of the service, and Hydra's admin API. The MCP server reaches the service
 on a network of the containers alone. The service reaches Hydra's
-admin API on a network the two share alone. Both databases and the
+admin API on a network the two share alone. Anyone may register an app
+at Hydra, and a registration may name addresses Hydra asks itself. It
+refuses those of a private range, so none of the containers beside it
+is reached that way. Both databases and the
 mail server sit on networks with no way out, and so do the service,
 the MCP server and Hydra. Caddy alone joins a network with a way out,
 for its port on the host, so a mail server added in the UI is one of
@@ -187,8 +197,8 @@ reads or sends mail any more: `setup.sh` makes the demo anew.
 | `Caddyfile` | the door: its routes and the `404` for the rest |
 | `setup.sh` | makes the setup anew and checks it |
 | `down.sh` | removes it |
-| `connector.py` | this setup's own steps: the passwords of the databases and Hydra, and whether the service reaches Hydra |
-| `.env` | made by `setup.sh`: the images, the public address and the user the scripts run as. Not versioned |
+| `connector.py` | this setup's own steps: the passwords of the databases and Hydra, the mails with large files, and whether the service reaches Hydra |
+| `.env` | made by `setup.sh`: the images, the public address, the seconds a caller's rights count and the user the scripts run as. Not versioned |
 | `secrets/` | made by `setup.sh`: passwords, tokens, keys, the test CA. Not versioned |
 
 The setup shares `demo.py` with

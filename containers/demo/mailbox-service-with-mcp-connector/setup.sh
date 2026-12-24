@@ -14,7 +14,9 @@
 #
 # It runs the release of the service this checkout names.
 # MAILBOX_VERSION names another, MAILBOX_DEMO_SERVICE=local builds the
-# images from the checkout instead. It removes an earlier run first.
+# images from the checkout instead. MAILBOX_DEMO_FILES=1 adds mails with
+# files of 1 to 20 MiB, MAILBOX_MCP_RIGHTS_SECONDS names another time a
+# caller's rights count than 60 seconds. It removes an earlier run first.
 # What it makes stays in secrets/ beside it, never versioned. down.sh
 # removes it all.
 
@@ -54,6 +56,18 @@ case "$host" in
     ""|*/*|*\?*|*@*|*\#*|*" "*)
         say "MAILBOX_DEMO_PUBLIC_URL is an https address without a path, a query or a user"
         exit 1 ;;
+esac
+
+rights=${MAILBOX_MCP_RIGHTS_SECONDS:-60}
+case "$rights" in
+    0*|*[!0-9]*)
+        say "MAILBOX_MCP_RIGHTS_SECONDS is a whole number of seconds, 1 or more"
+        exit 1 ;;
+esac
+files=${MAILBOX_DEMO_FILES:-0}
+case "$files" in
+    0|1) ;;
+    *) say "MAILBOX_DEMO_FILES is 1 or 0, not $files"; exit 1 ;;
 esac
 
 command -v docker >/dev/null || { say "docker is missing"; exit 1; }
@@ -108,6 +122,7 @@ MAILBOX_DEMO_SERVICE_IMAGE=$service_image
 MAILBOX_DEMO_MCP_IMAGE=$mcp_image
 MAILBOX_DEMO_PUBLIC_URL=$public
 MAILBOX_DEMO_PUBLIC_HOST=$host
+MAILBOX_MCP_RIGHTS_SECONDS=$rights
 MAILBOX_DEMO_USER=$(id -u):$(id -g)
 ENV
 
@@ -173,6 +188,9 @@ SERVICE_ONE_TIME_PASSWORD="$one_time" \
 # The demo's MCP server acts with a token. This one keeps none.
 rm -f secrets/mcp.env
 $compose run --rm --no-deps -T tools /env/demo.py seed
+if [ "$files" = 1 ]; then
+    $compose run --rm --no-deps -T tools /env/connector.py files
+fi
 
 say "no mail leaves the mail server"
 if ! $compose run --rm --no-deps -T tools /env/inside.py; then

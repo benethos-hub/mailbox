@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The demo with the connector: `MAILBOX_DEMO_FILES=1` adds five mails
+  with an invented PDF of 1, 3, 10 and 20 MiB and one byte above 20 MiB,
+  to try `get_attachment` with `as_file` from an assistant. Off by
+  default. `MAILBOX_MCP_RIGHTS_SECONDS` sets how long the MCP server
+  takes a caller's rights as asked, 60 seconds as before without it.
 - `benethos-mailbox-service`: the first page after a sign-in with a recovery
   code says how many codes are left and where a lost device is removed.
 - `containers/production/`: Caddy sends `Strict-Transport-Security` for a
@@ -1307,6 +1312,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   fetches no file to attach from a URL of another host, as its networks
   have no way out, and shows the network to add for that.
   `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
+- The demo with the connector: Hydra refuses an app whose registration
+  names an address of a private range, such as in `jwks_uri`, and asks
+  no such address itself.
 - The demo with the connector: images whose MCP server has no program
   `oauth` are refused before anything is removed or started.
 - The security test takes its limits off again: it imports them into the

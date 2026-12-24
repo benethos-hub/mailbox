@@ -289,3 +289,10 @@ installation, and what to check when an assistant does not connect.
   tokens.
 - Connected apps need PostgreSQL. Whoever runs an authorization server
   runs a database server for it in any case.
+
+**Decided 2026-12-23:**
+
+- Hydra takes no registration that names an address of a private range
+  and asks none itself (`CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES`). The
+  demo with the connector has the setting first. The production folder
+  gets it once assistants have registered through it from outside.
