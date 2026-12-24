@@ -247,7 +247,7 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   - A line about one caller names its user, and with `oauth` its
     app, as "for user U" or "for user U through app A", never its
     token or a digest of it.
-  - `INFO` for a token refused at the door, with the reason in fixed
+  - `WARNING` for a token refused at the door, with the reason in fixed
     words.
   - `WARNING` when the service refused a token it knew, which is then
     forgotten, when the service could not be asked, and once when it
