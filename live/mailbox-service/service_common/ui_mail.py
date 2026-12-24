@@ -4,7 +4,6 @@ test account to the second, each removed again."""
 
 from __future__ import annotations
 
-import html
 import re
 import secrets
 from urllib.parse import parse_qs, urlsplit
@@ -18,6 +17,8 @@ from common.run import Run, polled
 TITLE = "mailbox-service UI live check"
 # The folder the check makes, renames and deletes.
 FOLDER = "ui-live-check"
+# What the service writes above a message it quotes.
+QUOTED = "wrote:"
 # The form of a message id the service gives an account of the test accounts.
 MESSAGE_ID = r"msg_[0-9a-f]+"
 # The form of a conversation's id.
@@ -193,9 +194,6 @@ def check_reply_draft(run: Run, browser: httpx.Client, csrf: str, base: str) -> 
     original = message_link(inbox, base)
     if run.check("a message to answer", original is not None):
         assert original is not None
-        # The original may quote a message itself: the draft adds one quote.
-        shown = html.unescape(browser.get(original["path"]).text)
-        quoted_before = shown.count("wrote:")
         reply = browser.post(
             f"{base}/compose",
             data={
@@ -208,6 +206,7 @@ def check_reply_draft(run: Run, browser: httpx.Client, csrf: str, base: str) -> 
         )
         run.check("save a reply draft", "stays linked" in reply.text)
         text = field(reply.text, "text") or ""
+        run.check("the draft quotes the original", QUOTED in text)
         changed = browser.post(
             str(reply.url.path),
             data={
@@ -218,13 +217,13 @@ def check_reply_draft(run: Run, browser: httpx.Client, csrf: str, base: str) -> 
                 "do": "save",
             },
         )
-        run.check(
-            "change it as a whole: still linked, quoted once",
-            "Draft saved." in changed.text
-            and "stays linked" in changed.text
-            and "Changed: a reply" in changed.text
-            and html.unescape(changed.text).count("wrote:") == quoted_before + 1,
-        )
+        run.check("change it as a whole", "Draft saved." in changed.text)
+        run.check("it stays linked", "stays linked" in changed.text)
+        # In the form alone: the page shows the original beside it, which
+        # may quote a message itself.
+        now = field(changed.text, "text") or ""
+        run.check("it holds the change", "Changed: a reply" in now)
+        run.check("no second quote is added", now.count(QUOTED) == text.count(QUOTED))
         gone = browser.post(
             str(reply.url.path), data={"csrf_token": csrf, "do": "delete"}
         )
