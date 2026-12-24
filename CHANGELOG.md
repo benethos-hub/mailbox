@@ -934,6 +934,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- The live setup of the agents, `containers/live/mailbox-agents/setup.sh`,
+  runs on a host with Python 3.13 or later. Its certificate authority
+  lacked the two extensions Python asks for since then, and the setup
+  ended where it put the invented mail into the mailbox.
 - `benethos-mailbox-service`: Connect says in words which sources it asked
   about an address and what each answered, in a table with a head.
 - `benethos-mailbox-service`: **Look in the mailbox** on the page of an

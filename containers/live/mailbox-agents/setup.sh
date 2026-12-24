@@ -88,10 +88,13 @@ fi
 
 say "a test CA and a certificate for mail.agents.test"
 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=mailbox-agents live test CA" \
+    -addext "basicConstraints=critical,CA:TRUE" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -keyout "$secrets/tls/ca.key" -out "$secrets/tls/ca.pem" 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -subj "/CN=mail.agents.test" \
     -keyout "$secrets/tls/server.key" -out "$secrets/tls/server.csr" 2>/dev/null
-printf 'subjectAltName=DNS:mail.agents.test,DNS:localhost,IP:127.0.0.1\n' > "$secrets/tls/san.ext"
+printf 'subjectAltName=DNS:mail.agents.test,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' \
+    > "$secrets/tls/san.ext"
 openssl x509 -req -in "$secrets/tls/server.csr" -CA "$secrets/tls/ca.pem" \
     -CAkey "$secrets/tls/ca.key" -CAcreateserial -days 3650 \
     -extfile "$secrets/tls/san.ext" -out "$secrets/tls/server.pem" 2>/dev/null
