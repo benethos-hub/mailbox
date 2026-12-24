@@ -32,7 +32,7 @@
           <span class="sub">{% if r.record in pages %}<a href="{{ pages[r.record] }}">{{ said }}</a>{% else %}{{ said }}{% endif %}</span>
         </td>
         <td class="lead"><span class="tag {{ outcomes[r.outcome] }}">{{ r.outcome }}</span></td>
-        <td class="actions lead">{% if r.record and r.record != narrowed %}{{ link_button("/ui/audit?record=" ~ (r.record | urlencode), "Everything about this record", "journal-text", alone=True, word="This record") }}{% endif %}</td>
+        <td class="actions lead">{% if r.record and r.record != narrowed %}{{ link_button("/ui/audit?record=" ~ (r.record | urlencode), "Everything about this record", "journal-text", alone=True, word="This record", name="Everything about " ~ r.record[:16]) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

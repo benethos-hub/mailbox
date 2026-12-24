@@ -29,7 +29,7 @@
 {% if once %}<div class="body"><span class="muted">On each you may</span> {{ rights_tags(rows[0].view.groups, rows[0].view.operations) }}</div>{% endif %}
 <div class="table-scroll">
   <table>
-    <thead><tr><th>Account</th><th>Status</th>{% if not once %}<th>You may</th>{% endif %}{% if sends %}<th>Sending</th>{% endif %}<th></th></tr></thead>
+    <thead><tr><th>Account</th><th>Status</th>{% if not once %}<th>You may</th>{% endif %}{% if sends %}<th>Sending</th>{% endif %}<th class="actions"><span class="sr">Actions</span></th></tr></thead>
     <tbody>
       {% for row in rows %}
       {% set account = row.rights %}

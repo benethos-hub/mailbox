@@ -212,7 +212,7 @@
   </div>
   {% endif %}
   {% if bar.chips %}
-  <div class="chips" aria-label="Active filters">
+  <div class="chips" role="group" aria-label="Active filters">
     {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter" aria-label="Remove the filter {{ chip.label }}">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
     <a class="btn small ghost" href="{{ bar.clear }}">Clear</a>
   </div>

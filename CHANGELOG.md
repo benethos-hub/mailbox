@@ -931,6 +931,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: every column of a table has a name for a
+  screen reader, and the icons "Cancel send" and "Everything about this
+  record" say of which row they are.
 - `benethos-mailbox-service`: a device or a passkey never used and a user
   who never signed in read "not yet" in the UI, as a token does. They
   showed a dash.
