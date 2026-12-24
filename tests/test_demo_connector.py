@@ -9,6 +9,8 @@ import importlib
 import re
 import shutil
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -398,3 +400,37 @@ def test_a_file_of_the_demo_is_a_pdf_that_opens(connector: Any) -> None:
     assert made == connector.pdf("Invented", 100_000)
     pages = pdf.render(made, 1, 1)
     assert pages.total == 1
+
+
+class _Secure(BaseHTTPRequestHandler):
+    """Sets a Secure cookie, as the service does behind a public https
+    address, and answers with the cookies it was sent."""
+
+    def do_GET(self) -> None:
+        said = self.headers.get("Cookie", "none").encode()
+        self.send_response(200)
+        self.send_header("Set-Cookie", "session=kept; Secure; HttpOnly; Path=/ui")
+        self.send_header("Content-Length", str(len(said)))
+        self.end_headers()
+        self.wfile.write(said)
+
+    def log_message(self, *_: object) -> None:
+        return None
+
+
+def test_the_setup_stays_signed_in_behind_a_public_https_address(
+    connector: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The service marks its cookies Secure there, and the setup reaches
+    it over http, on the network of the containers."""
+    server = HTTPServer(("127.0.0.1", 0), _Secure)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}"
+    monkeypatch.setattr(connector.prepare, "SERVICE", address)
+    try:
+        ui = connector.prepare.Ui()
+        assert ui.get("/ui/login") == "none"
+        assert ui.get("/ui/password") == "session=kept"
+    finally:
+        server.shutdown()
+        server.server_close()
