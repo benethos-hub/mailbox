@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from benethos_mailbox_service.data.mail.parse import PIECE, ParsedMessage, read_mail
+from benethos_mailbox_service.data.mail.parts import UNREADABLE
 
 from .mutated_helpers import MIXED, PLAIN, mutated
 
@@ -33,6 +34,16 @@ CUT = {
 }
 
 
+def _content(part: MimePart) -> object:
+    """What the parser kept as the content of a part. Some versions of
+    Python cannot hand it out where the charset is a broken one: then the
+    kind of the failure, the same for both messages."""
+    try:
+        return part.get_payload()
+    except (*UNREADABLE, TypeError) as exc:
+        return type(exc)
+
+
 def _told(mail: MimePart) -> list[Any]:
     """Everything the parser wrote into a message, part by part."""
     return [
@@ -40,7 +51,7 @@ def _told(mail: MimePart) -> list[Any]:
             type(part),
             type(part.policy),
             part.items(),
-            None if part.is_multipart() else part.get_payload(),
+            None if part.is_multipart() else _content(part),
             part.preamble,
             part.epilogue,
             [type(defect) for defect in part.defects],
