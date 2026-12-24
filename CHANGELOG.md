@@ -938,6 +938,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   runs on a host with Python 3.13 or later. Its certificate authority
   lacked the two extensions Python asks for since then, and the setup
   ended where it put the invented mail into the mailbox.
+- `benethos-mailbox-service`: when Microsoft puts off some lookups of a
+  search or of a sync, they are asked again. The search kept ids that
+  end with the next move, and the sync read the messages as gone.
 - `benethos-mailbox-service`: the first sync of a folder of a Microsoft
   account reads 250 messages with a request, not ten.
 - `benethos-mailbox-service`: a list of a Microsoft account read page by

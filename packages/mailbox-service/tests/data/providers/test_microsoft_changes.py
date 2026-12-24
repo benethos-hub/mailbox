@@ -3,12 +3,17 @@ messages and folders."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import httpx
 import pytest
 
-from benethos_mailbox_service.data.models import MessageSummary, MessageUpdate
+from benethos_mailbox_service.data.models import (
+    MessageFilter,
+    MessageSummary,
+    MessageUpdate,
+)
 from benethos_mailbox_service.data.protocols.http import ApiClient
 from benethos_mailbox_service.data.providers.microsoft import MicrosoftProvider
 from benethos_mailbox_service.errors import (
@@ -205,6 +210,63 @@ async def test_a_delete_for_good_that_stops_says_where_it_is(
     assert (
         graph.messages[message_id]["parentFolderId"] == graph.well_known["deleteditems"]
     )
+
+
+def _patient(graph: FakeGraph, waits: list[float]) -> MicrosoftProvider:
+    """The adapter, its pauses noted in ``waits`` and not slept."""
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    return MicrosoftProvider(
+        Tokens(TOKEN),
+        ApiClient(transport=httpx.MockTransport(graph)),
+        sleep=sleep,
+    )
+
+
+async def test_requests_put_off_in_a_batch_are_asked_again(graph: FakeGraph) -> None:
+    """Graph throttles the requests of a batch one by one. One passed over
+    reads as a message that is gone, and a search keeps an id that dies
+    with the next move."""
+    ids = [graph.add_message(subject=f"Invoice {n}") for n in range(5)]
+    waits: list[float] = []
+    provider = _patient(graph, waits)
+    graph.put_off = [2, 3]
+    assert set(await provider.message_headers(ids)) == set(ids)
+    assert waits == [3]
+    batches = [
+        json.loads(r.content)["requests"]
+        for r in graph.requests
+        if r.url.path.endswith("/$batch")
+    ]
+    assert [len(b) for b in batches] == [5, 1, 1]
+    graph.put_off = [2, 3]
+    found = await provider.list_messages(
+        "all", limit=10, cursor=None, search=MessageFilter(subject="invoice")
+    )
+    assert {m.id for m in found.items} == set(ids)
+
+
+@pytest.mark.parametrize(
+    ("put_off", "slept"),
+    [([1, 1, 1], [1, 1]), ([11], [])],
+    ids=["again and again", "longer than a caller waits"],
+)
+async def test_a_batch_put_off_for_long_ends_as_a_request_does(
+    graph: FakeGraph, put_off: list[int], slept: list[float]
+) -> None:
+    waits: list[float] = []
+    provider = _patient(graph, waits)
+    graph.put_off = put_off
+    with pytest.raises(ProviderUnavailableError, match="next attempt in"):
+        await provider.message_headers([graph.add_message()])
+    assert waits == slept
+    # Graph is left alone from here on, by every request.
+    asked = len(graph.requests)
+    with pytest.raises(ProviderUnavailableError, match="asked to wait"):
+        await provider.list_folders()
+    assert len(graph.requests) == asked
 
 
 async def test_the_first_delta_query_asks_for_large_pages(graph: FakeGraph) -> None:
