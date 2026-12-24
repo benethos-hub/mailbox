@@ -3,8 +3,8 @@
 Part of the [concept](../CONCEPT.md).
 
 > **Status: built (2026-12-03), checked offline with the gateway mocked
-> and live through LiteLLM 1.110.4 with `live/mailbox-agents/handover.py`
-> (2026-12-03, [measured](#measured-through-litellm)).**
+> and live through LiteLLM with `live/mailbox-agents/handover.py`, last on
+> 2026-12-24 with 1.108.34-lts ([measured](#measured-through-litellm)).**
 
 An actor that hands a message to another agent over A2A, through the
 gateway, with the results of the agents its list names. It takes the
@@ -221,6 +221,12 @@ interface in A2A 1.0:
   seconds, answers `404`.
 - The log of the gateway held no word of the invented mail whose text
   went along, in 229 lines of the run.
+
+The check ran again on 2026-12-24 with LiteLLM 1.108.34-lts, with the
+same outcome: the message with its parts and its id unchanged, a refusal
+as `500`, no answer within 60 seconds from an agent that is away, the
+link `200`, then `404`, and `404` after its lifetime. No word of the
+invented mail stood in 169 lines of the gateway's log.
 
 ## Its limits
 
