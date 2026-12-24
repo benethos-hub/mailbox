@@ -230,7 +230,8 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   `WARNING` per account that reads mail and sends anywhere. With the
   program `token`, a `WARNING` over HTTP without a bearer token, which only
   a loopback address or a catalogue allows, and over stdio where one
-  is set and ignored.
+  is set and ignored. A `WARNING` when `MAILBOX_MCP_CALLERS` is still
+  set, which is no setting any more.
 - With the programs `passthrough` and `oauth`, each caller brings a
   token of its own, and the start differs:
   - `INFO` at start that each caller brings a token of its own, with
@@ -253,6 +254,8 @@ Its own process, its own log on stderr, its own rules, the same spirit:
     forgotten, when the service could not be asked, and once when it
     names no connection for an app's token, as a service older than
     `oauth` needs.
+  - `WARNING` when a caller has as many sessions open as it may and a
+    new one is refused.
 - As a catalogue (`MAILBOX_MCP_CATALOGUE`), one `WARNING` at start that
   it lists every tool and runs none but `server_status`, without a
   service. It stands in place of the warnings per account and of the
