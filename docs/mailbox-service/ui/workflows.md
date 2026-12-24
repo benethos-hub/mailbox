@@ -54,8 +54,10 @@ next step appears under the last one:
    stand on the page itself, as before (2026-12-14).
 3. **Connect.** The domain tries the servers before storing anything.
    Success lands on the account page with **connected**. A refusal comes
-   back to this page with the fields kept and the reason under the
-   password, in the card **2. Try again** (2026-12-22). Its fold
+   back to this page with the fields kept, in the card **2. Try again**
+   (2026-12-22). The reason stands under the password where the
+   provider refused it, at the field a setting cannot be, such as a
+   port, and else at the top of the card (2026-12-24). Its fold
    **Servers** stays closed where the provider refused the sign-in, the
    servers were right, and opens where they could not be reached or
    were refused here. Under the card **Other ways to connect** looks
@@ -66,7 +68,8 @@ the display name, the password and the name of the receiving server,
 for IMAP, POP3 and JMAP accounts.
 The servers stand in a fold **Servers**, open after a refused change
 and after a look into the mailbox. There **Look in the mailbox**, under
-the field of the receiving server's name, reloads the page with the names receiving
+the field of the receiving server's name, shows the page again with what
+was typed, the password apart (2026-12-24), and with the names receiving
 servers wrote into the newest ten mails, each with a copy button, how
 many mails carry it and in how many it is on top, for the field of the
 receiving server's name. It shows for whoever holds

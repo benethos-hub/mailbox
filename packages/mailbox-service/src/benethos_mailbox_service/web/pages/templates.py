@@ -337,6 +337,7 @@ def _shown_as(left: Left) -> dict[str, Any]:
     return {
         "msg": left.message,
         "err": left.error,
+        "codes_left": left.codes_left,
         "open_dialog": left.dialog,
         "open_first": left.first,
         "err_field": left.field,

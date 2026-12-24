@@ -207,15 +207,14 @@ class AuthService:
         if stored is None:
             raise UnauthorizedError(WRONG)
         self.lockouts.succeeded(source, key)
-        if taken is not None:
-            credential = WITH_FACTOR[taken.kind]
-        by = Actor.signed_in(user.name, user.id, source, credential)
+        credential = WITH_FACTOR[taken.kind] if taken else credential
+        by, left = Actor.signed_in(user.name, user.id, source, credential), None
         with self.activity.atomic():
             previous = self.passwords.signed_in(user.id)
-            device = taken.device if taken is not None else None
-            passkey = taken is not None and taken.kind == "passkey"
+            device, kind = (taken.device, taken.kind) if taken else (None, None)
+            passkey = kind == "passkey"
             self.activity.record(said.UiSignIn(by=by, device=device, passkey=passkey))
-            if taken is not None and taken.kind == "recovery" and self.factors:
+            if kind == "recovery" and self.factors:
                 left = self.factors.codes_left(user.id)
                 self.activity.record(said.RecoveryCodeUsed(by=by, left=left))
         return SignedIn(
@@ -224,6 +223,7 @@ class AuthService:
             stored.updated_at,
             previous,
             factor=self.factor_stamp(user.id),
+            codes_left=left,
         )
 
     def factor_stamp(self, user_id: str) -> str | None:

@@ -3,10 +3,9 @@
 CDN, a page a framework adds by itself included.
 
 The service is asked as a visitor without a sign-in sees it: every page
-it answers to a GET without parameters. The pages of the agents'
-cockpit are read from their templates, and the stylesheets of both from
-their folders. The templates of the UI behind the sign-in are held to it
-by test_nothing_is_loaded_from_elsewhere of the service's tests.
+it answers to a GET without parameters. The pages of the UI behind the
+sign-in and those of the agents' cockpit are read from their templates,
+and the stylesheets of both from their folders.
 """
 
 from __future__ import annotations
@@ -42,8 +41,11 @@ IMPORTED = re.compile(r"@import|\(\s*[\"']?(?:https?:)?//", re.I)
 # What an element loads by, and links alone where a person follows them.
 LOADING = frozenset(
     {"src", "srcset", "imagesrcset", "href", "xlink:href", "data", "poster"}
-    | {"background", "manifest", "action", "formaction"}
+    | {"background", "manifest", "action", "formaction", "ping"}
+    | {"hx-get", "hx-post", "hx-put", "hx-patch", "hx-delete"}
 )
+# In a script any address: it may fetch it or import from it.
+NAMED = re.compile(r"https?://|[\"'`]//[A-Za-z0-9]", re.I)
 FOLLOWED = frozenset({"a", "area"})
 
 
@@ -53,10 +55,11 @@ class _Loads(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.found: list[str] = []
-        self._style = False
+        # The element whose text is code: a style or a script.
+        self._code = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self._style = tag == "style"
+        self._code = tag if tag in ("style", "script") else ""
         given = {name: value or "" for name, value in attrs}
         for name, value in given.items():
             loads = name in LOADING and not (name == "href" and tag in FOLLOWED)
@@ -73,11 +76,12 @@ class _Loads(HTMLParser):
     handle_startendtag = handle_starttag
 
     def handle_endtag(self, tag: str) -> None:
-        self._style = False
+        self._code = ""
 
     def handle_data(self, data: str) -> None:
-        if self._style and IMPORTED.search(data):
-            self.found.append("style")
+        loads = {"style": IMPORTED, "script": NAMED}.get(self._code)
+        if loads is not None and loads.search(data):
+            self.found.append(self._code)
 
 
 def loaded(html: str) -> list[str]:
@@ -133,6 +137,12 @@ def test_no_stylesheet_of_the_service_imports_from_another_host() -> None:
     assert [name for name, css in sheets.items() if IMPORTED.search(css)] == []
 
 
+def test_no_template_of_the_ui_loads_from_another_host() -> None:
+    pages = {p.name: p.read_text("utf-8") for p in ui.TEMPLATE_DIR.rglob("*.html")}
+    assert {"base.html", "user.html"} <= set(pages)
+    assert [name for name, html in pages.items() if loaded(html)] == []
+
+
 def test_no_page_of_the_cockpit_loads_from_another_host() -> None:
     found = [
         page.name
@@ -156,8 +166,7 @@ def test_no_script_of_ours_names_another_host() -> None:
         if path.name != "swagger-ui-bundle.js"
     ]
     assert len(scripts) > 5
-    address = re.compile(r"https?://|[\"'`]//[A-Za-z0-9]", re.I)
-    assert [p.name for p in scripts if address.search(p.read_text("utf-8"))] == []
+    assert [p.name for p in scripts if NAMED.search(p.read_text("utf-8"))] == []
 
 
 @pytest.mark.parametrize(
@@ -174,6 +183,11 @@ def test_no_script_of_ours_names_another_host() -> None:
         '<video poster="https://cdn.example.org/x.png"></video>',
         '<svg><image href="https://cdn.example.org/x.png"/></svg>',
         '<meta http-equiv="refresh" content="0; url=https://cdn.example.org/">',
+        '<script type="module">import x from "https://cdn.example.org/x.js";</script>',
+        '<script>fetch("//cdn.example.org/x")</script>',
+        '<script type="importmap">{"imports":{"x":"https://cdn.example.org/"}}</script>',
+        '<div hx-get="https://cdn.example.org/part" hx-trigger="load"></div>',
+        '<a href="/x" ping="https://cdn.example.org/seen">x</a>',
     ],
 )
 def test_the_rule_sees_a_load_however_it_is_written(page: str) -> None:
@@ -183,6 +197,7 @@ def test_the_rule_sees_a_load_however_it_is_written(page: str) -> None:
 def test_the_rule_leaves_a_link_and_a_value_alone() -> None:
     assert not loaded('<script src="/docs/static/docs.js"></script>')
     assert not loaded('<a href="https://example.org/">to read</a>')
+    assert not loaded('<script>go("/ui/part")</script><p>See https://example.org/</p>')
     assert not loaded('<input value="https://example.org/" placeholder="https://x">')
 
 

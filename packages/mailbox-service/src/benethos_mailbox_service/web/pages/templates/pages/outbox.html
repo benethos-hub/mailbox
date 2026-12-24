@@ -18,7 +18,7 @@
     <div class="table-scroll">
       <table>
         <thead>
-          <tr><th>Draft</th><th>Queued</th><th>To</th><th>Due</th><th>State</th><th>Tries</th><th></th></tr>
+          <tr><th>Draft</th><th>Queued</th><th>To</th><th>Due</th><th>State</th><th>Tries</th><th class="actions"><span class="sr">Actions</span></th></tr>
         </thead>
         <tbody>
           {% for job in jobs %}
@@ -38,7 +38,7 @@
             <td>{{ job.attempts }}</td>
             <td class="actions">
               {% if job.state == "queued" and (can_cancel_any or (can_cancel_own and job.user_id == me_id)) %}
-              {{ action("/ui/accounts/" ~ account.id ~ "/outbox/" ~ job.id ~ "/cancel", "Cancel send", confirm="Cancel this send? Its draft stays in the drafts folder.", icon="x-lg", alone=True) }}
+              {{ action("/ui/accounts/" ~ account.id ~ "/outbox/" ~ job.id ~ "/cancel", "Cancel send", confirm="Cancel this send? Its draft stays in the drafts folder.", icon="x-lg", alone=True, name="Cancel the send to " ~ job.recipients | join(", ")) }}
               {% endif %}
             </td>
           </tr>

@@ -25,7 +25,15 @@ from ...urls import client_address, public_base
 from ..deps import Actor, Viewer
 from ..forms import failing
 from ..navigation import settings_tab
-from ..passkeys import answer, answered, challenge, first_way, offered, ways
+from ..passkeys import (
+    Ways,
+    answer,
+    answered,
+    challenge,
+    first_way,
+    offered,
+    ways,
+)
 from ..refusals import sentence
 from ..session import (
     COOKIE,
@@ -61,11 +69,6 @@ NOTICES = {
     "code_tries": "Too many wrong codes. Sign in again.",
     "password_changed": "The password was changed meanwhile. Sign in again.",
 }
-# What the code page says after a wrong code or passkey.
-WRONG_CODE = (
-    "Wrong code or passkey. Try the newest code of the app, a passkey, "
-    "or a recovery code."
-)
 NOTICE_SIGNED_OUT = "signed_out"
 # The longest wait for a code of the app the code page names, in minutes.
 LONGEST_WAIT = 24 * 60
@@ -181,6 +184,7 @@ async def code_page(
         return _to_login("code_expired")
     begun = challenge(request, pending.user_id)
     pending.challenge = begun.challenge if begun else None
+    methods = ways(request, pending.user_id, begun.options if begun else None)
     return render(
         request,
         "pages/login_code.html",
@@ -188,8 +192,8 @@ async def code_page(
         nonce=pending.csrf,
         err=sentence(CodeWaitError(min(wait, LONGEST_WAIT) * 60).message)
         if wait > 0
-        else (WRONG_CODE if wrong else None),
-        ways=ways(request, pending.user_id, begun.options if begun else None),
+        else (_wrong_words(methods) if wrong else None),
+        ways=methods,
         first=_FIRST.get(code),
         cancel=_login_url(pending.next, {}),
     )
@@ -247,6 +251,21 @@ def _throttled(exc: RateLimitedError, next: str) -> Response:
 # The method a wrong code came by, shown first again on the code page,
 # by the word of its address.
 _FIRST = {"app": "totp", "recovery": "recovery"}
+
+
+def _wrong_words(methods: Ways) -> str:
+    """What the code page says after a wrong try, by the methods it has a
+    field or a button for. Every user has recovery codes."""
+    passkey = methods.options is not None
+    if methods.totp and passkey:
+        tries = "the newest code of the app, a passkey, or a recovery code"
+    elif methods.totp:
+        tries = "the newest code of the app, or a recovery code"
+    elif passkey:
+        tries = "the passkey again, or a recovery code"
+    else:
+        tries = "a recovery code"
+    return f"Wrong code{' or passkey' if passkey else ''}. Try {tries}."
 
 
 def _wrong(code: str, passkey: str) -> str:

@@ -3,8 +3,9 @@ as named values.
 
 The settings are a mapping, as the API takes and returns them. An adapter
 reads them here once, when it is built. A value it cannot take is refused
-as ``settings.<key> must be ...``. What discovery found is turned into
-such a mapping by each adapter's ``settings_from``, with ``server_of``.
+as ``settings.<key> must be ...``, with the key as its field. What
+discovery found is turned into such a mapping by each adapter's
+``settings_from``, with ``server_of``.
 """
 
 from __future__ import annotations
@@ -54,11 +55,11 @@ def mail_server(
     an error, ``ports`` holds the default port per security."""
     host = settings.get("host")
     if not host:
-        raise BadRequestError(f"{account} needs settings.host")
+        raise BadRequestError(f"{account} needs settings.host", field="host")
     security = encrypted(settings, "security", protocol)
     username = settings.get("username")
     if not username:
-        raise BadRequestError(f"{account} needs settings.username")
+        raise BadRequestError(f"{account} needs settings.username", field="username")
     return Login(
         host=str(host),
         port=port_of(settings, "port", ports[security]),
@@ -89,7 +90,8 @@ def encrypted(settings: ProviderSettings, key: str, protocol: str) -> str:
     if security not in ("tls", "starttls"):
         raise BadRequestError(
             f"settings.{key} must be 'tls' or 'starttls': "
-            f"{protocol} without encryption is not supported"
+            f"{protocol} without encryption is not supported",
+            field=key,
         )
     return security
 
@@ -126,7 +128,7 @@ def _number(
     except (TypeError, ValueError):
         number = None
     if number is None or not valid(number):
-        raise BadRequestError(f"settings.{key} must be {must_be}")
+        raise BadRequestError(f"settings.{key} must be {must_be}", field=key)
     return number
 
 
@@ -143,7 +145,7 @@ def trust_of(settings: ProviderSettings) -> authentication.Trust | None:
     if value is None or value == "":
         return None
     if not isinstance(value, str):
-        raise BadRequestError(_AUTHSERV_ID)
+        raise BadRequestError(_AUTHSERV_ID, field=AUTHSERV_ID)
     ids = []
     for part in value.split(","):
         name = part.strip().lower()
@@ -152,7 +154,7 @@ def trust_of(settings: ProviderSettings) -> authentication.Trust | None:
         below = name.startswith(".")
         found = authentication.host(name[1:] if below else name)
         if found is None:
-            raise BadRequestError(_AUTHSERV_ID)
+            raise BadRequestError(_AUTHSERV_ID, field=AUTHSERV_ID)
         ids.append("." + found if below else found)
     return authentication.Trust(tuple(ids)) if ids else None
 

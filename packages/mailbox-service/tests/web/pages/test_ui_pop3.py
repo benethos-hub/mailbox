@@ -51,7 +51,7 @@ def test_the_account_page_names_pop3(
 ) -> None:
     page = pop3_browser.get(f"/ui/accounts/{pop3_account_id}").text
     assert "POP3" in page and "POP3 server" in page
-    assert "995 for tls, 110 for starttls" in page
+    assert "995 for TLS, 110 for STARTTLS" in page
 
 
 def test_no_outbox_without_drafts(

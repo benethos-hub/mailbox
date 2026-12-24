@@ -69,7 +69,9 @@ def test_the_code_comes_after_the_password(
     page = app_client.get("/ui/login/code").text
     assert 'autocomplete="one-time-code"' in page
     assert code_form(app_client, code_after(secret)) == "/ui/mail"
-    assert app_client.get("/ui").status_code == 200
+    landed_on = app_client.get("/ui")
+    assert landed_on.status_code == 200
+    assert "recovery code" not in landed_on.text
     assert credentials(services) == ["password+totp"]
 
 
@@ -100,7 +102,10 @@ def test_a_wrong_code_comes_back_and_the_last_try_ends_it(
     with_factor(services, name)
     try_sign_in(app_client, name, password)
     assert code_form(app_client, "000000") == "/ui/login/code?wrong=1&code=app"
-    assert "Wrong code" in app_client.get("/ui/login/code?wrong=1").text
+    page = app_client.get("/ui/login/code?wrong=1").text
+    # No passkey is offered to a user who has none.
+    said = "Wrong code. Try the newest code of the app, or a recovery code."
+    assert said in page
     for _ in range(3):
         assert code_form(app_client, "000000") == "/ui/login/code?wrong=1&code=app"
     assert code_form(app_client, "000000") == "/ui/login?notice=code_tries"
@@ -115,6 +120,11 @@ def test_a_recovery_code_signs_in(app_client: TestClient, services: Services) ->
     try_sign_in(app_client, name, password)
     assert code_form(app_client, codes[3].lower()) == "/ui"
     assert credentials(services) == ["password+recovery"]
+    page = app_client.get("/ui").text
+    assert "You signed in with a recovery code, 9 are left." in page
+    assert 'on <a href="/ui/second-factor">Second factor</a>.' in page
+    # Once: the next page says nothing.
+    assert "You signed in with a recovery code" not in app_client.get("/ui").text
 
 
 def test_the_code_page_needs_a_pending_sign_in(app_client: TestClient) -> None:
@@ -212,6 +222,7 @@ def test_the_first_device_shows_a_qr_code_then_the_recovery_codes_once(
     again = app_client.get("/ui/second-factor").text
     assert codes[0] not in again
     assert '<td class="name">Phone</td>' in again and "10 left" in again
+    assert "<td>not yet</td>" in again
     # The session that set it up carries on.
     assert app_client.get("/ui").status_code == 200
 

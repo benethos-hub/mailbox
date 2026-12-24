@@ -25,7 +25,7 @@
       <tr>
         {% if selectable %}<th class="tick">{{ tick_all("batch", "ids", "Tick every message") }}</th>{% endif %}
         {% if emails is not none %}<th>Account</th>{% endif %}
-        <th>{{ "To" if addressed else "From" }}</th><th>Subject</th><th>Date</th>{% if names is not none %}<th>Folder</th>{% endif %}<th></th>
+        <th>{{ "To" if addressed else "From" }}</th><th>Subject</th><th>Date</th>{% if names is not none %}<th>Folder</th>{% endif %}<th><span class="sr">Tags</span></th>
       </tr>
     </thead>
     <tbody>

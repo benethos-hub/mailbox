@@ -65,6 +65,28 @@ def test_device_passkey_and_second_factor_each_have_one_meaning(
     assert "Remove every device" not in other
 
 
+def _cells(page: str, name: str) -> list[str]:
+    """The cells of the row that starts with ``name``, as text."""
+    row = page.split(f'<td class="name">{name}</td>', 1)[1].split("</tr>", 1)[0]
+    return [re.sub(r"<[^>]+>", "", cell).strip() for cell in row.split("<td")[1:]]
+
+
+def test_what_was_never_used_says_not_yet(
+    app_client: TestClient, admin: TestClient, services: Services
+) -> None:
+    services.vault.initialize()
+    name, password = browser_user(services, service=["admin"])
+    user = services.auth.user_named(name)
+    assert user is not None
+    before = admin.get(f"/ui/users/{user.id}?tab=access").text
+    assert "<dt>Last sign-in</dt><dd>not yet</dd>" in before
+    sign_in(app_client, name, password)
+    _one_device(services, name)
+    other = admin.get(f"/ui/users/{user.id}?tab=access").text
+    assert "<dt>Last sign-in</dt><dd>not yet</dd>" not in other
+    assert _cells(other, "Phone")[2] == ">not yet"
+
+
 def test_the_users_list_names_own_rights_and_rights_by_roles(
     admin: TestClient, services: Services
 ) -> None:

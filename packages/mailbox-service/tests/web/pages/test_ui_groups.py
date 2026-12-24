@@ -4,6 +4,7 @@ filter says what it removes (docs/mailbox-service/UI.md 8)."""
 
 from __future__ import annotations
 
+import re
 from html.parser import HTMLParser
 
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import ProviderType
 
 from ...conftest import ADMIN, browser_admin, create_account
-from ...ui_helpers import sign_in
+from ...ui_helpers import queue_mail, sign_in
 from .page_walk_helpers import walked_from
 
 
@@ -84,9 +85,29 @@ def test_every_group_of_ticks_is_named(
     assert named > 10
 
 
+def test_no_column_of_a_table_is_without_a_name(
+    app_client: TestClient, services: Services
+) -> None:
+    account = create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
+    sign_in(app_client, *browser_admin(services))
+    queue_mail(app_client, account.id)
+    walk = walked_from(app_client, "/ui", f"/ui/accounts/{account.id}/outbox")
+    heads = 0
+    for path, page in walk.pages.items():
+        for head in re.findall(r"<th\b[^>]*>(.*?)</th>", page, re.S):
+            heads += 1
+            named = re.sub(r"<[^>]+>", "", head).strip() or "aria-label=" in head
+            assert named, path
+    assert heads > 30
+    outbox = walk.pages[f"/ui/accounts/{account.id}/outbox"]
+    assert 'aria-label="Cancel the send to ' in outbox
+    assert f'aria-label="Everything about {account.id[:16]}"' in walk.pages["/ui/audit"]
+
+
 def test_a_chip_says_which_filter_it_removes(
     app_client: TestClient, services: Services
 ) -> None:
     sign_in(app_client, *browser_admin(services))
     page = app_client.get("/ui/accounts?provider=memory").text
     assert 'aria-label="Remove the filter Provider: Memory"' in page
+    assert '<div class="chips" role="group" aria-label="Active filters">' in page

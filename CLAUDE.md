@@ -360,7 +360,9 @@ tests/                    # what the repository holds, across the five
                           #   and how Dependabot keeps both
   test_cockpit_parity.py  # the agents' cockpit as the pages of the
                           #   service: its stylesheet, its sign-in counts,
-                          #   the page of the service it links to
+                          #   the page of the service it links to. No
+                          #   template of the two with an inline script
+                          #   or style
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
   test_releasing.py       # docs/RELEASING.md against the files it names,

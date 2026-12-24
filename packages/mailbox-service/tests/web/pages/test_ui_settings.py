@@ -342,3 +342,28 @@ def test_where_a_value_comes_from_has_one_word(
     tags = set(re.findall(r'<span class="tag"[^>]*>([a-z ]+)</span>', page))
     assert {"default", "from the configuration"} <= tags
     assert "set outside" not in page and "from the settings file" not in page
+
+
+def test_every_field_is_named_by_its_setting(
+    running: tuple[TestClient, Services],
+) -> None:
+    """A screen reader that walks the form hears which setting it is in,
+    a switch among them, whose word on the page is "On" alone."""
+    client, services = running
+    sign_in(client, *browser_admin(services))
+    page = client.get("/ui/settings").text
+    kinds = set()
+    for label, value in re.findall(
+        r"<dt>([^<]*).*?</dt>\s*<dd[^>]*>(.*?)</dd>", page, re.S
+    ):
+        named = re.findall(r'aria-label="([^"]*)"', value)
+        for control in re.findall(r'<(?:input|select) [^>]*name="s\.[^>]*>', value):
+            if "data-tick" in control:
+                continue
+            kinds.add("new" if "data-list-new" in control else control.split()[1])
+            said = re.search(r'aria-label="([^"]*)"', control)
+            assert said is not None, control
+            assert label.strip() in said[1], control
+        if "data-tick" in value:
+            assert label.strip() in named, label
+    assert {'type="checkbox"', "new"} < kinds

@@ -93,6 +93,8 @@ class Left:
 
     message: str | None = None
     error: str | None = None
+    # The recovery codes left after a sign-in with one, for its first page.
+    codes_left: int | None = None
     dialog: str | None = None
     first: str | None = None
     typed: Mapping[str, str] = field(default_factory=dict)
@@ -243,6 +245,9 @@ class SessionStore:
             factor=signed.factor,
             after_change=after_change,
         )
+        if signed.codes_left is not None:
+            left = Left(codes_left=signed.codes_left)
+            self.keep_left(self._sessions[session_id], left)
         return Opened(session_id, len(ended))
 
     def _alive(self, session: UiSession, now: datetime) -> bool:

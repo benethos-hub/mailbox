@@ -38,6 +38,14 @@ _IN_PAGE_WORDS = (
         re.compile(r"the webhook url must be http or https, with a host"),
         "The URL starts with https:// or http:// and names a host.",
     ),
+    # A setting of an account, said at its field.
+    (
+        re.compile(r"settings\.\w+ must be a port from 1 to 65535"),
+        "The port is a number from 1 to 65535.",
+    ),
+    (re.compile(r"an? .+ needs settings\.host"), "Name the server."),
+    (re.compile(r"an? .+ needs settings\.username"), "Name the login name."),
+    (re.compile(r"settings\.\w+ must be (.+)"), r"This must be \1."),
     (
         re.compile(r"the settings file names (.+) already"),
         r"The configuration names \1 already.",

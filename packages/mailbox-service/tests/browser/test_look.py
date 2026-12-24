@@ -189,14 +189,14 @@ def test_the_question_carries_its_sentence_its_icon_and_a_way_back(
         expect(dialog.locator("#confirm-cancel")).to_have_text("Cancel")
         dialog.locator("#confirm-cancel").click()
         page.goto(f"{base}/ui/accounts/{account.id}/outbox")
-        page.get_by_role("button", name="Cancel send").click()
+        page.get_by_role("button", name="Cancel the send to").click()
         expect(dialog).to_be_visible()
         # The action is a Cancel itself: the way back says so.
         expect(dialog.locator("#confirm-cancel")).to_have_text("Keep it")
         expect(ok).to_contain_text("Cancel send")
         dialog.locator("#confirm-cancel").click()
         expect(dialog).to_be_hidden()
-        expect(page.get_by_role("button", name="Cancel send")).to_be_visible()
+        expect(page.get_by_role("button", name="Cancel the send to")).to_be_visible()
 
 
 # The colour a control is painted in at rest, and that of red on the page.

@@ -138,8 +138,10 @@ def test_a_passkey_answer_counts_once(at_https: TestClient, services: Services) 
     again = browser.get("/ui/login/code").text
     assert code_page(browser, again, passkey=answer) == "/ui/login/code?wrong=1"
     page = browser.get("/ui/login/code?wrong=1").text
-    assert "Wrong code or passkey" in page
+    said = "Wrong code or passkey. Try the passkey again, or a recovery code."
+    assert said in page
     assert code_page(browser, page, passkey=laptop.get(options(page))) == "/ui"
+    assert "You signed in with a recovery code" not in browser.get("/ui").text
 
 
 def test_a_passkey_of_another_origin_does_not_sign_in(
@@ -202,6 +204,27 @@ def test_a_passkey_is_renamed_and_removed(
     )
     assert "Passkey removed. The second factor is off." in removed.text
     assert not services.auth.has_second_factor(user.id)
+
+
+def test_one_removal_takes_one_passkey(
+    at_https: TestClient, services: Services
+) -> None:
+    """Each row has a dialog of its own, as a device of the app's codes."""
+    name, laptop = signed_up(at_https, services)
+    page = at_https.get("/ui/second-factor")
+    key = Authenticator(origin=ORIGIN)
+    make(at_https, key, "Key", passkey=laptop.get(options(page)))
+    user = services.auth.user_named(name)
+    assert user is not None
+    held = [p.id for p in services.factors.of(ADMIN, user.id).passkeys]
+    page = at_https.get("/ui/second-factor")
+    proof = {"password": UI_PASSWORD, "passkey": laptop.get(options(page))}
+    removed = post(
+        at_https, "/ui/second-factor/passkeys/remove", {"device": held, **proof}
+    )
+    assert "Passkey removed." in removed.text
+    assert "The second factor is off." not in removed.text
+    assert len(services.factors.of(ADMIN, user.id).passkeys) == 1
 
 
 def test_an_administrator_removes_a_passkey(

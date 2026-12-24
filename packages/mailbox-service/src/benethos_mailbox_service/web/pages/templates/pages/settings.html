@@ -50,7 +50,7 @@
   <input type="hidden" name="held" value="{{ name }}" />
   <input type="hidden" name="was.{{ name }}" value="{{ field.was }}" />
   {% if offer.switch %}
-  <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} /> On</label>
+  <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} aria-label="{{ setting.label }}: on" /> On</label>
   {{ value_tags(setting) }}
   {% elif name in ticked %}
   <div class="ticks" role="group" aria-label="{{ setting.label }}">{% for kind, word in ticked[name] %}<label class="check"><input type="checkbox" name="s.{{ name }}" value="{{ kind }}" data-tick{% if kind in field.values %} checked{% endif %} /> {{ word }}</label>{% endfor %}</div>
@@ -58,7 +58,7 @@
   {% if name == "providers" %}<span class="sub">None ticked: every kind can be connected.</span>{% endif %}
   {% elif offer.listed %}
   {% if setting.fixed %}<ul class="lines">{% for entry in setting.fixed %}<li><span class="mono">{{ entry }}</span> <span class="tag" title="Changeable only in the configuration">from the configuration</span></li>{% endfor %}</ul>{% endif %}
-  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", kind="url" if name in ADDRESS_SETTINGS, error=bad) }}
+  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", new_name="New entry of " ~ setting.label, kind="url" if name in ADDRESS_SETTINGS, error=bad) }}
   {{ value_tags(setting) }}
   {% elif offer.choices %}
   <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }}>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>

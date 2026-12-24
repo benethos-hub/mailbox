@@ -253,8 +253,9 @@ def test_a_failed_connect_never_echoes_the_password(ui: TestClient) -> None:
             "host": "imap.example.org",
         },
     )
-    # The page again, the reason under the password, the fields kept.
-    assert 'class="field-error"' in answer.text
+    # The page again, the reason on the card, the fields kept.
+    assert '<div class="notice err" role="alert">' in answer.text
+    assert 'aria-invalid="true"' not in answer.text
     assert 'name="email" value="x@example.org"' in answer.text
     assert 'value="Kept"' in answer.text and 'value="imap.example.org"' in answer.text
     assert "secret-pw" not in str(answer.url)
@@ -268,6 +269,14 @@ def test_the_settings_as_the_form_sent_them() -> None:
     assert _submitted(form) == {"host": "imap.a.org", "port": None, "username": "me"}
     # A form that sends only the name removes nothing.
     assert _submitted(FormData([("display_name", "x")])) == {}
+    # A choice at its default is no change where nothing is stored.
+    default = FormData([("smtp_security", "tls")])
+    assert _submitted(default) == {}
+    assert _submitted(default, {"smtp_security": "starttls"}) == {
+        "smtp_security": "tls"
+    }
+    other = FormData([("smtp_security", "starttls")])
+    assert _submitted(other) == {"smtp_security": "starttls"}
 
 
 def test_the_form_shows_the_settings(ui: TestClient, client: TestClient) -> None:

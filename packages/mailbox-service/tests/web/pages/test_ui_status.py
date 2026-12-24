@@ -11,7 +11,8 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, build_services
+from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import (
     AccountStatus,
     Grant,
@@ -21,7 +22,7 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.data.secrets import encode_recovery
 from benethos_mailbox_service.errors import MailboxServiceError
 
-from ...conftest import ADMIN, UI_PASSWORD, browser_user, create_account
+from ...conftest import ADMIN, CHEAP, UI_PASSWORD, browser_user, create_account
 from ...pop3_fake import FakePop3Server
 from ...ui_helpers import post, queue_mail, sign_in, signed_in
 
@@ -38,6 +39,8 @@ def test_the_overview_names_the_worker_and_no_status_page_is_left(
 ) -> None:
     page = ui.get("/ui").text
     assert "<dt>Sync worker</dt>" in page and "switched off" in page
+    # Without the worker no account syncs by itself.
+    assert "and syncs" not in page
     assert 'href="/ui/status"' not in page
     assert ui.get("/ui/status").status_code == 404
 
@@ -213,3 +216,13 @@ def test_the_overview_reads_each_accounts_health_once(
     reload = ui.get("/ui", headers={RELOAD_HEADER: "1"})
     assert reload.status_code == 200
     assert read == [account_id]
+
+
+@pytest.mark.parametrize("interval", [0, 300])
+def test_all_is_well_names_the_sync_while_the_worker_runs(interval: int) -> None:
+    settings = Settings(storage="memory", sync_interval=interval)
+    services = build_services(settings, password_hasher=CHEAP)
+    create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
+    page = signed_in(services).get("/ui").text
+    assert "All is well: every account is connected" in page
+    assert ("and syncs, every webhook delivers." in page) is (interval > 0)

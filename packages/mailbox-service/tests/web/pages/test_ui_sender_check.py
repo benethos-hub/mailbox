@@ -21,8 +21,8 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.domain.accounts import SeenName, SeenNames
 from benethos_mailbox_service.web.pages.sender import sender_tag
 
-from ...conftest import browser_user, memory_of, relearn
-from ...ui_helpers import sign_in
+from ...conftest import ADMIN, browser_user, memory_of, relearn
+from ...ui_helpers import post, sign_in
 
 PASSED = SenderCheck(
     result="pass", domain="example.com", matches_from=True, method="dmarc"
@@ -147,6 +147,11 @@ def asked(
     return calls
 
 
+def _looked(client: TestClient, account_id: str, **typed: str) -> str:
+    """The page after Look in the mailbox, with ``typed`` in the form."""
+    return post(client, f"/ui/accounts/{account_id}/server-names", typed).text
+
+
 def test_the_page_reads_the_mailbox_only_when_asked(
     ui: TestClient,
     services: Services,
@@ -158,8 +163,9 @@ def test_the_page_reads_the_mailbox_only_when_asked(
     )
     page = ui.get(f"/ui/accounts/{account_id}").text
     assert calls == []
-    assert f'href="/ui/accounts/{account_id}?suggest=1"' in page
-    shown = ui.get(f"/ui/accounts/{account_id}", params={"suggest": "1"}).text
+    look = f'formaction="/ui/accounts/{account_id}/server-names"'
+    assert look in page
+    shown = _looked(ui, account_id)
     assert calls == [account_id]
     assert "Seen in the newest 10 mails:" in shown
     assert '<code id="seen-1">mx.example.org</code>' in shown
@@ -168,15 +174,15 @@ def test_the_page_reads_the_mailbox_only_when_asked(
     assert "A mail can carry any name. A server writes its own on top." in shown
     # Beside the field the names fill, before Save, in the fold opened.
     field = page.index('id="f-authserv_id"')
-    assert field < page.index("?suggest=1") < page.index("Save</button>")
-    assert field < shown.index("Seen in the newest") < shown.index("Save</button>")
+    assert field < page.index(look) < page.rindex("Save</button>")
+    assert field < shown.index("Seen in the newest") < shown.rindex("Save</button>")
     assert '<details class="fold" open>\n    <summary>Servers</summary>' in shown
     assert '<details class="fold">\n    <summary>Servers</summary>' in page
 
 
 def test_no_mail_to_look_at(ui: TestClient, account_id: str) -> None:
     """The memory adapter reads no names: no mail was read."""
-    page = ui.get(f"/ui/accounts/{account_id}", params={"suggest": "1"}).text
+    page = _looked(ui, account_id)
     assert "No mail in the inbox to look at." in page
     assert "No Authentication-Results" not in page
 
@@ -189,7 +195,7 @@ def test_no_name_in_the_newest_mails(
 ) -> None:
     """Mails were read, none of them carries an entry."""
     asked(services, monkeypatch, SeenNames(4, ()))
-    page = ui.get(f"/ui/accounts/{account_id}", params={"suggest": "1"}).text
+    page = _looked(ui, account_id)
     assert "No Authentication-Results in the newest mails" in page
     assert "No mail in the inbox" not in page
 
@@ -201,7 +207,7 @@ def test_a_gmail_account_is_not_offered_it(
     services.repositories.accounts.add(
         Account(id="acc_gmail", provider=ProviderType.GMAIL, email="g@example.com")
     )
-    page = ui.get("/ui/accounts/acc_gmail", params={"suggest": "1"}).text
+    page = ui.get("/ui/accounts/acc_gmail").text
     assert "Look in the mailbox" not in page
     assert calls == []
 
@@ -217,17 +223,34 @@ def test_a_reader_is_not_offered_it(
     app_client: TestClient,
     services: Services,
     account_id: str,
-    monkeypatch: pytest.MonkeyPatch,
     allow: list[str],
 ) -> None:
     """Neither a reader nor whoever may change the account without the
     right to list the names."""
-    calls = asked(services, monkeypatch)
     sign_in(
         app_client,
         *browser_user(services, Grant(accounts=[account_id], allow=allow)),
     )
-    page = app_client.get(f"/ui/accounts/{account_id}", params={"suggest": "1"}).text
-    assert "Look in the mailbox" not in page and "Seen in the newest" not in page
-    assert "No mail in the inbox" not in page
-    assert calls == []
+    page = app_client.get(f"/ui/accounts/{account_id}").text
+    assert "Look in the mailbox" not in page
+    refused = _looked(app_client, account_id)
+    assert "You may not do this." in refused
+    assert "Seen in the newest" not in refused
+    assert "No mail in the inbox" not in refused
+
+
+def test_what_was_typed_stays_after_a_look(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    before = services.accounts.get(ADMIN, account_id)
+    typed = {
+        "display_name": "Typed name",
+        "smtp_host": "smtp.typed.example",
+        "password": "typed",
+    }
+    page = _looked(ui, account_id, **typed)
+    assert 'name="display_name" value="Typed name"' in page
+    assert 'value="smtp.typed.example"' in page
+    field = page.split('id="f-password"', 1)[1].split(">", 1)[0]
+    assert "value=" not in field
+    assert services.accounts.get(ADMIN, account_id) == before

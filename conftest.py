@@ -10,8 +10,10 @@ What runs on this machine passes: a server a test starts, the test
 database, the browsers. A proxy of this machine would carry a request
 out, so the environment names none while the suite runs.
 
-It holds what goes through the module ``socket`` of Python. Not held to
-it are a process a test starts, a library in C that is given an address
+It holds what goes through the module ``socket`` of Python. The browsers
+of the service's tests have a guard of their own
+(``tests/browser/network_helpers.py``). Not held to it are any other
+process a test starts, a library in C that is given an address
 in numbers, such as libpq, and the lookup of this machine's own name,
 which a name server may be asked for.
 

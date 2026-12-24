@@ -1,20 +1,24 @@
+{% from "components/ui.html" import field_error, invalid %}
 {# The settings of a connection as its kind describes them (UNIFORM U6),
    filled in from ``values``. ``editing``: the account exists, an emptied
    field removes that setting. ``suffix`` keeps ids apart. #}
-{# ``beside`` holds markup to show under a field, by the field's name. #}
-{% macro connection_fields(connection, values, editing=False, suffix="", beside={}) %}
+{# ``beside`` holds markup to show under a field, by the field's name.
+   ``marked``: the field a refusal names, ``error`` why. #}
+{% macro connection_fields(connection, values, editing=False, suffix="", beside={}, marked=none, error=none) %}
 {% set ids = "-" ~ suffix if suffix else "" %}
 <div class="form-grid">
   {% for field in connection.fields %}
-  <div class="field">
+  {% set bad = error if marked == field.name else none %}
+  <div class="field{{ ' invalid' if bad }}">
     <label for="f-{{ field.name }}{{ ids }}">{{ field.label }}</label>
     {% if field.choices %}
-    <select id="f-{{ field.name }}{{ ids }}" name="{{ field.name }}">
+    <select id="f-{{ field.name }}{{ ids }}" name="{{ field.name }}"{{ invalid(field.name ~ ids, bad) }}>
       {% for value, words in field.choices %}<option value="{{ value }}"{% if (values.get(field.name) or field.default) == value %} selected{% endif %}>{{ words }}</option>{% endfor %}
     </select>
     {% else %}
-    <input id="f-{{ field.name }}{{ ids }}" name="{{ field.name }}" value="{{ values.get(field.name, '') }}"{% if field.number %} inputmode="numeric"{% endif %}{% if field.login %} autocomplete="off"{% endif %}{% if field.required and not editing %} required{% endif %} />
+    <input id="f-{{ field.name }}{{ ids }}" name="{{ field.name }}" value="{{ values.get(field.name, '') }}"{% if field.number %} inputmode="numeric"{% endif %}{% if field.login %} autocomplete="off"{% endif %}{% if field.required and not editing %} required{% endif %}{{ invalid(field.name ~ ids, bad) }} />
     {% endif %}
+    {{ field_error(field.name ~ ids, bad) }}
     {% if field.hint %}<span class="hint">{{ field.hint }}</span>{% endif %}
     {% if field.name in beside %}{{ beside[field.name] }}{% endif %}
   </div>

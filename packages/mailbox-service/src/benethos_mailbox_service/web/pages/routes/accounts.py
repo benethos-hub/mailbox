@@ -3,7 +3,9 @@ verify, remove."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -93,13 +95,20 @@ def _settings(form: FormData) -> dict[str, str | int | bool]:
     return found
 
 
-def _submitted(form: FormData) -> dict[str, str | int | bool | None]:
+def _submitted(
+    form: FormData, stored: Mapping[str, object] = MappingProxyType({})
+) -> dict[str, str | int | bool | None]:
     """The settings the form sent, ``None`` for a field sent empty. A field
-    the form did not send is left out and changes nothing. The domain
+    the form did not send is left out and changes nothing, and so does a
+    choice that shows its default where nothing is ``stored``. The domain
     compares them with the stored ones."""
-    submitted: dict[str, str | int | bool | None] = dict(_settings(form))
+    submitted: dict[str, str | int | bool | None] = {
+        key: value
+        for key, value in _settings(form).items()
+        if key in stored or not _FIELDS[key].choices or value != _FIELDS[key].default
+    }
     for key in SETTING_FIELDS:
-        if key in form and key not in submitted:
+        if key in form and not text_of(form, key):
             submitted[key] = None
     return submitted
 
@@ -279,17 +288,26 @@ async def create_account(
             _credentials(form),
         )
     except MailboxServiceError as exc:
+        refused = isinstance(exc, ProviderAuthError)
         retry = {
             "provider": provider.value,
             "settings": settings,
             "display_name": display_name,
             "error": redact.redact(in_page_words(exc.message)),
+            # The field to mark: the secret the provider refused, or the
+            # setting that cannot be. None for any other failure.
+            "field": "password" if refused else _setting_of(exc),
             # Refused at the provider, the servers were right: their fold
             # stays closed. Not reached, or refused here, they are opened.
-            "servers_open": not isinstance(exc, ProviderAuthError),
+            "servers_open": not refused,
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")
+
+
+def _setting_of(exc: MailboxServiceError) -> str | None:
+    """The setting of the form a refusal names, None without one."""
+    return exc.field if exc.field in SETTING_FIELDS else None
 
 
 @router.get("/accounts/{account_id}")
@@ -300,28 +318,7 @@ async def account(
     accounts: Accounts,
     status: Status,
 ) -> HTMLResponse:
-    """With ``?suggest=1`` the names receiving servers wrote into the
-    newest mails, for whoever may change the account. Without it the page
-    reads nothing from the mailbox."""
-    names = None
-    if (
-        request.query_params.get("suggest") == "1"
-        and caller.allows("update_account", account_id)
-        and caller.allows("list_server_names", account_id)
-        and takes_server_name(accounts.get(caller, account_id).provider)
-    ):
-        try:
-            names = await accounts.server_names(caller, account_id)
-        except MailboxServiceError as exc:
-            return _account_page(
-                request,
-                caller,
-                account_id,
-                accounts,
-                status,
-                err=in_page_words(exc.message),
-            )
-    return _account_page(request, caller, account_id, accounts, status, names=names)
+    return _account_page(request, caller, account_id, accounts, status)
 
 
 def _account_page(
@@ -385,11 +382,12 @@ async def update_account(
             request, caller, account_id, accounts, status, form, err
         ),
     ):
+        stored = accounts.get(caller, account_id).settings
         try:
             await accounts.update(
                 caller,
                 account_id,
-                settings=_submitted(form),
+                settings=_submitted(form, stored),
                 credentials=_credentials(form),
                 rename=rename,
             )
@@ -398,6 +396,30 @@ async def update_account(
             exc.field = "password" if typed_secret else None
             raise
     return back(request, here, "Saved.")
+
+
+@router.post("/accounts/{account_id}/server-names")
+async def look_in_mailbox(
+    request: Request,
+    caller: Actor,
+    account_id: str,
+    accounts: Accounts,
+    status: Status,
+) -> Response:
+    """The names receiving servers wrote into the newest mails, beside the
+    field that takes one. Sent by the form that changes the account, so
+    what was typed stays, the password apart. Nothing is stored."""
+    form = await request.form()
+    with failing(
+        f"/ui/accounts/{account_id}",
+        again=lambda err: _account_page(
+            request, caller, account_id, accounts, status, form, err
+        ),
+    ):
+        names = await accounts.server_names(caller, account_id)
+    return _account_page(
+        request, caller, account_id, accounts, status, form, names=names
+    )
 
 
 @router.post("/accounts/{account_id}/verify")

@@ -205,6 +205,28 @@ def test_saving_a_draft_keeps_its_attachments(
     assert "plan.txt" not in dropped.text
 
 
+def test_each_file_of_a_draft_is_removed_by_its_name(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get(f"/ui/accounts/{account_id}/compose").text
+    saved = ui.post(
+        f"/ui/accounts/{account_id}/compose",
+        data={"csrf_token": csrf_of(page), "subject": "Two files", "do": "save"},
+        files=[
+            ("attachments", ("plan.txt", b"plan", "text/plain")),
+            ("attachments", ("list.txt", b"list", "text/plain")),
+        ],
+    )
+    labels = re.findall(
+        r'<label class="check"><input type="checkbox" name="drop"[^>]*>([^<]*)</label>',
+        saved.text,
+    )
+    assert [said.split()[:2] for said in labels] == [
+        ["remove", "plan.txt"],
+        ["remove", "list.txt"],
+    ]
+
+
 def test_the_drafts_are_hidden_without_the_right(
     app_client: TestClient, services: Services, account_id: str
 ) -> None:

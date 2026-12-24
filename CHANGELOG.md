@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: the first page after a sign-in with a recovery
+  code says how many codes are left and where a lost device is removed.
 - `containers/production/`: Caddy sends `Strict-Transport-Security` for a
   year, so a browser that was at the address once does not ask it in
   plain HTTP again. It names this host alone, not the names beneath it.
@@ -270,6 +272,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: the security of a connection reads "TLS" and
+  "STARTTLS" in the UI, and the SMTP choice offers each once. An account
+  without a stored value shows TLS, which it uses.
 - `benethos-mailbox-service`: the card that deletes a user, its question
   and the message after it name the webhooks that go with the user.
 - `benethos-mailbox-service`: the role template Operator of the UI holds
@@ -928,6 +933,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: Connect says in words which sources it asked
+  about an address and what each answered, in a table with a head.
+- `benethos-mailbox-service`: **Look in the mailbox** on the page of an
+  account keeps what was typed there, a password apart. The page came back
+  with the stored values.
+- `benethos-mailbox-service`: after a wrong code the page names the methods
+  the user has. It offered a passkey to a user without one.
+- `benethos-mailbox-service`: the card Service does not say that every
+  account syncs while the sync worker is switched off.
+- `benethos-mailbox-service`: every column of a table has a name for a
+  screen reader, and the icons "Cancel send" and "Everything about this
+  record" say of which row they are.
+- `benethos-mailbox-service`: a device or a passkey never used and a user
+  who never signed in read "not yet" in the UI, as a token does. They
+  showed a dash.
+- `benethos-mailbox-service`: a screen reader names the setting of a switch
+  on the page Settings and the file each tick of a draft removes.
+- `benethos-mailbox-service`: the pages name the credential of an account
+  in words, such as "sign-in at the provider". They showed `refresh_token`.
+- `benethos-mailbox-service`: connecting an account marks the field that is
+  wrong, such as a port, and says why in the words of the page. Every
+  failure stood under the password, also one that had nothing to do with it.
+- `benethos-mailbox-service`, `benethos-mailbox-agents`: in dark mode the
+  edge of a table that goes on beside its actions is seen on a phone.
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
