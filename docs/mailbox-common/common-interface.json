@@ -1702,10 +1702,10 @@
     "MIB": {
       "value": 1048576
     },
-    "megabytes": {
+    "bound": {
       "signature": "(size: 'int') -> 'str'"
     },
-    "named": {
+    "megabytes": {
       "signature": "(size: 'int') -> 'str'"
     }
   },

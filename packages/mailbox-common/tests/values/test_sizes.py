@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benethos_mailbox_common.values.sizes import MIB, megabytes, named
+from benethos_mailbox_common.values.sizes import MIB, bound, megabytes
 
 
 def test_megabytes_are_whole() -> None:
@@ -12,7 +12,7 @@ def test_megabytes_are_whole() -> None:
 
 
 def test_a_bound_below_one_mib_is_named_in_kib() -> None:
-    assert named(64 * 1024) == "64 KiB"
-    assert named(MIB - 1) == "1023 KiB"
-    assert named(MIB) == "1 MiB"
-    assert named(40 * MIB) == "40 MiB"
+    assert bound(64 * 1024) == "64 KiB"
+    assert bound(MIB - 1) == "1023 KiB"
+    assert bound(MIB) == "1 MiB"
+    assert bound(40 * MIB) == "40 MiB"

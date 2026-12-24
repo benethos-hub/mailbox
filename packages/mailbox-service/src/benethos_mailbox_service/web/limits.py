@@ -96,7 +96,7 @@ class BodyLimit:
                 limit=limit,
             )
         )
-        return HTTPException(413, f"the request is larger than {sizes.named(limit)}")
+        return HTTPException(413, f"the request is larger than {sizes.bound(limit)}")
 
     @staticmethod
     def _activity(scope: Scope) -> ActivityLog:

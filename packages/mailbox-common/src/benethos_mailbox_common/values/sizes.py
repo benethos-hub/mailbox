@@ -10,7 +10,7 @@ def megabytes(size: int) -> str:
     return f"{size // MIB} MiB"
 
 
-def named(size: int) -> str:
+def bound(size: int) -> str:
     """``size`` bytes as a message names a bound: whole KiB below one MiB,
     whole MiB from there, so a small bound is never ``0 MiB``."""
     if size < MIB:
