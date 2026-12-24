@@ -70,7 +70,7 @@ services:
   # this line run as root by themselves. The gateway needs no right of
   # root, so it runs as the user LiteLLM's newer images name.
   gateway:
-    image: ghcr.io/berriai/litellm:1.108.34-lts@sha256:426fd8b6f3990c1d6a217e0a4f69380976dd4616d46618a39b901ceca8ae9abe
+    image: ghcr.io/berriai/litellm:1.108.35-lts@sha256:131a01b2ca3ae85d279c5d99b5e97de4aceaee3167d15de8fd344baef80d3556
     user: "65532:65532"
     restart: unless-stopped
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]

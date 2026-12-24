@@ -340,7 +340,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `oauth`. A file of CAs changed under the same name is read at the next
   start.
 - The live setup of the agents: its model gateway follows LiteLLM's LTS
-  line, `ghcr.io/berriai/litellm:1.108.34-lts`, where it ran 1.114.2,
+  line, `ghcr.io/berriai/litellm:1.108.35-lts`, where it ran 1.114.2,
   and still runs without the rights of root. A setup made before takes
   it with `docker compose up -d` or a run of `setup.sh`.
 - `benethos-mailbox-agents`: a hand-over with `"include": ["text"]` cuts

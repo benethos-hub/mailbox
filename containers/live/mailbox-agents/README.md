@@ -363,11 +363,11 @@ the good ones is best. That takes the evaluation on real mail of
 Since 2026-12-23 the gateway follows LiteLLM's LTS line, 1.108. It takes
 security fixes and larger faults mended, no new features, where a new
 version of LiteLLM comes out about each week. `compose.yaml` pins the
-image by its version, `1.108.34-lts`, and its digest. LiteLLM plans to
+image by its version, `1.108.35-lts`, and its digest. LiteLLM plans to
 support 1.108 until about the middle of February 2027
 ([its versions](https://docs.litellm.ai/docs/enterprise/version_support)).
 
-- **A patch of the line**, such as `1.108.35-lts`, changes the tag and
+- **A patch of the line**, such as `1.108.36-lts`, changes the tag and
   the digest, no more.
 - **A new line** is measured before it is taken: a call through an
   alias with its price, an embedding, a key whose budget is spent, a
