@@ -5,8 +5,18 @@ what it lets out."""
 
 from __future__ import annotations
 
+import importlib
 import re
+import shutil
 import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from benethos_mailbox_mcp.rendering import pdf
+from benethos_mailbox_mcp.settings import FILE_BYTES
+from benethos_mailbox_service.common import mail_sizes
 
 from .compose_helpers import (
     CONTAINERS,
@@ -21,12 +31,16 @@ from .compose_helpers import (
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports, mounts
+from .docker_helpers import NEEDS_SH, run_script, stand_in
 from .repository_helpers import ROOT
 
 CONNECTOR = CONTAINERS / "demo/mailbox-service-with-mcp-connector"
 DOOR = 37443
 # A secret setup.sh holds in a variable while it runs.
 SECRETS = ("$one_time", "$stalwart_admin", "$role")
+# What Stalwart takes in one APPEND where nothing says another: its
+# maxRequestSize for IMAP, 50 MiB in v1.3.2.
+APPEND_BYTES = 50 * 1024 * 1024
 
 
 def _compose() -> str:
@@ -259,3 +273,116 @@ def test_the_readme_names_every_container() -> None:
     table = text.partition("## What runs")[2].partition("\n## ")[0]
     rows = set(re.findall(r"^\| `([a-z-]+)` \|", table, re.MULTILINE))
     assert rows == set(services(_compose())) - {"tools"}
+
+
+@pytest.fixture
+def made(tmp_path: Path) -> Path:
+    """A copy of the folder with a stand-in for docker beside it."""
+    copy = tmp_path / "folder"
+    shutil.copytree(CONNECTOR, copy, ignore=shutil.ignore_patterns("secrets", ".env"))
+    stand_in(copy)
+    return copy
+
+
+def _set_up(folder: Path, **settings: str) -> tuple[str, str]:
+    """What setup.sh says with ``settings`` over none of its own, and its
+    calls of docker. It ends where it reads the first secret, which the
+    stand-in makes none of."""
+    given = {
+        "MAILBOX_DEMO_PUBLIC_URL": "https://demo.example",
+        "MAILBOX_VERSION": "1",
+        "MAILBOX_DEMO_FILES": "",
+        "MAILBOX_MCP_RIGHTS_SECONDS": "",
+    }
+    _, said, calls = run_script(folder, "setup.sh", settings=given | settings)
+    return said, calls
+
+
+@NEEDS_SH
+@pytest.mark.parametrize(("given", "written"), [("", "60"), ("10", "10")])
+def test_the_rights_interval_comes_from_the_environment(
+    made: Path, given: str, written: str
+) -> None:
+    """setup.sh writes it to .env, so a compose run by hand later keeps
+    it."""
+    _set_up(made, MAILBOX_MCP_RIGHTS_SECONDS=given)
+
+    settings = (made / ".env").read_text("utf-8").splitlines()
+    assert f"MAILBOX_MCP_RIGHTS_SECONDS={written}" in settings
+    assert ("MAILBOX_MCP_RIGHTS_SECONDS: ${MAILBOX_MCP_RIGHTS_SECONDS:-60}") in block(
+        _compose(), "mailbox-mcp"
+    )
+
+
+@NEEDS_SH
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("MAILBOX_MCP_RIGHTS_SECONDS", "0"),
+        ("MAILBOX_MCP_RIGHTS_SECONDS", "10s"),
+        ("MAILBOX_DEMO_FILES", "yes"),
+    ],
+)
+def test_a_setting_it_cannot_take_is_refused_before_anything_goes(
+    made: Path, name: str, value: str
+) -> None:
+    said, calls = _set_up(made, **{name: value})
+
+    assert f"setup: {name} is " in said
+    assert calls == ""
+    assert not (made / ".env").exists()
+
+
+def test_the_mails_with_large_files_come_on_request_alone() -> None:
+    """Off unless MAILBOX_DEMO_FILES is 1, after the seed, and before the
+    check that no mail leaves the mail server."""
+    setup = _setup()
+    step = re.search(
+        r'^if \[ "\$files" = 1 \]; then\n    .* /env/connector\.py files\nfi$',
+        setup,
+        re.M,
+    )
+
+    assert "files=${MAILBOX_DEMO_FILES:-0}" in setup
+    assert step and setup.count("/env/connector.py files") == 1
+    assert setup.index("/env/demo.py seed") < step.start()
+    assert step.start() < setup.index("/env/inside.py")
+
+
+@pytest.fixture
+def connector(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """connector.py as a module, beside the scripts it is mounted with."""
+    mounted = mounts(CONNECTOR)
+    for name, source in mounted.items():
+        shutil.copy(CONNECTOR / source, tmp_path / f"{name}.py")
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    for line in ("MAIL_DOMAIN: demo.test", "MAIL_ACCOUNTS: anna ben"):
+        assert line in _compose()
+        monkeypatch.setenv(*line.split(": "))
+    yield importlib.import_module("connector")
+    for name in mounted:
+        sys.modules.pop(name, None)
+
+
+def test_the_files_go_up_to_what_the_mcp_server_hands_over(connector: Any) -> None:
+    """The largest but one is the bound of get_attachment with as_file,
+    the last one byte more, so a run shows both sides of it."""
+    mails = connector.file_mail("ben@demo.test", "anna@demo.test")
+    files = [next(mail.iter_attachments()).get_content() for mail in mails]
+
+    assert [len(file) for file in files] == list(connector.FILES.values())
+    assert [len(file) for file in files[-2:]] == [FILE_BYTES, FILE_BYTES + 1]
+    for mail in mails:
+        size = len(mail.as_bytes().replace(b"\n", b"\r\n"))
+        assert size < min(mail_sizes.MESSAGE_BYTES, APPEND_BYTES), mail["Subject"]
+
+
+def test_a_file_of_the_demo_is_a_pdf_that_opens(connector: Any) -> None:
+    """A client that refuses one refuses its size, not its type."""
+    made = connector.pdf("Invented", 100_000)
+
+    assert len(made) == 100_000
+    assert made == connector.pdf("Invented", 100_000)
+    pages = pdf.render(made, 1, 1)
+    assert pages.total == 1

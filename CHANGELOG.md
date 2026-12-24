@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The demo with the connector: `MAILBOX_DEMO_FILES=1` adds five mails
+  with an invented PDF of 1, 3, 10 and 20 MiB and one byte above 20 MiB,
+  to try `get_attachment` with `as_file` from an assistant. Off by
+  default. `MAILBOX_MCP_RIGHTS_SECONDS` sets how long the MCP server
+  takes a caller's rights as asked, 60 seconds as before without it.
 - `benethos-mailbox-service`: the first page after a sign-in with a recovery
   code says how many codes are left and where a lost device is removed.
 - `containers/production/`: Caddy sends `Strict-Transport-Security` for a
