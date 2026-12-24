@@ -77,16 +77,17 @@ database.
 
 ## Get the folder
 
-Into an empty folder, from the repository. The files at a release tag
-fit that version, so put `v` and the version you set as
-`MAILBOX_VERSION` in place of `main` in the address below. `main` holds
-the newest:
+Into an empty folder, from the repository at the tag of the release,
+so the files fit the images of that version. For another version put
+its tag into the address below, `v` and the version you set as
+`MAILBOX_VERSION`. The branch `main` holds what the next release
+brings, and its files may not fit a published image:
 
 ```sh
 mkdir -p mailbox/caddy.d && cd mailbox
 for file in compose.yaml Caddyfile .env.example service.env.example setup.sh README.md \
     mcp.yaml caddy.d/metrics.caddy.example; do
-  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/main/containers/production/mailbox-service-with-mcp-connector/$file"
+  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/v0.19.0/containers/production/mailbox-service-with-mcp-connector/$file"
 done
 ```
 

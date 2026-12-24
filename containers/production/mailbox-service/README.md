@@ -51,17 +51,19 @@ moves an installation from here there.
 
 ## Get the folder
 
-Into an empty folder, from the repository. The files at a release tag
-fit that version, so put `v0.19.0` in place of `main` in the address
-below for 0.19.0. `main` holds the newest. Up to 0.9.0 the folder was
-`containers/production/`, without `mailbox-service/`:
+Into an empty folder, from the repository at the tag of the release,
+so the files fit the images of that version. For another version put
+its tag into the address below. The branch `main` holds what the next
+release brings, and its files may not fit a published image. Up to
+0.9.0 the folder was `containers/production/`, without
+`mailbox-service/`:
 
 ```sh
 mkdir -p mailbox/caddy.d && cd mailbox
 for file in compose.yaml Caddyfile .env.example service.env.example setup.sh README.md \
     mcp.yaml compose.override.yaml.example caddy.d/mcp.caddy.example \
     caddy.d/metrics.caddy.example; do
-  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/main/containers/production/mailbox-service/$file"
+  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/v0.19.0/containers/production/mailbox-service/$file"
 done
 ```
 

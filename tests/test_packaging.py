@@ -276,8 +276,11 @@ PATTERNS = {
     "json": r'"version": "(\d+\.\d+\.\d+)"',
     # The file name of the Claude Desktop bundle a release carries.
     "bundle": r"benethos-mailbox-mcp-(\d+\.\d+\.\d+)\.mcpb",
-    # The tag a reader puts into an address in place of a branch.
-    "tag-ref": r"`v(\d+\.\d+\.\d+)` in place of",
+    # The tag in the address a README downloads the folder of operation
+    # from, so the files fit the images of the release.
+    "tag-address": (
+        r"raw\.githubusercontent\.com/benethos-hub/mailbox/v(\d+\.\d+\.\d+)/"
+    ),
 }
 VERSION_EXAMPLES = [
     ("README.md", "status"),
@@ -288,7 +291,11 @@ VERSION_EXAMPLES = [
     ("containers/production/mailbox-agents/.env.example", "env"),
     ("containers/live/mailbox-agents/README.md", "env"),
     ("containers/production/mailbox-service/README.md", "image"),
-    ("containers/production/mailbox-service/README.md", "tag-ref"),
+    ("containers/production/mailbox-service/README.md", "tag-address"),
+    (
+        "containers/production/mailbox-service-with-mcp-connector/README.md",
+        "tag-address",
+    ),
     ("packages/mailbox-service/README.md", "env"),
     ("docs/mailbox-service/CONCEPT.md", "status"),
     ("docs/ROADMAP.md", "status"),
