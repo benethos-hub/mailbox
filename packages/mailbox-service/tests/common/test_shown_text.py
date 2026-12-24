@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from pathlib import Path
 
@@ -55,6 +56,7 @@ def test_no_front_end_and_no_answer_reads_html_on_the_loop() -> None:
     callers = {
         path.relative_to(source).as_posix()
         for path in source.rglob("*.py")
-        if "plaintext." in path.read_text("utf-8")
+        # Its error alone may be caught anywhere.
+        if re.search(r"plaintext\.(?!UnreadableError)", path.read_text("utf-8"))
     }
     assert callers == {"common/shown_text.py", "data/mail/compose.py"}
