@@ -220,13 +220,35 @@ Most of the peak was the mail made into a text as a whole before it was
 parsed. Since then the parser gets the mail in pieces. Traced with the same
 mail, without a container, parsing peaks at 72 MiB beside the mail's own
 bytes in place of 209, and the whole read, which decodes the file after
-that, at 151. The process in its container was not measured again with it.
+that, at 151.
+
+Measured again the same day with that change, on commit `90ef9316`, in
+the same way:
+
+| Files | At rest before | Peak | 60 seconds after |
+|---|---|---|---|
+| 1 | 205 MiB | 327 MiB | 208 MiB |
+| 5 in a row | 208 MiB | 327 MiB | 208 MiB |
+| 20 in a row | 208 MiB | 328 MiB | 262 MiB |
+| 4 at once | 262 MiB | 443 MiB | 266 MiB |
+
+- **A file read alone** now adds about 121 MiB at its peak, where it added
+  up to 209.
+- **At rest** the process went up once, by 55 MiB, at the fifth of the
+  twenty files, and stayed there for the fifteen after it and until three
+  minutes after the last. That is one step, not a rise with every file.
+  One run does not tell whether a further step follows later.
+- **Four at once** added 181 MiB above rest, where they added 206. With
+  the higher resting value the highest value of the run was 443 MiB, above
+  the 424 before the change.
+- The limit of 2 GiB still holds such a file of eight accounts at the same
+  moment.
 
 ## 6. How the limits and the alerts follow
 
 **The service.** The highest value of the run was 218 MiB, with 16
 accounts. 2 GiB is nine times that. A file of 20 MiB brought it to
-424 MiB for a moment (section 5), a fifth of the limit. Large mailboxes,
+443 MiB for a moment (section 5), a fifth of the limit. Large mailboxes,
 PostgreSQL and other providers than IMAP were not measured, and the room
 is there for them.
 
