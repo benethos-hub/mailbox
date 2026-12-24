@@ -247,6 +247,16 @@ the items name.
   and the client (schema 33), changed with the name at the top of the
   tab Settings of the user's page, shown under the name in the list
   Users and the Overview, found by the search of the list
+- **The UI rework of 2026-12 ([UI.md](../mailbox-service/UI.md) 10)**,
+  decided 2026-12-12 to 2026-12-22, done: the times in the zone each
+  person chooses, a mail row of two lines with unread mail marked, the
+  pages of one account under Accounts, the layout on a phone, the page
+  Settings in groups and saved as one form, devices and passkeys of
+  the second factor alike, the password, the time zone and the own
+  addresses on a tab Settings of the own page, the keyboard and the
+  screen reader on every page. Checked in real browsers
+  (`packages/mailbox-service/tests/browser/`) and live in
+  `live/mailbox-service/ui.py`
 - **Connected apps through an authorization server (7.9)**,
   experimental ([EXPERIMENTAL.md](../EXPERIMENTAL.md)), done: the seam,
   Ory Hydra behind it, the settings, a token of a connection at the
