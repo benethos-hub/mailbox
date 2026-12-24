@@ -6,6 +6,7 @@ the audit is a block."""
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 import pytest
 from playwright.sync_api import Browser, Page, expect
@@ -33,20 +34,27 @@ def test_the_actions_of_a_row_stay_in_view_on_a_phone(
         expect(block).to_have_class("table-scroll")
 
 
+@pytest.mark.parametrize(("scheme", "least"), [("light", 16), ("dark", 12)])
 def test_the_shadow_beside_the_actions_is_painted(
-    browser: Browser, settings: Settings, services: Services
+    browser: Browser,
+    settings: Settings,
+    services: Services,
+    scheme: Literal["light", "dark"],
+    least: int,
 ) -> None:
     """Not the class alone: the pixels beside the actions are darker while
     the table goes on, in every browser. Chromium paints no box-shadow on
     a cell of a collapsed table."""
     with opened(browser, settings, services, PHONE) as (page, base, _):
+        page.emulate_media(color_scheme=scheme)
         page.goto(f"{base}/ui/accounts")
         cell = box_of(page, "main tbody td.actions")
-        beside = (cell["x"] - 12, cell["y"] + 2, 12, cell["height"] - 4)
+        # Under the text of the row: a light letter would count as well.
+        beside = (cell["x"] - 12, cell["y"] + cell["height"] - 6, 12, 4)
         shaded = painted(page, *beside)
         page.eval_on_selector(".table-scroll", "el => el.classList.remove('more')")
         plain = painted(page, *beside)
-        assert shaded.darker_than(plain) >= 16
+        assert shaded.darker_than(plain) >= least
 
 
 def test_a_table_that_fits_is_no_stop_of_the_keyboard(

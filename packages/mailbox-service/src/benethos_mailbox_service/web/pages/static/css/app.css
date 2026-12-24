@@ -45,6 +45,8 @@
   /* A menu that lies over the page, and a dialog. */
   --shadow-lifted: 0 6px 18px rgba(20, 33, 61, .14);
   --shadow-dialog: 0 6px 24px rgba(20, 33, 61, .18);
+  /* The edge of a table that goes on beside its actions. */
+  --shadow-edge: rgba(0, 0, 0, .16);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
 
@@ -73,6 +75,7 @@
     --shadow: none;
     --shadow-lifted: 0 6px 18px rgba(0, 0, 0, .5);
     --shadow-dialog: 0 6px 24px rgba(0, 0, 0, .6);
+    --shadow-edge: rgba(0, 0, 0, .55);
   }
 }
 /* The veil behind a dialog. Set on ::backdrop itself, since an engine
@@ -919,7 +922,7 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   tbody tr:hover > td.actions { background: var(--surface-2); }
   .table-scroll.more td.actions::before, .table-scroll.more th.actions::before {
     content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 10px;
-    background: linear-gradient(to left, rgb(0 0 0 / .16), transparent);
+    background: linear-gradient(to left, var(--shadow-edge), transparent);
     pointer-events: none;
   }
   .wide-only { display: none; }

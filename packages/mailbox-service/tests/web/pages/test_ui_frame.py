@@ -326,6 +326,16 @@ def test_every_class_a_template_names_is_styled() -> None:
     assert not unstyled, sorted(unstyled)
 
 
+def test_no_colour_stands_outside_the_tokens() -> None:
+    """A colour written where it is used has one value for both modes
+    (docs/mailbox-service/ui/look.md)."""
+    css = (STATIC_DIR / "css" / "app.css").read_text(encoding="utf-8")
+    rules = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    rules = re.sub(r"(?::root|::backdrop) \{[^}]*\}", "", rules)
+    found = re.findall(r":[^;{}]*(?:#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\()[^;]*;", rules)
+    assert found == []
+
+
 def test_no_template_marks_text_as_safe() -> None:
     """Everything a page shows is escaped. Markup a card needs comes from a
     macro, never from a string marked safe."""

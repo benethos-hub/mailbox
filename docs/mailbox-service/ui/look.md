@@ -11,7 +11,8 @@ Part of [UI.md](../UI.md): section 7.
   each with a soft background for tags and notices. Dark mode keeps the
   same tokens with dark values, chosen by the system. No colour of the
   stylesheet stands outside the tokens: the shadows of a menu and a
-  dialog (`--shadow-lifted`, `--shadow-dialog`) and the veil behind a
+  dialog (`--shadow-lifted`, `--shadow-dialog`), the one at the edge of
+  a table that goes on (`--shadow-edge`) and the veil behind a
   dialog (`--veil`, set on `::backdrop` itself) have dark values too.
 
   The tokens of `app.css`. Every text colour keeps 4.5:1 (WCAG AA for

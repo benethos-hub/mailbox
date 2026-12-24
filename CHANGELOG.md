@@ -928,6 +928,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`, `benethos-mailbox-agents`: in dark mode the
+  edge of a table that goes on beside its actions is seen on a phone.
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
