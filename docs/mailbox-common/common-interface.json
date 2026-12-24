@@ -1704,6 +1704,9 @@
     },
     "megabytes": {
       "signature": "(size: 'int') -> 'str'"
+    },
+    "named": {
+      "signature": "(size: 'int') -> 'str'"
     }
   },
   "benethos_mailbox_common.values.text": {

@@ -956,6 +956,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: the log line of a request too large for a
+  step of a sign-in names its bound, 64 KiB. It said 0 MiB. The answer to
+  the request named it right before.
 - `benethos-mailbox-service`: a stop ends within 100 seconds also while a
   mail server does not answer, and the log says that the service stopped.
   Docker ended it after ten seconds before, in the middle of the request.
