@@ -1312,6 +1312,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   fetches no file to attach from a URL of another host, as its networks
   have no way out, and shows the network to add for that.
   `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
+- The demo with the connector: Hydra refuses an app whose registration
+  names an address of a private range, such as in `jwks_uri`, and asks
+  no such address itself.
 - The demo with the connector: images whose MCP server has no program
   `oauth` are refused before anything is removed or started.
 - The security test takes its limits off again: it imports them into the

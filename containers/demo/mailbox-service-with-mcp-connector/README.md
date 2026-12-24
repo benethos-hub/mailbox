@@ -149,7 +149,10 @@ Caddy routes by path, and everything else answers `404`:
 Never public: the REST API under `/v1`, its metrics among it, `/health`
 of the service, and Hydra's admin API. The MCP server reaches the service
 on a network of the containers alone. The service reaches Hydra's
-admin API on a network the two share alone. Both databases and the
+admin API on a network the two share alone. Anyone may register an app
+at Hydra, and a registration may name addresses Hydra asks itself. It
+refuses those of a private range, so none of the containers beside it
+is reached that way. Both databases and the
 mail server sit on networks with no way out, and so do the service,
 the MCP server and Hydra. Caddy alone joins a network with a way out,
 for its port on the host, so a mail server added in the UI is one of

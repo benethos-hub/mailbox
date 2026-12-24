@@ -275,6 +275,18 @@ def test_the_readme_names_every_container() -> None:
     assert rows == set(services(_compose())) - {"tools"}
 
 
+def test_hydra_asks_no_address_of_the_inner_network() -> None:
+    """Anyone may register, and a registration may name addresses Hydra
+    asks itself. Both its containers run with the same settings."""
+    compose = _compose()
+    public = block(compose, "hydra-public")
+
+    assert 'CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES: "true"' in public
+    assert "PRIVATE_IP_EXCEPTION" not in compose
+    assert "environment: &hydra-environment" in public
+    assert "environment: *hydra-environment" in block(compose, "hydra-admin")
+
+
 @pytest.fixture
 def made(tmp_path: Path) -> Path:
     """A copy of the folder with a stand-in for docker beside it."""
