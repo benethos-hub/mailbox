@@ -66,6 +66,16 @@ def test_the_context_verifies_the_host_name_on_any_address() -> None:
         assert wrapped.server_hostname == "imap.example.org"
 
 
+def test_the_context_checks_a_certificate_as_the_http_clients_do() -> None:
+    """One mail server is reached by several protocols: its certificate
+    counts for all of them, or for none."""
+    default = ssl.create_default_context()
+    context = tls_context("imap.example.org")
+    assert context.verify_flags == default.verify_flags
+    assert context.options == default.options
+    assert context.minimum_version == default.minimum_version
+
+
 @pytest.mark.parametrize("security", ["tls", "starttls"])
 def test_imap_connects_to_the_picked_address(security: str) -> None:
     server = Server("imap.example.org", 993, security, pick=pick)

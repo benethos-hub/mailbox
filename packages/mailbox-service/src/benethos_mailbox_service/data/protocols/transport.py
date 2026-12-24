@@ -99,11 +99,14 @@ def _system_context(file: str | None, folder: str | None) -> ssl.SSLContext:
 
 
 def tls_context(host: str, line: Line | None = None) -> ssl.SSLContext:
-    """A client context as ``ssl.create_default_context`` makes it, that
-    checks the certificate of ``host`` even on a connection to an address.
+    """A client context that checks a certificate as ``system_context``
+    does, but that of ``host`` even on a connection to an address.
     ``line`` hears of the socket."""
     context = _NamedContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_default_certs()
+    # Python sets them in ``create_default_context`` alone: since 3.13 a
+    # chain has to follow RFC 5280.
+    context.verify_flags = system_context().verify_flags
     context.name = host
     context.line = line or Line()
     context.sslsocket_class = _TlsSocket
