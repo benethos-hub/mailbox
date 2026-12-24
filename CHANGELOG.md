@@ -1904,6 +1904,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   proxy on its own machine alone, whatever the variable
   `FORWARDED_ALLOW_IPS` says. That variable of the web server is named in
   no document and decided it before.
+- `benethos-mailbox-mcp`: over HTTP the address of the server works with a
+  slash at its end as well, such as `https://mcp.example.org/mcp/`. It was
+  answered with a redirect, which behind a proxy on another machine led to
+  `http://`. Any other path with a slash too many is a 404.
 
 ## [0.19.0] - 2026-12-20
 

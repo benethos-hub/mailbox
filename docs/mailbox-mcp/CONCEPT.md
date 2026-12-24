@@ -31,7 +31,10 @@ every client alike. Host and Origin are checked against DNS rebinding.
 On an address other hosts reach, such as `0.0.0.0`, it does not start
 without the bearer token and a list of allowed hosts or origins
 (**decided 2026-11-10**). A catalogue starts without them, since it
-runs no tool but `server_status`. At
+runs no tool but `server_status`. The address is served with a slash at
+its end and without one, behind the same checks, and no answer of any
+program is a redirect to another form of a path: behind a proxy on
+another machine it would name `http`. At
 start it asks `/v1/health` for the service's version and `/v1/me` what
 its user may do, and only those tools exist.
 It asks again while it runs and tells its clients when they change

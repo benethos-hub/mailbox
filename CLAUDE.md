@@ -126,10 +126,10 @@ alone. Before a change in a package, read its file as well as this one:
   one reads, sends, changes and deletes: [docs/LIVE.md](docs/LIVE.md).
   - `uv run python live/mailbox-service/smoke.py [--show] [--wrong-password]`:
     read-only.
-  - `uv run python live/mailbox-service/changes.py [--keep]`: mail between the two test
-    accounts, the change feed and a webhook.
+  - `uv run python live/mailbox-service/changes.py [--keep] [--show]`:
+    mail between the two test accounts, the change feed and a webhook.
   - `MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/register.py
-    [--own-service]`: the test accounts in a running service.
+    [--own-service] [--show]`: the test accounts in a running service.
   - `uv run python live/mailbox-mcp/mcp_stdio.py` and `live/mailbox-mcp/mcp_http.py`: the MCP
     server over stdio and over streamable HTTP.
   - `uv run python live/mailbox-mcp/mcp_passthrough.py`: the MCP server's
@@ -144,7 +144,7 @@ alone. Before a change in a package, read its file as well as this one:
     `LIVE_DOCKER_SHELL`, the SDK's own client signed in through Caddy.
   - `uv run python live/mailbox-service/ui.py`: the configuration UI.
   - `uv run python live/mailbox-service/microsoft.py [--connect] [--project] [--large]
-    [--marks] [--outbox-draft]`: the Microsoft test account.
+    [--marks] [--outbox-draft] [--show]`: the Microsoft test account.
   - `uv run python live/mailbox-service/gmail.py [--connect]`: the Gmail test account.
   - `uv run python live/mailbox-service/pop3.py`, `live/mailbox-service/jmap.py` and `live/mailbox-service/imap.py`:
     the test mail server in a container.
@@ -621,12 +621,13 @@ demos count as confirmed test accounts for golden rule 1.
 
 - Commit only when the user asks. Clear, descriptive messages.
 - `main` is protected: no direct push, no force push, a linear history,
-  and every CI job but `coverage-badge`, `codeql`, `dockerfile-lint` and
-  `browser` must pass. Most are the organisation's reusable workflows, named
+  and every CI job but `coverage-badge`, `codeql`, `dockerfile-lint`,
+  `alert-rules` and `browser` must pass. Most are the organisation's reusable workflows, named
   `<job> / <name>`, such as `test / Python 3.15`, `lowest-mcp / Python 3.11`,
   `audit / Dependency audit` and `brand / Brand assets`. `codeql` and
   `dockerfile-lint` file what they find under Security, Code scanning, and a
-  merge does not wait for them, nor for `browser`, the UI in real browsers.
+  merge does not wait for them, nor for `browser`, the UI in real browsers,
+  nor for `alert-rules`, the alerts the service ships.
   Every change reaches `main` as a pull request.
 - The flow: a branch per work stream, created before the first edit.
   Commit, push the branch, open the pull request with `gh pr create`.
