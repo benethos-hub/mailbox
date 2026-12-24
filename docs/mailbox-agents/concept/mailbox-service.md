@@ -206,7 +206,9 @@ Stalwart, on the test account:
 - `get_me` answers the agents' user exactly the one account it is
   granted, the test account (measured 2026-11-18). `list_accounts` answers it `200` with no
   account at all: it belongs to the group `accounts.read`, which an agent
-  is not granted. So the accounts an agent works on come from `get_me`.
+  is not granted. So the accounts an agent works on come from `get_me`:
+  those that name `list_all_changes` among their operations. The feed
+  leaves any other out without a word.
   Without `ACCOUNTS` a backfill looks in the folders of each of them, so
   an account whose inbox and sent mail are empty is not left out.
 
