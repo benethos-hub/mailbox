@@ -938,6 +938,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   runs on a host with Python 3.13 or later. Its certificate authority
   lacked the two extensions Python asks for since then, and the setup
   ended where it put the invented mail into the mailbox.
+- `benethos-mailbox-service`: when Microsoft puts off some lookups of a
+  search or of a sync, they are asked again. The search kept ids that
+  end with the next move, and the sync read the messages as gone.
+- `benethos-mailbox-service`: the first sync of a folder of a Microsoft
+  account reads 250 messages with a request, not ten.
+- `benethos-mailbox-service`: a list of a Microsoft account read page by
+  page skips no mail and gives none twice when mail is removed or
+  arrives in between. After one mail of the first page was put in the
+  trash, the next page left one out. A search with text (`q`, `from`,
+  `to`, `subject`) still follows Graph's own pages. A `next_cursor` of a
+  Microsoft list from an earlier version answers `400 bad_request`.
 - `benethos-mailbox-service`: Connect says in words which sources it asked
   about an address and what each answered, in a table with a head.
 - `benethos-mailbox-service`: **Look in the mailbox** on the page of an

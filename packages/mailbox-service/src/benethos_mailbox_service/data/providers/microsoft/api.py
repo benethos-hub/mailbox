@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from typing import Any, TypeVar
 from urllib.parse import urlsplit
 
@@ -49,6 +49,12 @@ VERSION = "/v1.0"
 PAGE_SIZE = 250
 # Requests in one JSON batch, Graph's limit.
 BATCH_SIZE = 20
+# Requests of a batch Graph put off (429) are asked again this often at
+# most, after the wait it names or a growing pause, and not at all when it
+# asks for more than BATCH_WAIT seconds: a caller waits for the answer.
+BATCH_TRIES = 3
+BATCH_PAUSE = 1.0
+BATCH_WAIT = 10.0
 # The bytes of one PUT to an upload session: a multiple of 320 KiB, below
 # the 4 MB Graph takes per request.
 UPLOAD_RANGE = 10 * 320 * 1024
@@ -89,11 +95,13 @@ class Graph(TokenApi):
         json_body: Any = None,
         content: bytes | None = None,
         content_type: str | None = None,
+        prefer: str | None = None,
         sends: bool = False,
     ) -> Answer:
         """One Graph request. ``path`` below ``/v1.0``, e.g. ``/me/messages``.
         While Graph asked to be left alone, nothing is sent. A change
         Exchange refuses as a conflict goes again after a pause.
+        ``prefer``: a preference beside the one for immutable ids.
         ``sends``: the request sends a mail (``of_a_send``)."""
         self._rested("microsoft")
         tries = CONFLICT_TRIES if method == "PATCH" else 1
@@ -101,7 +109,7 @@ class Graph(TokenApi):
             if attempt:
                 await self._sleep(backoff(attempt - 1, base=CONFLICT_PAUSE))
             answer = await self._signed(
-                method, path, params, json_body, content, content_type
+                method, path, params, json_body, content, content_type, prefer
             )
             if answer.ok or _code(answer) != CONFLICT:
                 break
@@ -123,12 +131,14 @@ class Graph(TokenApi):
         json_body: Any,
         content: bytes | None,
         content_type: str | None,
+        prefer: str | None,
     ) -> Answer:
         """One request with the access token and the preference for
         immutable ids, the token renewed once where Graph refuses it."""
+        preferred = f"{IMMUTABLE_IDS}, {prefer}" if prefer else IMMUTABLE_IDS
 
         def send(token: str) -> Awaitable[Answer]:
-            headers = {"Authorization": f"Bearer {token}", "Prefer": IMMUTABLE_IDS}
+            headers = {"Authorization": f"Bearer {token}", "Prefer": preferred}
             if content_type:
                 headers["Content-Type"] = content_type
             return self._http.request(
@@ -167,32 +177,70 @@ class Graph(TokenApi):
         batch. The body of each answered with 200, by its index.
         ``batch`` names what the bodies are, e.g. ``Batch[Message]``. Each
         URL passes the check of a path any single request passes: inside
-        the body of ``$batch`` no other check sees it."""
+        the body of ``$batch`` no other check sees it. Graph throttles the
+        requests of a batch one by one: those it puts off are asked again,
+        and where it keeps putting them off, the whole ends as a request
+        put off does, for a missing body would read as nothing there."""
         for url in urls:
             refuse_dot_segments(f"{GRAPH}{VERSION}{url}")
         bodies: dict[int, T] = {}
+        later: list[tuple[int, str]] = []
+        rest = 0.0
         for chunk in batched(list(enumerate(urls)), BATCH_SIZE):
-            requests = [
-                {
-                    "id": str(n),
-                    "method": "GET",
-                    "url": url,
-                    "headers": {"Prefer": IMMUTABLE_IDS},
-                }
-                for n, url in chunk
-            ]
-            answer = await self.read(
-                batch, "POST", "/$batch", json_body={"requests": requests}
-            )
-            asked = {str(n): n for n, _ in chunk}
-            for reply in answer.responses:
-                if reply.id not in asked:
-                    raise ProviderError(
-                        "microsoft answered a request of a batch nobody made"
-                    )
-                if reply.status == 200 and reply.body is not None:
-                    bodies[asked[reply.id]] = reply.body
+            put_off, wait = await self._batched(chunk, batch, bodies)
+            later += put_off
+            rest = max(rest, wait)
+        for attempt in range(BATCH_TRIES - 1):
+            if not later or rest > BATCH_WAIT:
+                break
+            await self._sleep(rest or backoff(attempt, base=BATCH_PAUSE))
+            log.debug("microsoft put off %d requests of a batch", len(later))
+            again, later, rest = later, [], 0.0
+            # One after the other: a mailbox takes few at the same time.
+            for one in again:
+                put_off, wait = await self._batched([one], batch, bodies)
+                later += put_off
+                rest = max(rest, wait)
+        if later:
+            self._rest(rest)
+            raise rules.resting("microsoft asked to wait", rest or BATCH_PAUSE)
         return bodies
+
+    async def _batched(
+        self,
+        chunk: Sequence[tuple[int, str]],
+        batch: type[Batch[T]],
+        bodies: dict[int, T],
+    ) -> tuple[list[tuple[int, str]], float]:
+        """One JSON batch, its bodies into ``bodies``. Answers the requests
+        Graph put off, and the longest wait it asked for."""
+        requests = [
+            {
+                "id": str(n),
+                "method": "GET",
+                "url": url,
+                "headers": {"Prefer": IMMUTABLE_IDS},
+            }
+            for n, url in chunk
+        ]
+        answer = await self.read(
+            batch, "POST", "/$batch", json_body={"requests": requests}
+        )
+        asked = {str(n): (n, url) for n, url in chunk}
+        put_off: list[tuple[int, str]] = []
+        rest = 0.0
+        for reply in answer.responses:
+            if reply.id not in asked:
+                raise ProviderError(
+                    "microsoft answered a request of a batch nobody made"
+                )
+            if reply.status == 429:
+                put_off.append(asked[reply.id])
+                headers = {k.lower(): v for k, v in (reply.headers or {}).items()}
+                rest = max(rest, Answer(429, b"", headers).retry_after)
+            elif reply.status == 200 and reply.body is not None:
+                bodies[asked[reply.id][0]] = reply.body
+        return put_off, rest
 
     async def upload(self, url: str, data: bytes) -> None:
         """A file in ranges, in order, to an upload session's own URL. It

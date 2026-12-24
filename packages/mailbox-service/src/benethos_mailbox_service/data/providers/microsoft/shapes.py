@@ -112,6 +112,7 @@ class BatchReply(wire.CamelShape, Generic[T]):
 
     id: str
     status: int
+    headers: Annotated[dict[str, str] | None, wire.OrNone] = None
     body: Annotated[T | None, wire.OrNone] = None
 
 

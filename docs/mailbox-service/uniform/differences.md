@@ -71,7 +71,11 @@ it is.
 - **On Microsoft, `q`, `from`, `to` or `subject` switch the list to
   Graph's `$search`.** `unread`, `starred` and `has_attachments=false`
   are then checked after each page, so a page can come back short or
-  empty with a `next_cursor`.
+  empty with a `next_cursor`. The next page of such a search is Graph's
+  own, which takes no filter by time beside the text. It may pass a
+  message over, or give one twice, when mail left or arrived between
+  two pages. Every other list on Microsoft goes on after the message it
+  gave last (2026-12-24), and none is.
 - **A cursor is bound to the folder and the search.** Another list's
   cursor answers `400 bad_request`.
 - **A list counts attachments as `get_message` does**, from IMAP's

@@ -269,9 +269,19 @@ class FakeGmail:
             found = [m for m in found if not {"TRASH", "SPAM"} & set(m["labelIds"])]
         for term in shlex.split(query.get("q", [""])[0]):
             found = [m for m in found if _matches(m, term)]
-        named = [{"id": m["id"], "threadId": m["threadId"]} for m in found]
-        answer = _page("messages", named, query)
-        return _ok({"resultSizeEstimate": len(found), **answer})
+        # Its token names a place in time, no count from the top: a message
+        # removed or new before it moves no other (measured 2026-12-24).
+        before = int(query.get("pageToken", ["0"])[0])
+        left = [m for m in found if not before or int(m["internalDate"]) < before]
+        page = left[: int(query.get("maxResults", ["100"])[0])]
+        answer: dict[str, Any] = {"resultSizeEstimate": len(found)}
+        if page:
+            answer["messages"] = [
+                {"id": m["id"], "threadId": m["threadId"]} for m in page
+            ]
+        if len(page) < len(left):
+            answer["nextPageToken"] = page[-1]["internalDate"]
+        return _ok(answer)
 
     def _get(self, message_id: str, query: dict[str, list[str]]) -> httpx.Response:
         found = self.messages.get(message_id)

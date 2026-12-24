@@ -59,6 +59,11 @@ class FakeGraph(FileCalls):
         self.delta_links: dict[str, tuple[str, int, frozenset[str]]] = {}
         # Messages per page of a delta answer.
         self.delta_page = 50
+        # Graph may put fewer messages on a page than asked for.
+        self.most_per_page = 1000
+        # The next requests inside a batch that are put off, each with the
+        # seconds to wait.
+        self.put_off: list[int] = []
 
     # --- setting up -----------------------------------------------------------------
 
@@ -152,6 +157,13 @@ class FakeGraph(FileCalls):
         replies = []
         for one in json.loads(request.content)["requests"]:
             assert len(json.loads(request.content)["requests"]) <= 20
+            if self.put_off:
+                wait = {"Retry-After": str(self.put_off.pop(0))}
+                error = {"error": {"code": "TooManyRequests"}}
+                replies.append(
+                    {"id": one["id"], "status": 429, "headers": wait, "body": error}
+                )
+                continue
             inner = httpx.Request(
                 one["method"],
                 f"https://graph.microsoft.com/v1.0{one['url']}",
@@ -315,8 +327,9 @@ class FakeGraph(FileCalls):
                 )
             ]
         found = sorted(found, key=lambda m: m["receivedDateTime"], reverse=True)
+        # Its next page counts from the top (measured 2026-12-24).
         skip = int(query.get("$skip", "0"))
-        top = int(query.get("$top", "10"))
+        top = min(int(query.get("$top", "10")), self.most_per_page)
         page = [_selected(m, query) for m in found[skip : skip + top]]
         if "$search" in query:
             # As seen live: search ignores the immutable id preference.

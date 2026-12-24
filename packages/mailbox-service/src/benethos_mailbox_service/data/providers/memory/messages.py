@@ -33,16 +33,25 @@ def list_messages(
         for m in store.messages
         if _within(m, folder_id, store.folders) and _matches(m, search)
     ]
-    try:
-        start = int(cursor) if cursor else 0
-    except ValueError:
-        raise rules.invalid_cursor() from None
+    start = _start([m.id for m in found], cursor) if cursor else 0
     chunk = found[start : start + limit]
-    more = start + limit < len(found)
+    end = start + limit
     return Page[MessageSummary](
         items=[_summary(m) for m in chunk],
-        next_cursor=str(start + limit) if more else None,
+        next_cursor=f"{end} {chunk[-1].id}" if end < len(found) else None,
     )
+
+
+def _start(ids: list[str], cursor: str) -> int:
+    """Where the page after ``cursor`` starts: after its message, and at
+    its position when that message is gone."""
+    position, _, last = cursor.partition(" ")
+    if last in ids:
+        return ids.index(last) + 1
+    try:
+        return int(position)
+    except ValueError:
+        raise rules.invalid_cursor() from None
 
 
 def summaries(store: Store, message_ids: list[str]) -> dict[str, MessageSummary]:

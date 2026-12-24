@@ -10,6 +10,7 @@ keywords. Graph has no place for them: setting or taking one off answers
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from ....errors import BadRequestError, NotSupportedError
@@ -225,9 +226,12 @@ def _quoted(value: str) -> str:
     return '"' + value.strip() + '"'
 
 
-def query(search: MessageFilter | None) -> tuple[dict[str, str], MessageFilter | None]:
+def query(
+    search: MessageFilter | None, before: datetime | None = None
+) -> tuple[dict[str, str], MessageFilter | None]:
     """Graph's query parameters for a search, and what is left to check on
-    each result because Graph cannot combine it.
+    each result because Graph cannot combine it. ``before`` keeps to what
+    came before that moment, in a search without text.
 
     Without text: ``$filter`` and ``$orderby``, newest first. Graph wants
     the ordered property first in the filter, hence the always-true date.
@@ -239,7 +243,7 @@ def query(search: MessageFilter | None) -> tuple[dict[str, str], MessageFilter |
     texts = _texts(search)
     if texts:
         return _searched(search, texts)
-    return _filtered(search), None
+    return _filtered(search, before), None
 
 
 def _texts(search: MessageFilter) -> list[str]:
@@ -277,7 +281,7 @@ def _searched(
     return {"$search": '"' + " ".join(t.replace('"', "'") for t in texts) + '"'}, rest
 
 
-def _filtered(search: MessageFilter) -> dict[str, str]:
+def _filtered(search: MessageFilter, before: datetime | None) -> dict[str, str]:
     """``$filter`` and ``$orderby``, newest first."""
     filters = ["receivedDateTime ge 1900-01-01T00:00:00Z"]
     if search.after:
@@ -288,6 +292,8 @@ def _filtered(search: MessageFilter) -> dict[str, str]:
         filters.append(
             f"receivedDateTime lt {rules.utc_stamp(rules.day_start(search.before))}"
         )
+    if before is not None:
+        filters.append(f"receivedDateTime lt {rules.utc_stamp(before)}")
     if search.unread is not None:
         filters.append(f"isRead eq {'false' if search.unread else 'true'}")
     if search.starred is not None:
