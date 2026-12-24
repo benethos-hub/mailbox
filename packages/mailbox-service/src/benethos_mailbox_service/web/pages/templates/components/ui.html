@@ -39,8 +39,9 @@
 {% macro copy_button(target, label="Copy") %}<button class="small icon-btn" type="button" data-copy="{{ target }}" title="{{ label }}" aria-label="{{ label }}">{{ _svg("clipboard") }}<span class="word">Copy</span></button>{% endmacro %}
 
 {# A time in a list: under a day ago as "3 minutes ago", older as date
-   and time. The full stamp is always the tooltip. #}
-{% macro ago(value) %}{% if value %}<time datetime="{{ value.isoformat() }}" title="{{ value | when }}">{{ value | ago }}</time>{% else %}—{% endif %}{% endmacro %}
+   and time. The full stamp is always the tooltip. ``never``: what stands
+   where there is none yet. #}
+{% macro ago(value, never="—") %}{% if value %}<time datetime="{{ value.isoformat() }}" title="{{ value | when }}">{{ value | ago }}</time>{% else %}{{ never }}{% endif %}{% endmacro %}
 
 {# The line under a detail page's heading: where the page sits.
    ``trail``: (label, url) pairs, the last one the page itself. #}

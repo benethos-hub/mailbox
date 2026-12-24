@@ -93,7 +93,7 @@
 {% call facts("Sign-in", tags=state) %}
   {% call fact("To the UI") %}{% if not user.ui_sign_in %}off: an API user, tokens only{% elif sign_in.must_change %}with a password set for it, to change at the next sign-in{% elif sign_in.has_password %}with a password{% else %}not possible: no password yet{% endif %}{% if can_update and not is_me %} · <a href="/ui/users/{{ user.id }}?tab=rights#sign-in">Change</a>{% endif %}{% if is_me and user.ui_sign_in %} · <a href="/ui/users/{{ user.id }}?tab=settings">Change your password</a>{% endif %}{% endcall %}
   {% if user.ui_sign_in %}{% call fact("Second factor") %}{% if sign_in.second_factor %}<span class="tag ok">on</span> a code or a passkey after the password{% else %}off{% endif %}{% if is_me %} · <a href="/ui/second-factor">{% if sign_in.second_factor %}Your devices{% else %}Set up a second factor{% endif %}</a>{% endif %}{% endcall %}{% endif %}
-  {{ fact("Last sign-in", sign_in.last_sign_in_at | when) }}
+  {{ fact("Last sign-in", sign_in.last_sign_in_at | when if sign_in.last_sign_in_at or not user.ui_sign_in else "not yet") }}
 {% endcall %}
 
 {% if not is_me and can_set_password and user.ui_sign_in %}
@@ -129,7 +129,7 @@
             <td class="name">{{ device.name }}</td>
             <td>Authenticator app</td>
             <td>{{ ago(device.created_at) }}</td>
-            <td>{{ ago(device.last_used_at) }}</td>
+            <td>{{ ago(device.last_used_at, "not yet") }}</td>
             <td class="actions">
               {% if can_remove_device %}{{ action("/ui/users/" ~ user.id ~ "/second-factor/totp/" ~ device.id ~ "/remove", "Remove", confirm="Remove the device " ~ device.name ~ " of " ~ user.name ~ "? Its codes stop working. The user's sessions end.", cls="small danger", icon="trash", alone=True, name="Remove " ~ device.name) }}{% endif %}
             </td>
@@ -140,7 +140,7 @@
             <td class="name">{{ key.name }}</td>
             <td>Passkey</td>
             <td>{{ ago(key.created_at) }}</td>
-            <td>{{ ago(key.last_used_at) }}</td>
+            <td>{{ ago(key.last_used_at, "not yet") }}</td>
             <td class="actions">
               {% if can_remove_passkey %}{{ action("/ui/users/" ~ user.id ~ "/second-factor/passkeys/" ~ key.id ~ "/remove", "Remove", confirm="Remove the passkey " ~ key.name ~ " of " ~ user.name ~ "? It no longer signs them in. The user's sessions end.", cls="small danger", icon="trash", alone=True, name="Remove " ~ key.name) }}{% endif %}
             </td>
@@ -202,7 +202,7 @@
             <td class="name">{{ token.name }}<span class="sub mono">{{ token.id[:16] }}…</span></td>
             <td>{{ ago(token.created_at) }}</td>
             <td>{{ token.expires_at | when if token.expires_at else "never" }}</td>
-            <td>{{ ago(token.last_used_at) if token.last_used_at else "not yet" }}</td>
+            <td>{{ ago(token.last_used_at, "not yet") }}</td>
             <td>{% if state == "active" %}<span class="tag ok">active</span>{% else %}<span class="tag">{{ state }}</span>{% endif %}</td>
             <td class="actions">
               {% if can_revoke and state == "active" %}{{ action("/ui/users/" ~ user.id ~ "/tokens/" ~ token.id ~ "/revoke", "Revoke", confirm="Revoke the token " ~ token.name ~ "? Whoever uses it is locked out at once.", cls="small danger", icon="slash-circle", alone=True, name="Revoke " ~ token.name) }}{% endif %}

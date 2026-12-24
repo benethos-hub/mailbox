@@ -212,6 +212,7 @@ def test_the_first_device_shows_a_qr_code_then_the_recovery_codes_once(
     again = app_client.get("/ui/second-factor").text
     assert codes[0] not in again
     assert '<td class="name">Phone</td>' in again and "10 left" in again
+    assert "<td>not yet</td>" in again
     # The session that set it up carries on.
     assert app_client.get("/ui").status_code == 200
 

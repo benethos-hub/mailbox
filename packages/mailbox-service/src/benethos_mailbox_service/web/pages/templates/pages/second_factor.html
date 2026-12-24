@@ -71,7 +71,7 @@
           <tr>
             <td class="name">{{ device.name }}</td>
             <td>{{ ago(device.created_at) }}</td>
-            <td>{{ ago(device.last_used_at) }}</td>
+            <td>{{ ago(device.last_used_at, "not yet") }}</td>
             <td class="actions">
               {{ toggle("rename-" ~ device.id, "Rename", "pencil", name="Rename " ~ device.name) }}
               {{ dialog_button("remove-" ~ device.id, "Remove", name="Remove " ~ device.name) }}
@@ -107,7 +107,7 @@
           <tr>
             <td class="name">{{ key.name }}</td>
             <td>{{ ago(key.created_at) }}</td>
-            <td>{{ ago(key.last_used_at) }}</td>
+            <td>{{ ago(key.last_used_at, "not yet") }}</td>
             <td class="actions">
               {{ toggle("rename-" ~ key.id, "Rename", "pencil", name="Rename " ~ key.name) }}
               {{ dialog_button("remove-" ~ key.id, "Remove", name="Remove " ~ key.name) }}

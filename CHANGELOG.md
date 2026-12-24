@@ -931,6 +931,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: a device or a passkey never used and a user
+  who never signed in read "not yet" in the UI, as a token does. They
+  showed a dash.
 - `benethos-mailbox-service`: a screen reader names the setting of a switch
   on the page Settings and the file each tick of a draft removes.
 - `benethos-mailbox-service`: the pages name the credential of an account
