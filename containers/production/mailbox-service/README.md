@@ -1,6 +1,6 @@
 # <img src="../../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Mailbox in operation
 
-> **Beta, version 0.19.0.** Usable with real accounts. A breaking change
+> **Beta, version 0.20.0.** Usable with real accounts. A breaking change
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
@@ -63,7 +63,7 @@ mkdir -p mailbox/caddy.d && cd mailbox
 for file in compose.yaml Caddyfile .env.example service.env.example setup.sh README.md \
     mcp.yaml compose.override.yaml.example caddy.d/mcp.caddy.example \
     caddy.d/metrics.caddy.example; do
-  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/v0.19.0/containers/production/mailbox-service/$file"
+  curl -fsSL -o "$file" "https://raw.githubusercontent.com/benethos-hub/mailbox/v0.20.0/containers/production/mailbox-service/$file"
 done
 ```
 
@@ -83,7 +83,7 @@ The same by hand, from this folder:
 
 ```sh
 cp .env.example .env && chmod 600 .env          # then edit it
-IMAGE=ghcr.io/benethos-hub/benethos-mailbox-service:0.19.0
+IMAGE=ghcr.io/benethos-hub/benethos-mailbox-service:0.20.0
 
 mkdir -p caddy.d secrets/mcp secrets/tls && chmod 700 secrets secrets/mcp
 docker run --rm "$IMAGE" keys generate > secrets/master_key

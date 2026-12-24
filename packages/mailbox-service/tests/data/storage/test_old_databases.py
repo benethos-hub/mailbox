@@ -36,6 +36,7 @@ SEEDED = {
     27: "0.16.0 to 0.17.2",
     28: "0.18.0 and 0.18.1",
     29: "0.19.0",
+    35: "0.20.0",
 }
 # The last schema the old steps of a file make. The revisions make those
 # after it.

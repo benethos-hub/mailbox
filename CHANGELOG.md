@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
 ### Added
 - The demo with the connector: `MAILBOX_DEMO_FILES=1` adds five mails
   with an invented PDF of 1, 3, 10 and 20 MiB and one byte above 20 MiB,
@@ -340,7 +342,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `oauth`. A file of CAs changed under the same name is read at the next
   start.
 - The live setup of the agents: its model gateway follows LiteLLM's LTS
-  line, `ghcr.io/berriai/litellm:1.108.34-lts`, where it ran 1.114.2,
+  line, `ghcr.io/berriai/litellm:1.108.35-lts`, where it ran 1.114.2,
   and still runs without the rights of root. A setup made before takes
   it with `docker compose up -d` or a run of `setup.sh`.
 - `benethos-mailbox-agents`: a hand-over with `"include": ["text"]` cuts
@@ -827,9 +829,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   open the list again.
 - `benethos-mailbox-mcp`: the patch window of pypdfium2 moves to 5.16,
   whose PDFium 8216 draws the pages of a PDF. The image installs 5.16.0.
-- The images of the service and of the agents install fastapi 0.168.4 from
-  the lockfile, the image of the service publicsuffixlist
-  1.1.2.20261223, the image of the MCP server mcp 2.4.1.
+- The images of the service and of the agents install fastapi 0.168.4
+  and psycopg 3.3.11 from the lockfile, the image of the service
+  publicsuffixlist 1.1.2.20261224, the image of the MCP server mcp 2.4.1
+  with httpx2 and httpcore2 2.18.2.
 - `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
   answer. Then the connection is closed. A stream that stays open is held
   to it for each message, not for the time between two.
@@ -6260,7 +6263,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/benethos-hub/mailbox/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/benethos-hub/mailbox/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...v0.18.0
