@@ -358,12 +358,12 @@ def test_every_field_is_named_by_its_setting(
     ):
         named = re.findall(r'aria-label="([^"]*)"', value)
         for control in re.findall(r'<(?:input|select) [^>]*name="s\.[^>]*>', value):
-            if "data-list-new" in control or "data-tick" in control:
+            if "data-tick" in control:
                 continue
-            kinds.add(control.split()[1])
+            kinds.add("new" if "data-list-new" in control else control.split()[1])
             said = re.search(r'aria-label="([^"]*)"', control)
             assert said is not None, control
             assert label.strip() in said[1], control
         if "data-tick" in value:
             assert label.strip() in named, label
-    assert 'type="checkbox"' in kinds and len(kinds) > 1
+    assert {'type="checkbox"', "new"} < kinds
