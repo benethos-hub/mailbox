@@ -275,6 +275,12 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   server raises itself says what kind it was, never the message: "the
   arguments were refused", "the PDF took too long", "the attachment is
   too large", "another file is handed over" or "no thread".
+- `WARNING` when the body of a mail or the text of an attachment is left
+  out, because no text can be made of its HTML. It names the account,
+  the mail and the attachment by their ids and the kind of the error,
+  never a word of the mail.
+- `WARNING` over HTTP when a client did not take its answer within 60
+  seconds. Its connection is closed.
 - `INFO` for each file a tool attached by its `source`: read from disk,
   with its bytes, or fetched, with the scheme, the host, the bytes and
   the milliseconds. `INFO` for a file not fetched: the scheme, the host
