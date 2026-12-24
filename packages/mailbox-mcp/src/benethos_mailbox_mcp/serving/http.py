@@ -13,7 +13,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ..callers import Callers, Protected
 from ..settings import Base
@@ -46,15 +46,34 @@ def http_app(
     """The app of ``server``: behind the door of its ``callers`` in
     pass-through and in the program oauth (``protected``), else behind the
     guard of ``token`` where one is set. Its answers are written in
-    pieces, each for so long (``writing``)."""
-    app: ASGIApp = server.streamable_http_app(
+    pieces, each for so long (``writing``). ``path`` is served with a
+    slash at its end and without one, and no path is redirected."""
+    built = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
+    # A redirect names the scheme of the request, which behind a proxy on
+    # another machine is http.
+    built.router.redirect_slashes = False
+    app: ASGIApp = built
     if callers is not None:
         app = caller_door(app, callers, protected, security=security)
     elif token is not None:
         app = bearer_middleware(app, token)
-    return in_pieces(app)
+    return in_pieces(_one_address(app, path))
+
+
+def _one_address(app: ASGIApp, path: str) -> ASGIApp:
+    """``app``, asked for ``path`` where the request names it with a slash
+    too many or too few at its end. It stands before the door, which so
+    sees one address."""
+    other = path.removesuffix("/") if path.endswith("/") else f"{path}/"
+
+    async def served(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == other:
+            scope = {**scope, "path": path}
+        await app(scope, receive, send)
+
+    return served
 
 
 def run_http(app: ASGIApp, *, host: str, port: int, log_level: str) -> None:
@@ -69,8 +88,9 @@ def run_http(app: ASGIApp, *, host: str, port: int, log_level: str) -> None:
         log_level=log_level.lower(),
         log_config=None,
         # Named always: handed None, uvicorn reads a variable of its own,
-        # FORWARDED_ALLOW_IPS, that no document names. The scheme a proxy
-        # names is that of the address a slash too many is redirected to.
+        # FORWARDED_ALLOW_IPS, that no document names. No answer depends
+        # on what a proxy names, the address of a caller in uvicorn's own
+        # lines does.
         forwarded_allow_ips=LOCAL_PROXY,
     )
     uvicorn.Server(config).run()
