@@ -1,7 +1,8 @@
 """The memory limits of containers/: every container of the service has
 2 GiB and every container of the MCP server 1 GiB, in the folders an
 operator runs, in the demos and in development. A limit is a net for
-the host, not a sizing: docs/mailbox-service/SIZING.md."""
+the host, not a sizing: docs/mailbox-service/SIZING.md. And how long
+Docker waits at a stop, held to what the service takes to end."""
 
 from __future__ import annotations
 
@@ -9,6 +10,9 @@ import re
 from pathlib import Path
 
 import pytest
+
+from benethos_mailbox_service.cli import serve
+from benethos_mailbox_service.data.providers import mailserver
 
 from .compose_helpers import CONTAINERS, block, compose_files, section, services
 from .repository_helpers import ROOT, job_of, read
@@ -56,6 +60,7 @@ IMAGES = {
 
 
 Resolved = dict[str, str | None]
+KEYS = ("image", "mem_limit", "memswap_limit", "restart", "stop_grace_period")
 
 
 def _key(lines: str, key: str, depth: int = 4) -> str | None:
@@ -87,7 +92,7 @@ def _extended(lines: str, depth: int) -> tuple[str | None, str] | None:
 
 
 def _resolved(path: Path, service: str) -> Resolved:
-    """The image, the limit and the restart of a service: its own, those
+    """The keys of ``KEYS`` a service has: its own, those
     of the anchor it merges, or what it takes over from the service it
     extends. A form this reader does not follow fails: left out, the
     service would pass without a limit."""
@@ -95,10 +100,7 @@ def _resolved(path: Path, service: str) -> Resolved:
     assert service in services(text), f"{path} has no service {service}"
     lines = block(text, service)
     merged = _merged(text, lines)
-    found = {
-        key: _key(lines, key) or _key(merged, key, 2)
-        for key in ("image", "mem_limit", "restart")
-    }
+    found = {key: _key(lines, key) or _key(merged, key, 2) for key in KEYS}
     base = _extended(lines, 4) or _extended(merged, 2)
     if base is None:
         return found
@@ -143,6 +145,36 @@ def test_every_container_of_the_service_and_the_mcp_server_has_its_limit() -> No
     }
 
     assert limits == EXPECTED
+
+
+def test_no_container_takes_swap_beside_its_limit() -> None:
+    """With mem_limit alone Docker lets a container use as much swap
+    again, so it ends at twice the number (measured 2026-12-24)."""
+    for name, found in _ours().items():
+        for service, resolved in found.items():
+            assert resolved["memswap_limit"] == resolved["mem_limit"], (name, service)
+
+
+def _seconds(value: str) -> int:
+    assert re.fullmatch(r"\d+s", value), value
+    return int(value.removesuffix("s"))
+
+
+def test_docker_waits_until_the_service_ends_by_itself() -> None:
+    """A stop of the service takes the time of the requests under way and
+    then that of a send. Docker ends it after its own time, ten seconds
+    unless named, without a last line in the log."""
+    longest = serve.FINISH + mailserver.SEND_GRACE
+    named = {
+        (name, service): resolved["stop_grace_period"]
+        for name, found in _ours().items()
+        for service, resolved in found.items()
+        if resolved["mem_limit"] == SERVICE and resolved["restart"]
+    }
+    assert len(named) == 5
+    for place, period in named.items():
+        assert period is not None, place
+        assert longest + 5 <= _seconds(period) <= longest + 30, place
 
 
 def test_the_folders_without_a_limit_are_named() -> None:
@@ -236,12 +268,12 @@ def test_a_container_that_passes_its_limit_starts_again() -> None:
 
 
 def test_a_limit_is_written_in_one_form() -> None:
-    """One key, mem_limit, which docker compose applies without a swarm,
-    and no limit under deploy beside it."""
+    """The keys docker compose applies without a swarm, and no limit under
+    deploy beside them."""
     for path in compose_files():
         text = path.read_text("utf-8")
         assert set(re.findall(r"^\s+mem_limit: (.+)$", text, re.M)) <= {SERVICE, MCP}
-        assert not re.search(r"^\s+(deploy|mem_reservation|memswap_limit):", text, re.M)
+        assert not re.search(r"^\s+(deploy|mem_reservation):", text, re.M)
 
 
 def test_the_alert_on_memory_fires_at_three_quarters_of_the_limit() -> None:
@@ -267,6 +299,9 @@ def test_the_document_names_both_limits() -> None:
     document = (ROOT / "docs/mailbox-service/SIZING.md").read_text("utf-8")
 
     assert "`mem_limit: 2g`" in document and "`mem_limit: 1g`" in document
+    raised = re.findall(r"^    (mem_limit|memswap_limit): (\w+)$", document, re.M)
+    assert [key for key, _ in raised] == ["mem_limit", "memswap_limit"]
+    assert len({value for _, value in raised}) == 1
 
 
 def test_the_ci_reads_the_alerts_with_a_pinned_prometheus() -> None:

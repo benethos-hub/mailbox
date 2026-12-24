@@ -13,7 +13,6 @@ one such timeout after it. ``too_much`` ends an answer that is too long.
 
 from __future__ import annotations
 
-import math
 import socket
 import threading
 import time
@@ -132,7 +131,7 @@ def step_over() -> bool:
 
 
 async def _watch(
-    step: _Step, finished: anyio.Event, seconds: float, grace: float | None
+    step: _Step, finished: anyio.Event, seconds: float, grace: float
 ) -> None:
     """End ``step`` at its bound, or ``grace`` seconds after a cancel."""
 
@@ -145,10 +144,7 @@ async def _watch(
     try:
         await passes()
     except anyio.get_cancelled_exc_class():
-        with (
-            anyio.CancelScope(shield=True),
-            anyio.move_on_after(math.inf if grace is None else grace),
-        ):
+        with anyio.CancelScope(shield=True), anyio.move_on_after(grace):
             await passes()
         raise
     finally:
@@ -156,15 +152,13 @@ async def _watch(
             step.end()
 
 
-async def bounded(
-    step: Callable[[], T], seconds: float, *, grace: float | None = GRACE
-) -> T:
+async def bounded(step: Callable[[], T], seconds: float, *, grace: float = GRACE) -> T:
     """``step`` in a worker thread, ended when it takes longer than
     ``seconds`` in all: a ``ProviderUnavailableError``, or for a send that
     may have gone out what the send says. A cancel, as at a stop of the
     service, waits ``grace`` seconds for the step and then ends it: long
     enough for a server that answers to finish what it began, such as a
-    move. Without a grace it waits for the bound, for a send."""
+    move. A send names a longer one."""
     mine, finished = _Step(), anyio.Event()
     answers: list[T] = []
 

@@ -36,6 +36,9 @@ A = TypeVar("A")
 WHOLE = 300.0
 # The same for a send: the server may take minutes after the last byte.
 WHOLE_SEND = 900.0
+# How long a send goes on after a stop of the service. One that is not done
+# by then ends as one of unclear outcome, and the log and the outbox say so.
+SEND_GRACE = 60.0
 # A probe asks a server what it offers before anyone logs in, and does not
 # wait long for the answer.
 PROBE_TIMEOUT = 10.0
@@ -155,7 +158,7 @@ class MailServerAdapter:
             )
         smtp = self._smtp
         return await bounded(
-            lambda: smtp.send(raw, sender, recipients), WHOLE_SEND, grace=None
+            lambda: smtp.send(raw, sender, recipients), WHOLE_SEND, grace=SEND_GRACE
         )
 
     async def _in_thread(self, step: Callable[[], T]) -> T:

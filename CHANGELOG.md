@@ -14,10 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   plain HTTP again. It names this host alone, not the names beneath it.
 - The compose files of `containers/production/`, of the two demos and
   of development put a limit on memory: 2 GiB for the container of the
-  service, 1 GiB for every container of the MCP server. It keeps a
+  service, 1 GiB for every container of the MCP server, and no swap
+  beside it (`memswap_limit`). It keeps a
   container that grows without end from taking the host down. A
   container that needs more than its limit is ended and started again,
-  over and over, until the limit is raised: in
+  over and over, until the limit is raised, both keys together: in
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
   The limit reaches an installation when it takes `compose.yaml` and
   `mcp.yaml` of this version. Caddy, PostgreSQL, Hydra and Stalwart get none.
@@ -941,6 +942,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: a stop ends within 100 seconds also while a
+  mail server does not answer, and the log says that the service stopped.
+  Docker ended it after ten seconds before, in the middle of the request.
+  A request under way has 30 seconds, a mail that is going out 60 more,
+  and is recorded as one of unclear outcome after that. The compose files
+  name the 100 seconds, `stop_grace_period`: a compose file of your own
+  should as well.
 - The live setup of the agents, `containers/live/mailbox-agents/setup.sh`,
   runs on a host with Python 3.13 or later. Its certificate authority
   lacked the two extensions Python asks for since then, and the setup

@@ -174,9 +174,7 @@ async def test_what_a_step_answers_or_raises_comes_back() -> None:
         assert caught.value is exc
 
 
-async def _cancelled(
-    step: Callable[[], Any], bound: float, grace: float | None
-) -> float:
+async def _cancelled(step: Callable[[], Any], bound: float, grace: float) -> float:
     """How long a step under ``bound`` goes on once its task was
     cancelled."""
     began = time.monotonic()
@@ -193,9 +191,29 @@ async def test_a_cancel_ends_a_step_after_its_grace(peer: Peer) -> None:
     assert await _cancelled(STEPS["imap"]("starttls"), DRIP, 0.1) < MARGIN
 
 
-async def test_a_cancel_lets_a_send_go_on_to_its_bound(peer: Peer) -> None:
-    """One that comes to its end is better than one nobody knows of."""
-    assert 0.9 < await _cancelled(STEPS["smtp"]("starttls"), 1.0, None) < MARGIN
+async def test_a_cancelled_step_ends_at_its_bound_all_the_same(peer: Peer) -> None:
+    """A long grace, as a send has one, outlasts no bound."""
+    assert 0.9 < await _cancelled(STEPS["smtp"]("starttls"), 1.0, DRIP) < MARGIN
+
+
+async def test_a_send_has_a_grace_of_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """At a stop of the service a send may go on for longer than any other
+    step: one that comes to its end is better than one of unclear outcome."""
+    graces: list[float] = []
+
+    async def noted(step: Any, seconds: float, *, grace: float = 5.0) -> list[str]:
+        graces.append(grace)
+        return []
+
+    monkeypatch.setattr(mailserver, "bounded", noted)
+    settings = {"host": "mail.example.org", "username": "me@example.org"}
+    adapter = ImapProvider(
+        {**settings, "smtp_host": "mail.example.org"}, lambda field: SecretStr("s")
+    )
+    await adapter._send_smtp(b"Hi", "me@example.org", ["you@example.org"])
+    assert graces == [mailserver.SEND_GRACE]
 
 
 async def test_what_a_step_did_is_told_after_a_cancel() -> None:
