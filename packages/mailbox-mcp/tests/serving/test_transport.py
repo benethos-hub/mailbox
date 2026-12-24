@@ -412,6 +412,27 @@ def test_uvicorn_brings_no_log_format_of_its_own(
     assert made["log_config"] is None
 
 
+def test_a_proxy_on_this_machine_alone_is_believed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """uvicorn reads a variable without the program's prefix by itself."""
+    import uvicorn
+
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "*")
+    believed: list[object] = []
+
+    class Server:
+        def __init__(self, config: uvicorn.Config) -> None:
+            believed.append(config.forwarded_allow_ips)
+
+        def run(self) -> None:
+            pass
+
+    monkeypatch.setattr(uvicorn, "Server", Server)
+    http_serving.run_http(lambda *a: None, host="127.0.0.1", port=1, log_level="INFO")  # type: ignore[arg-type]
+    assert believed == ["127.0.0.1,::1"]
+
+
 def _serving(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The hosts ``serve_http`` would run on, with nothing started."""
     ran: list[str] = []

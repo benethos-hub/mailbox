@@ -29,6 +29,9 @@ from .writing import in_pieces
 
 logger = logging.getLogger(__name__)
 
+# Whose headers of a proxy are believed: a proxy on this machine alone.
+LOCAL_PROXY = "127.0.0.1,::1"
+
 
 def http_app(
     server: MCPServer,
@@ -60,7 +63,15 @@ def run_http(app: ASGIApp, *, host: str, port: int, log_level: str) -> None:
     # No log configuration of its own: its lines go through the one of
     # the command line, with the same time.
     config: Any = uvicorn.Config(
-        app, host=host, port=port, log_level=log_level.lower(), log_config=None
+        app,
+        host=host,
+        port=port,
+        log_level=log_level.lower(),
+        log_config=None,
+        # Named always: handed None, uvicorn reads a variable of its own,
+        # FORWARDED_ALLOW_IPS, that no document names. The scheme a proxy
+        # names is that of the address a slash too many is redirected to.
+        forwarded_allow_ips=LOCAL_PROXY,
     )
     uvicorn.Server(config).run()
 

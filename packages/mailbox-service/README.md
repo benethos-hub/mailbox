@@ -168,6 +168,10 @@ benethos-mailbox-service --version
 the repository, every command below also works as
 `uv run benethos-mailbox-service ...`.
 
+To store on a PostgreSQL server, install the extra `postgres`, which
+brings the driver: `uv tool install "benethos-mailbox-service[postgres]"`.
+The container image has it.
+
 Its dependencies stay inside patch windows at the versions tested
 last. An install from PyPI, with `uvx` or `pip`, takes a patch of one
 of them by itself and a new minor with a release of this package. Two
@@ -198,8 +202,9 @@ benethos-mailbox-service serve
   they work with tokens only, e.g. a script or an MCP server.
 - A forgotten password: `users set-password <name>` on the host gives
   that user a new one-time password, and switches its UI sign-in on.
-- Both write the secret alone to standard output and everything else to
-  standard error, so it can be piped straight into a password manager.
+- `keys init`, `users create-admin` and `users set-password` write the
+  secret alone to standard output and everything else to standard
+  error, so it can be piped straight into a password manager.
   Printed to a terminal, it stays in its scrollback, and in a container
   or CI job, in the log of that run. Clear these afterwards.
 - A lost second factor without a recovery code:
@@ -294,7 +299,7 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_LOG_LEVEL` | `INFO` | `critical`, `error`, `warning`, `info`, `debug` or `trace`, see [Logs](#logs) |
 | `MAILBOX_SERVICE_LOG_FORMAT` | `text` | or `json`, each line one JSON object for a log collector, see [Logs](#logs) |
 | `MAILBOX_SERVICE_DATA_DIR` | the data folder, see [Where things live](#where-things-live) | where the database lives |
-| `MAILBOX_SERVICE_STORAGE` | `sqlite` | or `postgres`, a schema on a PostgreSQL server, or `memory`, which keeps nothing |
+| `MAILBOX_SERVICE_STORAGE` | `sqlite` | or `postgres`, a schema on a PostgreSQL server, with the extra `postgres` installed ([Install](#install)), or `memory`, which keeps nothing |
 | `MAILBOX_SERVICE_DATABASE_URL` | | for `postgres`: the server as `postgresql://<role>@<host>:<port>/<database>`, without a password, a query or a fragment. The schema is named after the role |
 | `MAILBOX_SERVICE_DATABASE_PASSWORD_FILE` | | for `postgres`: the file holding the password of the role |
 | `MAILBOX_SERVICE_DATABASE_TLS` | `verify` | for `postgres`: TLS with a checked certificate and name to any host but this one, or `off` for a private network, which the start says |
@@ -506,8 +511,8 @@ a schema that holds no table yet. It keeps no previous database: an
 administrator of the server sets the old schema aside first, as
 [the production setup](https://github.com/benethos-hub/mailbox/blob/main/containers/production/mailbox-service/README.md#set-a-schema-aside)
 describes. A backup of format 3 written by 0.19.0 or an earlier version
-may hold a `Message-ID` PostgreSQL does not take, and `restore` then
-stops. It goes in two steps: `restore` with
+may hold a `Message-ID` or a record of the audit PostgreSQL does not
+take, and `restore` then stops. It goes in two steps: `restore` with
 `MAILBOX_SERVICE_STORAGE=sqlite`, then `storage move --to postgres`.
 
 `storage move --to postgres` copies the records from the file

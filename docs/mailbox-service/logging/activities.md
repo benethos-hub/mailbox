@@ -230,7 +230,8 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   `WARNING` per account that reads mail and sends anywhere. With the
   program `token`, a `WARNING` over HTTP without a bearer token, which only
   a loopback address or a catalogue allows, and over stdio where one
-  is set and ignored.
+  is set and ignored. A `WARNING` when `MAILBOX_MCP_CALLERS` is still
+  set, which is no setting any more.
 - With the programs `passthrough` and `oauth`, each caller brings a
   token of its own, and the start differs:
   - `INFO` at start that each caller brings a token of its own, with
@@ -247,12 +248,14 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   - A line about one caller names its user, and with `oauth` its
     app, as "for user U" or "for user U through app A", never its
     token or a digest of it.
-  - `INFO` for a token refused at the door, with the reason in fixed
+  - `WARNING` for a token refused at the door, with the reason in fixed
     words.
   - `WARNING` when the service refused a token it knew, which is then
     forgotten, when the service could not be asked, and once when it
     names no connection for an app's token, as a service older than
     `oauth` needs.
+  - `WARNING` when a caller has as many sessions open as it may and a
+    new one is refused.
 - As a catalogue (`MAILBOX_MCP_CATALOGUE`), one `WARNING` at start that
   it lists every tool and runs none but `server_status`, without a
   service. It stands in place of the warnings per account and of the
@@ -271,7 +274,13 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   may repeat an address or a search term the model sent. An error the
   server raises itself says what kind it was, never the message: "the
   arguments were refused", "the PDF took too long", "the attachment is
-  too large" or "no thread".
+  too large", "another file is handed over" or "no thread".
+- `WARNING` when the body of a mail or the text of an attachment is left
+  out, because no text can be made of its HTML. It names the account,
+  the mail and the attachment by their ids and the kind of the error,
+  never a word of the mail.
+- `WARNING` over HTTP when a client did not take its answer within 60
+  seconds. Its connection is closed.
 - `INFO` for each file a tool attached by its `source`: read from disk,
   with its bytes, or fetched, with the scheme, the host, the bytes and
   the milliseconds. `INFO` for a file not fetched: the scheme, the host

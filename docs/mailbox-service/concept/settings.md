@@ -178,7 +178,7 @@ may sign in.
   to the checks as a whole. A setting not named stays. A new client id
   takes no secret of the app before, as a secret belongs to its app.
   The secret of the same app and the tenant change alone.
-- **The secret** is sealed under the master key, in a table of its
+- **The secret** is sealed under the data key, in a table of its
   own beside its row, which holds no value. It is never shown and
   never comes as an argument of a command. The audit records it as set
   or not set.

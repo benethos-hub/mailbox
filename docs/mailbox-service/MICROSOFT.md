@@ -187,7 +187,7 @@ chat. Note its expiry date (see "When the secret expires").
 **Connecting accounts**, **Change the Microsoft app**. Enter the
 application (client) id, the secret and who may sign in (see below),
 and your password. It applies at once, without a restart. The secret
-is sealed under the master key in the database and never shown again.
+is sealed under the data key in the database and never shown again.
 **Remove the Microsoft app** goes back to the project's app.
 
 **On the host:** `benethos-mailbox-service settings app microsoft

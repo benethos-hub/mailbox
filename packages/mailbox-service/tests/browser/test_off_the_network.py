@@ -21,7 +21,7 @@ AWAY = {
 
 
 class _Pages(BaseHTTPRequestHandler):
-    def do_GET(self) -> None:  # noqa: N802 - the library's name
+    def do_GET(self) -> None:
         away = AWAY.get(self.path)
         self.send_response(302 if away else 200)
         if away:

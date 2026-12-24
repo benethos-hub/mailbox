@@ -26,8 +26,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
   holds more than 200 MiB above its value of 24 hours before, for 15
   minutes as well, and has run longer than 26 hours, `MailboxRestarts`
-  when it started three times within an hour. Print the file again and
-  load it.
+  when it started three times within an hour. They read figures the
+  service writes on Linux alone, as in its image, and stay silent on
+  another system. Print the file again and load it.
 - `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
   server took in a measured run, with the date, the commit and the
   conditions, what an account more costs, and how the limits and the
@@ -188,7 +189,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   the secret from `--secret-file` or `--secret-asked`, never an
   argument, `--without-secret` and `--remove`. An app changes in one
   step, held to the checks as a whole, and a new client id takes no
-  secret of the app before. The secret is sealed under the master key
+  secret of the app before. The secret is sealed under the data key
   in the database and shown as set or not set, in the audit as well.
   An installation whose settings the database holds takes the app of
   its configuration at the next start, `settings import` does the
@@ -1899,6 +1900,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   the line break. A name folded with a tab and text after an encoded word
   lost the space between two words. A line break the sender encoded stays
   in the value.
+- `benethos-mailbox-mcp`: over HTTP the server believes the headers of a
+  proxy on its own machine alone, whatever the variable
+  `FORWARDED_ALLOW_IPS` says. That variable of the web server is named in
+  no document and decided it before.
 
 ## [0.19.0] - 2026-12-20
 

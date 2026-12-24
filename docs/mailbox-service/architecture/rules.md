@@ -278,15 +278,24 @@ fix that first, and say so.
 ## 11. State and time
 
 - A service holds its state in the instance. Module-level state is
-  avoided, with four exceptions: `redact`, process-wide by design, the
-  zone of the page being rendered, a context variable in
-  `web/pages/templates.py` that `render` sets and resets around one
-  render, since a macro a template imports sees no context of the
-  page, the state of the settings a run holds, a context variable
-  in `domain/settings/live.py` and the one in `domain/rounds.py` that
-  opens it for each round (section 8), and whether `Settings.held`
-  checks values that come from no source, a context variable in
-  `config.py`.
+  avoided. These kinds are allowed, each with its reason beside it in
+  the code (2026-12-23):
+  - A context variable that is set for one call, one render or one run
+    and gone after it. Such are the zone of the page being rendered
+    (`web/pages/templates.py`), since a macro a template imports sees
+    no context of the page, and the state of the settings a run holds
+    (`domain/settings/live.py`, section 8).
+  - A cache of something that is read once and that nothing changes
+    afterwards, such as the presets the service comes with, a TLS
+    context or an icon. It is small: it takes no argument, or few
+    values of one.
+  - A limiter that is the default for a caller that brings none, such
+    as `WATCHERS` in `data/providers/imap/changes.py`.
+  - What is one for the process by design: the secrets `redact` masks in
+    every line of the log, and a lock as the last point of this section
+    allows it.
+  - A place for the stand-ins of a test, empty in a real process, such
+    as `TRANSPORTS` in the agents' `cli/session.py`.
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in
@@ -303,7 +312,10 @@ fix that first, and say so.
   key, asks for the right again as well. A hash of a password takes most of a second, long enough for
   a person to change something beside it.
 - A lock is per key (`KeyedLocks`), never global, and held for the
-  shortest stretch.
+  shortest stretch. The exception is a lock on something that is one for
+  the process, said in a comment beside it: PDFium, which reads one
+  document at a time, and the one file the MCP server hands over at a
+  time.
 - What grows is bounded: a cache has a size, a log a length, a store a
   retention or a purge.
 

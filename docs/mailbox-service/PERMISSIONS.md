@@ -261,7 +261,7 @@ from becoming a way up:
 
 **Decided 2026-10-05:** 8.1 to 8.5, 8.7 and 8.8, with the answers of
 section 10. 8.6 followed on its own, with the answers of AUDIT.md
-section 7. All of it is built but `identities` of 8.5.
+section 6. All of it is built but `identities` of 8.5.
 
 ### 8.1 Service rights leave the grant
 

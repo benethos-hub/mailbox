@@ -123,8 +123,8 @@ The process of the service, by its own figures:
 | `process_open_fds` | 15 | 18 | 18 |
 
 The two tables count different things. `process_resident_memory_bytes`
-is the process alone. `docker stats` is the container, with the page
-cache and the memory of the kernel. At the end the container held
+is the process alone. `docker stats` is the container, counted in its
+own way. At the end the container held
 130 MiB of anonymous memory, 49 MiB of page cache and 20 MiB of the
 kernel's. The limit counts the container, the alerts read the process.
 Neither figure is always the larger: at idle the process counted
@@ -181,7 +181,7 @@ a container, its private bytes:
 
 A file at the default bound adds about 130 MiB at its peak. Nine
 seconds after the last file the process was back at 83 MiB. By the
-same ratio a file at 50 MiB adds about 300 MiB, which was not
+same ratio a file at 50 MiB adds about 320 MiB, which was not
 measured.
 
 ## 6. How the limits and the alerts follow
@@ -192,7 +192,7 @@ other providers than IMAP were not measured, and the room is there for
 them.
 
 **The MCP server.** The highest value of the run was 142 MiB. A file
-handed over at the ceiling of 50 MiB adds about 300 MiB. 1 GiB holds
+handed over at the ceiling of 50 MiB adds about 320 MiB. 1 GiB holds
 both twice.
 
 **The alerts.** Two of the eight alerts the service prints with
@@ -204,9 +204,10 @@ writes on Linux, as in its image:
   process held with 16 accounts, and it leaves an operator time before
   the limit ends the container.
 - `MailboxMemoryRises`: more than 200 MiB above the value of 24 hours
-  before, for 15 minutes, so one large mail does not fire it. In the run a start brought 65 MiB in the container, from idle
-  to the end with two accounts, and 14 accounts more brought 32 MiB.
-  200 MiB is twice the two together. It is 8.3 MiB an hour, above
+  before, for 15 minutes, so one large mail does not fire it. By the
+  figure it reads, a start brought 11 MiB in the run, from idle to the
+  end with two accounts, and 14 accounts more brought 21 MiB. 200 MiB
+  is six times the two together. It is 8.3 MiB an hour, above
   every rate the run showed. The alert counts only once the process
   runs longer than 26 hours. The value of 24 hours before is then its
   own, taken two hours after its start, past the rise a start brings.
@@ -224,22 +225,25 @@ restart.
 
 ## 7. With the limits in force
 
-Checked 2026-12-23 on commit `86109992` with the limits added: the same
-demo, the same three settings and ten minutes of the same load, 4,654
-calls, about 7.8 a second.
+Checked 2026-12-23, 13:07 to 13:19 UTC, on commit `86109992` with the
+limits and the alerts on memory added: the same demo, the same three
+settings and ten minutes of the same load, 4,654 calls, about 7.8 a
+second.
 
 - `docker inspect` named 2 GiB for the service and 1 GiB for the MCP
   server, and the kernel held the same numbers in `memory.max`. The
   `tools` container had 2 GiB, Stalwart no limit.
-- For swap the kernel held the same number again, 2 GiB for the
-  service and 1 GiB for the MCP server.
+- The kernel allowed each as much swap again as its limit:
+  `memory.swap.max` was 2 GiB for the service and 1 GiB for the MCP
+  server. `docker inspect` names that as 4 GiB and 2 GiB, memory and
+  swap together.
 - All three containers stayed healthy. None was ended for its memory,
   and none started again under the load.
 - The highest values of `docker stats`: 128 MiB for the service,
   80 MiB for the MCP server, 81 MiB for Stalwart. The process of the
   service counted 150 MiB at the end.
 
-## 8. What the run did not cover
+## 8. What the runs did not cover
 
 - Large mailboxes, and more than 16 accounts. The mail server of the
   demo took no connection beyond 16.

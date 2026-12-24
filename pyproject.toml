@@ -114,6 +114,7 @@ select = [
     "PLR0912",  # too many branches
     "PLR0915",  # too many statements
     "S101",  # assert: gone under python -O, so never a check of the code
+    "RUF100",  # a noqa that suppresses nothing
 ]
 
 [tool.ruff.lint.per-file-ignores]
