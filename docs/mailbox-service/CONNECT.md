@@ -292,6 +292,12 @@ A file attached by its content needs none.
   `chatgpt.com`. Another assistant's host is added on the page
   Settings, or with `settings set` on the host. The audit keeps
   `connect.app_refused`.
+- **Hydra refuses the registration.** A registration that names an
+  address of a private range or a name that leads to one, such as a
+  `jwks_uri` in your own network, gets `400`. Anyone may register, so
+  Hydra asks no address there (`CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES`
+  in `compose.yaml`). Claude and ChatGPT name none. The address a
+  sign-in goes back to is not one of them: Hydra does not ask it.
 - **Every call answers `401` after the sign-in.** The service did not
   take the token. Where Hydra named a user and an app, the service log
   names why in `auth.connection_refused`: it is for another address, or

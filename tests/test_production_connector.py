@@ -155,6 +155,16 @@ def test_hydra_and_its_janitor_read_the_same_lifetimes_by_name() -> None:
     assert "profiles: [janitor]" in _block("hydra-janitor")
 
 
+def test_hydra_asks_no_address_of_the_inner_network() -> None:
+    """Anyone may register, and a registration may name addresses Hydra
+    asks itself. Both its containers run with the same settings."""
+    public = _block("hydra-public")
+    assert 'CLIENTS_HTTP_DISALLOW_PRIVATE_IP_RANGES: "true"' in public
+    assert "PRIVATE_IP_EXCEPTION" not in _compose()
+    assert "environment: &hydra-environment" in public
+    assert "environment: *hydra-environment" in _block("hydra-admin")
+
+
 def test_the_instance_the_caddyfile_routes_is_the_one_the_service_takes() -> None:
     instance = _environment("mcp-connector")
     assert 'command: ["oauth"]' in _block("mcp-connector")

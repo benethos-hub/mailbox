@@ -279,6 +279,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `containers/production/mailbox-service-with-mcp-connector/`: Hydra takes
+  no registration of an app that names an address of a private range, such
+  as a `jwks_uri` in your own network, and asks no such address itself.
+  Anyone may register, and nobody reaches the containers beside Hydra that
+  way. Claude and ChatGPT register as before. It reaches an installation
+  with the `compose.yaml` of this version.
 - `benethos-mailbox-service`: on Python 3.13 or later, as in the image, a
   certificate is checked as strictly over IMAP, POP3 and SMTP as over
   HTTPS already. A mail server whose certificate comes from a private CA
