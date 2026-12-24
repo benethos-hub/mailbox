@@ -232,8 +232,10 @@ calls, about 7.8 a second.
 - `docker inspect` named 2 GiB for the service and 1 GiB for the MCP
   server, and the kernel held the same numbers in `memory.max`. The
   `tools` container had 2 GiB, Stalwart no limit.
-- For swap the kernel held the same number again, 2 GiB for the
-  service and 1 GiB for the MCP server.
+- The kernel allowed each as much swap again as its limit:
+  `memory.swap.max` was 2 GiB for the service and 1 GiB for the MCP
+  server. `docker inspect` names that as 4 GiB and 2 GiB, memory and
+  swap together.
 - All three containers stayed healthy. None was ended for its memory,
   and none started again under the load.
 - The highest values of `docker stats`: 128 MiB for the service,
