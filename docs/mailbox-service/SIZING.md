@@ -225,9 +225,10 @@ restart.
 
 ## 7. With the limits in force
 
-Checked 2026-12-23 on commit `86109992` with the limits added: the same
-demo, the same three settings and ten minutes of the same load, 4,654
-calls, about 7.8 a second.
+Checked 2026-12-23, 13:07 to 13:19 UTC, on commit `86109992` with the
+limits and the alerts on memory added: the same demo, the same three
+settings and ten minutes of the same load, 4,654 calls, about 7.8 a
+second.
 
 - `docker inspect` named 2 GiB for the service and 1 GiB for the MCP
   server, and the kernel held the same numbers in `memory.max`. The
@@ -242,7 +243,7 @@ calls, about 7.8 a second.
   80 MiB for the MCP server, 81 MiB for Stalwart. The process of the
   service counted 150 MiB at the end.
 
-## 8. What the run did not cover
+## 8. What the runs did not cover
 
 - Large mailboxes, and more than 16 accounts. The mail server of the
   demo took no connection beyond 16.
