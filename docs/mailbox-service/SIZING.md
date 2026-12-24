@@ -181,7 +181,7 @@ a container, its private bytes:
 
 A file at the default bound adds about 130 MiB at its peak. Nine
 seconds after the last file the process was back at 83 MiB. By the
-same ratio a file at 50 MiB adds about 300 MiB, which was not
+same ratio a file at 50 MiB adds about 320 MiB, which was not
 measured.
 
 ## 6. How the limits and the alerts follow
@@ -192,7 +192,7 @@ other providers than IMAP were not measured, and the room is there for
 them.
 
 **The MCP server.** The highest value of the run was 142 MiB. A file
-handed over at the ceiling of 50 MiB adds about 300 MiB. 1 GiB holds
+handed over at the ceiling of 50 MiB adds about 320 MiB. 1 GiB holds
 both twice.
 
 **The alerts.** Two of the eight alerts the service prints with
