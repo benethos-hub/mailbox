@@ -279,6 +279,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: a large mail needs less memory while it is
+  read. A mail with a file of 20 MiB took about 210 MiB beside its own
+  bytes for a moment, now about 150.
 - `containers/production/mailbox-service-with-mcp-connector/`: Hydra takes
   no registration of an app that names an address of a private range, such
   as a `jwks_uri` in your own network, and asks no such address itself.
