@@ -123,7 +123,7 @@ An app set to **Internal** has no such status and shows no warning.
 **On the page**, while the database holds the settings: Settings,
 **Connecting accounts**, **Change the Google client**. Enter the client
 id, the secret and your password. It applies at once, without a
-restart. The secret is sealed under the master key in the database and
+restart. The secret is sealed under the data key in the database and
 never shown again. **Remove the Google client** ends Gmail over the
 API.
 

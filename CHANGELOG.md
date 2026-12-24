@@ -188,7 +188,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   the secret from `--secret-file` or `--secret-asked`, never an
   argument, `--without-secret` and `--remove`. An app changes in one
   step, held to the checks as a whole, and a new client id takes no
-  secret of the app before. The secret is sealed under the master key
+  secret of the app before. The secret is sealed under the data key
   in the database and shown as set or not set, in the audit as well.
   An installation whose settings the database holds takes the app of
   its configuration at the next start, `settings import` does the
