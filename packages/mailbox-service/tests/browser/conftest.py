@@ -4,7 +4,9 @@ Playwright, against the real app served by uvicorn on 127.0.0.1.
 pytest and the live checks run no JavaScript, so only these tests see htmx
 work and the content security policy hold. The default run leaves this
 folder out (``collect_ignore`` in the conftest above). CI's browser job runs
-it with the browser dependency group and MAILBOX_BROWSER_TESTS=1."""
+it with the browser dependency group and MAILBOX_BROWSER_TESTS=1.
+
+No browser of the suite leaves this machine (``off_the_network``)."""
 
 from __future__ import annotations
 
@@ -30,6 +32,8 @@ from playwright.sync_api import (
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
+
+from .off_the_network import NoWayOut
 
 BROWSERS = ("chromium", "firefox", "webkit")
 
@@ -60,11 +64,28 @@ def playwright() -> Iterator[Playwright]:
         yield running
 
 
+@pytest.fixture(scope="session")
+def no_way_out() -> Iterator[NoWayOut]:
+    """The proxy of every browser of the suite."""
+    proxy = NoWayOut()
+    yield proxy
+    proxy.shutdown()
+    proxy.server_close()
+
+
+@pytest.fixture(autouse=True)
+def _on_this_machine(no_way_out: NoWayOut) -> Iterator[None]:
+    """Fails a test whose page asked for an address beyond this machine."""
+    no_way_out.taken()
+    yield
+    no_way_out.fail_for_what_was_asked()
+
+
 @pytest.fixture(scope="session", params=BROWSERS)
 def browser(
-    request: pytest.FixtureRequest, playwright: Playwright
+    request: pytest.FixtureRequest, playwright: Playwright, no_way_out: NoWayOut
 ) -> Iterator[Browser]:
-    launched = getattr(playwright, request.param).launch()
+    launched = getattr(playwright, request.param).launch(**no_way_out.options)
     yield launched
     launched.close()
 
@@ -154,12 +175,12 @@ class Chromium:
 
 
 @pytest.fixture
-def chromium(playwright: Playwright) -> Iterator[Chromium]:
+def chromium(playwright: Playwright, no_way_out: NoWayOut) -> Iterator[Chromium]:
     """A page of Chromium with a virtual authenticator that holds
     passkeys, verifies its user and needs no touch. Only Chromium offers
     one, through its DevTools protocol, so a test with it runs in
     Chromium alone."""
-    browser = playwright.chromium.launch()
+    browser = playwright.chromium.launch(**no_way_out.options)
     context = browser.new_context()
     context.add_init_script(_RECORD)
     page = context.new_page()
