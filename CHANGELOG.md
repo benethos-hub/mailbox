@@ -827,9 +827,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   open the list again.
 - `benethos-mailbox-mcp`: the patch window of pypdfium2 moves to 5.16,
   whose PDFium 8216 draws the pages of a PDF. The image installs 5.16.0.
-- The images of the service and of the agents install fastapi 0.168.4 from
-  the lockfile, the image of the service publicsuffixlist
-  1.1.2.20261223, the image of the MCP server mcp 2.4.1.
+- The images of the service and of the agents install fastapi 0.168.4
+  and psycopg 3.3.11 from the lockfile, the image of the service
+  publicsuffixlist 1.1.2.20261224, the image of the MCP server mcp 2.4.1
+  with httpx2 and httpcore2 2.18.2.
 - `benethos-mailbox-mcp`: over streamable HTTP a client has 60 seconds to take an
   answer. Then the connection is closed. A stream that stays open is held
   to it for each message, not for the time between two.
