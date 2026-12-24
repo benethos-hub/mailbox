@@ -366,6 +366,8 @@ def test_the_check_reaches_every_package() -> None:
 # modules, left for a change of its own (2026-10-29, 2026-12-23).
 PASSED_ON = {
     ("service", "data/protocols/imap/__init__.py", "Server"),
+    # Stays: the contract is the one door of an agent, and an agent takes
+    # PREFIX alone from the settings (test_layer_rules.py of the agents).
     ("agents", "contract/__init__.py", "KEYWORD_FORM"),
 }
 
