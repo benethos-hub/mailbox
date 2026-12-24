@@ -31,6 +31,7 @@ services:
     # container that asks for more is ended and starts again. What was
     # measured and how to raise it: docs/mailbox-service/SIZING.md.
     mem_limit: 2g
+    memswap_limit: 2g
     ports:
       - "127.0.0.1:${MAILBOX_SERVICE_HOST_PORT:-8080}:8080"
     volumes:
@@ -64,6 +65,7 @@ services:
     # container that asks for more is ended and starts again. What was
     # measured and how to raise it: docs/mailbox-service/SIZING.md.
     mem_limit: 1g
+    memswap_limit: 1g
     depends_on:
       mailbox-service:
         condition: service_healthy

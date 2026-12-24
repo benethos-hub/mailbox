@@ -14,10 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   plain HTTP again. It names this host alone, not the names beneath it.
 - The compose files of `containers/production/`, of the two demos and
   of development put a limit on memory: 2 GiB for the container of the
-  service, 1 GiB for every container of the MCP server. It keeps a
+  service, 1 GiB for every container of the MCP server, and no swap
+  beside it (`memswap_limit`). It keeps a
   container that grows without end from taking the host down. A
   container that needs more than its limit is ended and started again,
-  over and over, until the limit is raised: in
+  over and over, until the limit is raised, both keys together: in
   `compose.override.yaml`, as `docs/mailbox-service/SIZING.md` says.
   The limit reaches an installation when it takes `compose.yaml` and
   `mcp.yaml` of this version. Caddy, PostgreSQL, Hydra and Stalwart get none.

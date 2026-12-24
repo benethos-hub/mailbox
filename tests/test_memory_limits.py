@@ -60,7 +60,7 @@ IMAGES = {
 
 
 Resolved = dict[str, str | None]
-KEYS = ("image", "mem_limit", "restart", "stop_grace_period")
+KEYS = ("image", "mem_limit", "memswap_limit", "restart", "stop_grace_period")
 
 
 def _key(lines: str, key: str, depth: int = 4) -> str | None:
@@ -145,6 +145,14 @@ def test_every_container_of_the_service_and_the_mcp_server_has_its_limit() -> No
     }
 
     assert limits == EXPECTED
+
+
+def test_no_container_takes_swap_beside_its_limit() -> None:
+    """With mem_limit alone Docker lets a container use as much swap
+    again, so it ends at twice the number (measured 2026-12-24)."""
+    for name, found in _ours().items():
+        for service, resolved in found.items():
+            assert resolved["memswap_limit"] == resolved["mem_limit"], (name, service)
 
 
 def _seconds(value: str) -> int:
@@ -260,12 +268,12 @@ def test_a_container_that_passes_its_limit_starts_again() -> None:
 
 
 def test_a_limit_is_written_in_one_form() -> None:
-    """One key, mem_limit, which docker compose applies without a swarm,
-    and no limit under deploy beside it."""
+    """The keys docker compose applies without a swarm, and no limit under
+    deploy beside them."""
     for path in compose_files():
         text = path.read_text("utf-8")
         assert set(re.findall(r"^\s+mem_limit: (.+)$", text, re.M)) <= {SERVICE, MCP}
-        assert not re.search(r"^\s+(deploy|mem_reservation|memswap_limit):", text, re.M)
+        assert not re.search(r"^\s+(deploy|mem_reservation):", text, re.M)
 
 
 def test_the_alert_on_memory_fires_at_three_quarters_of_the_limit() -> None:
@@ -291,6 +299,9 @@ def test_the_document_names_both_limits() -> None:
     document = (ROOT / "docs/mailbox-service/SIZING.md").read_text("utf-8")
 
     assert "`mem_limit: 2g`" in document and "`mem_limit: 1g`" in document
+    raised = re.findall(r"^    (mem_limit|memswap_limit): (\w+)$", document, re.M)
+    assert [key for key, _ in raised] == ["mem_limit", "memswap_limit"]
+    assert len({value for _, value in raised}) == 1
 
 
 def test_the_ci_reads_the_alerts_with_a_pinned_prometheus() -> None:

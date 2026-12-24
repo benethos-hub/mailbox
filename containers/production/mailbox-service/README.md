@@ -384,7 +384,8 @@ waits for a mail server has 30 seconds to end, a mail that is going out
 
 The container of the service gets no more than 2 GiB of memory and
 every instance of the MCP server 1 GiB, `mem_limit` in `compose.yaml`
-and `mcp.yaml`. It is a net for the host, not a sizing: a container
+and `mcp.yaml`, and no swap beside it, `memswap_limit`. It is a net for
+the host, not a sizing: a container
 that asks for more is ended and starts again. What a run measured, and
 how to raise a limit in `compose.override.yaml`:
 [SIZING.md](../../../docs/mailbox-service/SIZING.md).

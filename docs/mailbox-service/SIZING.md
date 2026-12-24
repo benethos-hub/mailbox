@@ -41,10 +41,12 @@ the three test folders have none either.
 
 `mem_limit` is the key docker compose applies by itself, without a
 swarm. It counts the memory of the whole container: the process, the
-page cache of its files and what the kernel holds for it. Where the
-host has swap, Docker lets a container use as much swap again as its
-limit. `memswap_limit` with the same value as `mem_limit` keeps a
-container out of the swap.
+page cache of its files and what the kernel holds for it.
+`memswap_limit` stands beside it with the same value and keeps the
+container out of the swap of the host. Without it Docker lets a
+container use as much swap again as its limit. Measured 2026-12-24 on a
+host with 12 GiB of swap: a container with `--memory 128m` alone took
+248 MiB until it ended, with `--memory-swap 128m` beside it 120 MiB.
 
 ### Past a limit
 
@@ -69,7 +71,11 @@ beside `compose.yaml`, so an update of the folder keeps it:
 services:
   mailbox-service:
     mem_limit: 4g
+    memswap_limit: 4g
 ```
+
+Name both: Docker makes no container whose `mem_limit` is above its
+`memswap_limit`, and the one of `compose.yaml` stays otherwise.
 
 An instance of the MCP server names its own limit in its block of the
 same file, which replaces the one of `mcp.yaml`. `docker compose up -d`
@@ -236,7 +242,7 @@ second.
 - The kernel allowed each as much swap again as its limit:
   `memory.swap.max` was 2 GiB for the service and 1 GiB for the MCP
   server. `docker inspect` names that as 4 GiB and 2 GiB, memory and
-  swap together.
+  swap together. `memswap_limit` came after this run (2026-12-24).
 - All three containers stayed healthy. None was ended for its memory,
   and none started again under the load.
 - The highest values of `docker stats`: 128 MiB for the service,

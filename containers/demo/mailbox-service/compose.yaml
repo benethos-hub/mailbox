@@ -58,6 +58,7 @@ services:
     # container that asks for more is ended and starts again. What was
     # measured and how to raise it: docs/mailbox-service/SIZING.md.
     mem_limit: 2g
+    memswap_limit: 2g
     logging: *logging
     ports:
       - "127.0.0.1:37080:8080"
@@ -87,6 +88,7 @@ services:
     pull_policy: never
     # The limit of the service, whose image it runs.
     mem_limit: 2g
+    memswap_limit: 2g
     user: "${MAILBOX_DEMO_USER:-0:0}"
     entrypoint: ["python", "-I", "-B"]
     environment:
@@ -116,6 +118,7 @@ services:
     # container that asks for more is ended and starts again. What was
     # measured and how to raise it: docs/mailbox-service/SIZING.md.
     mem_limit: 1g
+    memswap_limit: 1g
     logging: *logging
     depends_on:
       mailbox-service:
