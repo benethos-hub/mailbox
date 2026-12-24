@@ -9,6 +9,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from benethos_mailbox_service.common import opaque
 from benethos_mailbox_service.data.models import (
     FolderRole,
     MessageFilter,
@@ -143,6 +144,56 @@ async def test_messages_newest_first_and_paged(graph: FakeGraph) -> None:
             )
 
 
+async def test_mails_of_one_second_are_each_given_once(graph: FakeGraph) -> None:
+    """More of one second than a page holds: the next page asks for that
+    second again, and leaves out what was given."""
+    same = {"receivedDateTime": "2026-09-05T10:00:00Z"}
+    old = graph.add_message(receivedDateTime="2026-09-04T10:00:00Z")
+    many = [graph.add_message(**same) for _ in range(5)]
+    provider, inbox = adapter(graph), graph.well_known["inbox"]
+    given: list[str] = []
+    cursor: str | None = None
+    for _ in range(9):
+        page = await provider.list_messages(inbox, limit=2, cursor=cursor)
+        given += [m.id for m in page.items]
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+    assert sorted(given[:5]) == sorted(many) and given[5:] == [old]
+
+
+async def test_a_page_of_graph_with_nothing_new_is_followed(graph: FakeGraph) -> None:
+    """Graph may answer fewer than asked for: when all of them were given,
+    the page after it is read as well."""
+    for _ in range(4):
+        graph.add_message(receivedDateTime="2026-09-05T10:00:00Z")
+    provider, inbox = adapter(graph), graph.well_known["inbox"]
+    first = await provider.list_messages(inbox, limit=2, cursor=None)
+    graph.most_per_page = 2
+    second = await provider.list_messages(inbox, limit=2, cursor=first.next_cursor)
+    assert len({m.id for m in first.items + second.items}) == 4
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["2026-09-05T10:00:00Z", "no list"],
+        ["yesterday", []],
+        ["9999-12-31T23:59:59Z", []],
+        ["/me/messages?$skip=2"],
+    ],
+    ids=["marks", "time", "last second", "a next page of before"],
+)
+async def test_a_cursor_that_names_no_place_is_refused(
+    graph: FakeGraph, parts: list[Any]
+) -> None:
+    inbox = graph.well_known["inbox"]
+    cursor = opaque.encode("m_", [rules.cursor_scope(inbox, None), *parts])
+    with pytest.raises(BadRequestError, match="invalid cursor"):
+        await adapter(graph).list_messages(inbox, limit=2, cursor=cursor)
+    assert graph.requests == []
+
+
 @pytest.mark.parametrize(
     "search",
     [
@@ -202,14 +253,21 @@ async def test_a_forged_cursor_is_refused(graph: FakeGraph, cursor: str) -> None
 
 
 async def test_a_cursor_lists_nothing_beyond_its_folder(graph: FakeGraph) -> None:
-    """A cursor of the drafts with the path of the inbox: the drafts list
-    shows no mail of the inbox (review 2026-11-17, finding 1)."""
+    """A cursor of the drafts with the path of the inbox: a search of the
+    drafts shows no mail of the inbox (review 2026-11-17, finding 1), and
+    a list, whose cursor names no path, refuses it."""
     graph.add_message(subject="Payroll")
     drafts = graph.well_known["drafts"]
     path = f"/me/mailFolders/{graph.well_known['inbox']}/messages?$top=50"
-    forged = rules.bound_cursor("m_", rules.cursor_scope(drafts, None), path)
-    page = await adapter(graph).list_drafts(limit=10, cursor=forged)
+    search = MessageFilter(text="Payroll")
+    forged = rules.bound_cursor("m_", rules.cursor_scope(drafts, search), path)
+    page = await adapter(graph).list_messages(
+        drafts, limit=10, cursor=forged, search=search
+    )
     assert page.items == []
+    forged = rules.bound_cursor("m_", rules.cursor_scope(drafts, None), path)
+    with pytest.raises(BadRequestError, match="invalid cursor"):
+        await adapter(graph).list_drafts(limit=10, cursor=forged)
 
 
 async def test_every_call_asks_for_immutable_ids(graph: FakeGraph) -> None:

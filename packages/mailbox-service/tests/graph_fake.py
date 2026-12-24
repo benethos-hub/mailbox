@@ -59,6 +59,8 @@ class FakeGraph(FileCalls):
         self.delta_links: dict[str, tuple[str, int, frozenset[str]]] = {}
         # Messages per page of a delta answer.
         self.delta_page = 50
+        # Graph may put fewer messages on a page than asked for.
+        self.most_per_page = 1000
 
     # --- setting up -----------------------------------------------------------------
 
@@ -315,8 +317,9 @@ class FakeGraph(FileCalls):
                 )
             ]
         found = sorted(found, key=lambda m: m["receivedDateTime"], reverse=True)
+        # Its next page counts from the top (measured 2026-12-24).
         skip = int(query.get("$skip", "0"))
-        top = int(query.get("$top", "10"))
+        top = min(int(query.get("$top", "10")), self.most_per_page)
         page = [_selected(m, query) for m in found[skip : skip + top]]
         if "$search" in query:
             # As seen live: search ignores the immutable id preference.

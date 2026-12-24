@@ -203,6 +203,35 @@ def test_a_list_pages_newest_first(account: Account) -> None:
     assert subjects == ["Page 3", "Page 2", "Page 1"]
 
 
+@pytest.mark.parametrize("arrives", [False, True], ids=["removed", "arrived"])
+@pytest.mark.parametrize("kind", kinds())
+def test_a_change_between_two_pages_moves_no_other(
+    account: Account, arrives: bool
+) -> None:
+    """A mail gone from the first page passes none of the next over, a new
+    one gives none twice."""
+    if not arrives and not account.has("trash"):
+        return
+    for n in range(1, 8):
+        date = f"Tue, 01 Sep 2026 1{n}:00:00 +0000"
+        account.box.put(mail(f"Mail {n}", date=date))
+    url = f"{account.base}/messages"
+    asked: dict[str, Any] = {"folder": "inbox", "limit": 2}
+    page = account.client.get(url, params=asked).json()
+    given = [m["subject"] for m in page["items"]]
+    if arrives:
+        account.box.put(mail("New", date="Wed, 02 Sep 2026 10:00:00 +0000"))
+    else:
+        first = page["items"][0]["id"]
+        assert account.client.delete(f"{url}/{first}").status_code in (200, 204)
+    while page["next_cursor"] and len(given) < 20:
+        page = account.client.get(
+            url, params={**asked, "cursor": page["next_cursor"]}
+        ).json()
+        given += [m["subject"] for m in page["items"]]
+    assert given == [f"Mail {n}" for n in range(7, 0, -1)]
+
+
 @pytest.mark.parametrize("kind", kinds())
 def test_a_search_by_subject(account: Account) -> None:
     account.box.put(mail("Invoice March"))
