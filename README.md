@@ -363,7 +363,9 @@ zone and the pages fit a phone.
 
 CodeQL reads the code and the workflows on every change and once a week,
 hadolint the Dockerfiles on every change. Both file what they find under
-Security, Code scanning. A merge does not wait for them.
+Security, Code scanning. A merge does not wait for them. A further job
+reads the alerts the service prints with Prometheus' own tool and runs
+their tests. A merge does not wait for it either.
 
 A separate workflow runs once a day and after each run of the publishing
 workflow, and passes or stops nothing. It keeps one issue with what the

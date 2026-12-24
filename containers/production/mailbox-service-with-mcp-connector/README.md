@@ -142,6 +142,10 @@ Hydra's admin API is routed nowhere. The service reaches it on a
 network the two share alone, and neither Caddy nor an MCP server
 joins it.
 
+Caddy sends `Strict-Transport-Security` for a year. A browser that was
+at the address once asks it over HTTPS alone from then on. The header
+names this host alone, not the names beneath it.
+
 ## Further MCP server instances
 
 More instances run beside the connector, each acting as one user with an
@@ -221,9 +225,11 @@ needs before the page changes anything:
 [Where a setting changes](../../../packages/mailbox-service/README.md#where-a-setting-changes).
 
 `MAILBOX_MCP_RIGHTS_SECONDS` in `.env` is how long the MCP server takes
-a caller's rights for granted, 60 seconds by default and 1 at least. A
-change of a user's rights reaches a connected assistant after that at
-the latest.
+a caller's rights for granted, 60 seconds by default and 1 at least.
+After a change of a user's rights the MCP server knows of it after that
+time at the latest. A right taken away holds at once in the service. An
+assistant does not list its tools anew by itself:
+[when a user's rights change](../../../docs/mailbox-service/CONNECT.md#when-a-users-rights-change).
 
 A setting in `service.env` can be a secret, so close the file to the
 other users of the host: `chmod 600 service.env`.
@@ -317,4 +323,6 @@ The backup goes into the volume through the service's own user, so
 `restore` can read it, readable by that user alone.
 
 Docker keeps at most 5 log files of 10 MB per container, the oldest
-dropped first.
+dropped first. `docker compose stop` waits up to 100 seconds for the
+service: a request that waits for a mail server has 30 seconds to end, a
+mail that is going out 60 more.

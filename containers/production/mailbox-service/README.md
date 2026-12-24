@@ -307,6 +307,10 @@ The second line makes the service believe the `X-Forwarded-*` headers of
 requests from the host, through the gateway of the compose network. The
 service counts its request limits per client address from them.
 
+Caddy sends `Strict-Transport-Security` for a year. A browser that was
+at the address once asks it over HTTPS alone from then on. The header
+names this host alone, not the names beneath it.
+
 ## Settings
 
 The compose variables go into `.env`, see `.env.example`. Every other
