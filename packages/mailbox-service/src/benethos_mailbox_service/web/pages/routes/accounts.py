@@ -3,7 +3,9 @@ verify, remove."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -93,13 +95,20 @@ def _settings(form: FormData) -> dict[str, str | int | bool]:
     return found
 
 
-def _submitted(form: FormData) -> dict[str, str | int | bool | None]:
+def _submitted(
+    form: FormData, stored: Mapping[str, object] = MappingProxyType({})
+) -> dict[str, str | int | bool | None]:
     """The settings the form sent, ``None`` for a field sent empty. A field
-    the form did not send is left out and changes nothing. The domain
+    the form did not send is left out and changes nothing, and so does a
+    choice that shows its default where nothing is ``stored``. The domain
     compares them with the stored ones."""
-    submitted: dict[str, str | int | bool | None] = dict(_settings(form))
+    submitted: dict[str, str | int | bool | None] = {
+        key: value
+        for key, value in _settings(form).items()
+        if key in stored or not _FIELDS[key].choices or value != _FIELDS[key].default
+    }
     for key in SETTING_FIELDS:
-        if key in form and key not in submitted:
+        if key in form and not text_of(form, key):
             submitted[key] = None
     return submitted
 
@@ -394,11 +403,12 @@ async def update_account(
             request, caller, account_id, accounts, status, form, err
         ),
     ):
+        stored = accounts.get(caller, account_id).settings
         try:
             await accounts.update(
                 caller,
                 account_id,
-                settings=_submitted(form),
+                settings=_submitted(form, stored),
                 credentials=_credentials(form),
                 rename=rename,
             )

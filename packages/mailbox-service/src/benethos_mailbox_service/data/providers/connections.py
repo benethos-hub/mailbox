@@ -11,11 +11,11 @@ from ..models import Connection, ProviderType, SettingField, Summary
 from ..protocols import IMAP_PORTS, JMAP_PATH, JMAP_PORT, POP3_PORTS, SMTP_PORTS
 from .settings import AUTHSERV_ID
 
-_SECURITY = (("tls", "tls"), ("starttls", "starttls"))
+_SECURITY = (("tls", "TLS"), ("starttls", "STARTTLS"))
 
 
 def _ports(ports: Mapping[str, int]) -> str:
-    return f"Empty: {ports['tls']} for tls, {ports['starttls']} for starttls."
+    return f"Empty: {ports['tls']} for TLS, {ports['starttls']} for STARTTLS."
 
 
 def _mail_server(protocol: str, ports: Mapping[str, int]) -> tuple[SettingField, ...]:
@@ -31,10 +31,9 @@ def _mail_server(protocol: str, ports: Mapping[str, int]) -> tuple[SettingField,
             "smtp_host", "SMTP server", "For sending. Empty: this account only reads."
         ),
         SettingField("smtp_port", "SMTP port", _ports(SMTP_PORTS), number=True),
+        # Without a value the connection is TLS, as at the server above.
         SettingField(
-            "smtp_security",
-            "SMTP security",
-            choices=(("", "default (tls)"), *_SECURITY),
+            "smtp_security", "SMTP security", choices=_SECURITY, default="tls"
         ),
         SettingField(
             "smtp_username",

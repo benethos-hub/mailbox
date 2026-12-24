@@ -64,3 +64,18 @@ def test_the_names_of_the_receiving_server() -> None:
 def test_a_name_that_is_no_host_is_refused(value: object) -> None:
     with pytest.raises(BadRequestError, match="settings.authserv_id must be"):
         trust_of({"authserv_id": value})
+
+
+def test_no_choice_shows_what_is_stored() -> None:
+    """The words of a choice are the page's, and no two say the same."""
+    met = 0
+    for connection in CONNECTIONS.values():
+        for field in connection.fields:
+            words = [said for _, said in field.choices]
+            assert len(set(words)) == len(words), field.name
+            for value, said in field.choices:
+                met += 1
+                assert value and said != value, (connection.kind, field.name)
+            if field.choices:
+                assert field.default in dict(field.choices)
+    assert met > 5

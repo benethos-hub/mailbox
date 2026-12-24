@@ -270,6 +270,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: the security of a connection reads "TLS" and
+  "STARTTLS" in the UI, and the SMTP choice offers each once. An account
+  without a stored value shows TLS, which it uses.
 - `benethos-mailbox-service`: the card that deletes a user, its question
   and the message after it name the webhooks that go with the user.
 - `benethos-mailbox-service`: the role template Operator of the UI holds
