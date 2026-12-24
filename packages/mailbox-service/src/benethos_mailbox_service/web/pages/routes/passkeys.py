@@ -91,14 +91,12 @@ async def remove_own(
     caller: Actor,
     confirmed: Confirmed,
     passkeys: PasskeyDevices,
-    device: Annotated[list[str] | None, Form()] = None,
+    device: Annotated[str, Form()] = "",
 ) -> Response:
-    """One passkey, or those ticked in the list, after one password and one
-    code or passkey."""
-    dialog = f"remove-{device[0]}" if device and len(device) == 1 else None
-    with failing(FACTOR_PAGE, dialog=dialog, first=confirmed.first):
+    """One passkey, after one password and one code or passkey."""
+    with failing(FACTOR_PAGE, dialog=f"remove-{device}", first=confirmed.first):
         stamp = await passkeys.remove_own(
-            caller, device or [], confirmed.password, confirmed.code, confirmed.answer
+            caller, [device], confirmed.password, confirmed.code, confirmed.answer
         )
     return devices_removed(request, stamp, "Passkey removed.")
 
