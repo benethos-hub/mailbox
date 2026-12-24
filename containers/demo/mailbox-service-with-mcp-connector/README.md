@@ -91,7 +91,7 @@ Two more settings, both read by `setup.sh`:
 | Variable | Default | What it does |
 |---|---|---|
 | `MAILBOX_DEMO_FILES` | `0` | `1` adds five mails from `ben` to `anna`, each with an invented PDF: 1, 3, 10 and 20 MiB, and 20 MiB and one byte. 20 MiB is the largest file `get_attachment` hands over with `as_file`, so they show what an assistant takes and how a file above the bound is refused. Claude took 10 MiB and ended the call of the 20 MiB: it takes about 12 MiB at the moment (2026-12-24) |
-| `MAILBOX_MCP_RIGHTS_SECONDS` | `60` | how long the MCP server takes a caller's rights as asked before it asks again, in seconds, 1 or more. A small number shows a change of a role sooner |
+| `MAILBOX_MCP_RIGHTS_SECONDS` | `60` | how long the MCP server takes a caller's rights as asked before it asks again, in seconds, 1 or more. A small number makes the server know of a changed role sooner. It makes no assistant list the tools anew ([when a user's rights change](../../../docs/mailbox-service/CONNECT.md#when-a-users-rights-change)) |
 
 What it makes:
 

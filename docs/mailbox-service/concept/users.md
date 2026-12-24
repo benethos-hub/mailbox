@@ -358,7 +358,8 @@ included for a grant on every account. `user`, `outcome`, `recipient`
   at once when a tool is refused with `403 forbidden`, a right missing.
   With `0` it asks only at start. When the tools change it tells its clients with
   `notifications/tools/list_changed`, so a right granted or taken away
-  shows without a restart. When the service refuses the token, every
+  shows without a restart in a client that listens
+  ([what the assistants do](../CONNECT.md#when-a-users-rights-change)). When the service refuses the token, every
   tool goes away but `server_status`. **Decided 2026-10-16:** a user
   that may do nothing keeps `list_accounts` alone beside
   `server_status`, and it lists no account, so the model can say why

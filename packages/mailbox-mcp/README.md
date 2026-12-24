@@ -637,7 +637,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   past the service's limit `429`, each with `Retry-After`.
 - **Rights.** The server asks `/v1/me` at a token's first request and
   again at its first request after `MAILBOX_MCP_RIGHTS_SECONDS`, and
-  tells that client's connections when its tools change. A session
+  tells that client's connections when its tools change. A smaller number
+  makes the server know sooner, and no client list the tools anew. A session
   belongs to the token that opened it. A user keeps 50 sessions open at
   most, one more gets `429` with `Retry-After`.
 - **What it keeps.** Each token's client, its user id and its tools, by
@@ -791,10 +792,16 @@ The programs `passthrough` and `oauth` ask nothing at start and ask
 for each caller at its first request. While it runs it asks again every
 `MAILBOX_MCP_RIGHTS_SECONDS`, and when a tool is refused for a
 missing right, and tells its client when the tools change
-(`notifications/tools/list_changed`), so a right granted or taken away
-in the service shows without a restart. A client on the newer MCP
+(`notifications/tools/list_changed`), so a client can list them anew
+without a restart. A client on the newer MCP
 protocol of 2026-07-28, which has no sessions, opens a stream of its
-own for such changes (`subscriptions/listen`) and is told there. Each time it also asks
+own for such changes (`subscriptions/listen`) and is told there. What the
+server offers has changed then, also for a client that does not listen.
+Claude and ChatGPT as connectors, as tested on 2026-12-24, open no stream
+and hear of no change: a running chat shows the old list, a call of a tool
+taken away is refused, and a new right shows in a new chat of Claude or
+after a refresh of the connector in ChatGPT
+([When a user's rights change](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md#when-a-users-rights-change)). Each time it also asks
 `/v1/health` for the service's version, with its token. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat

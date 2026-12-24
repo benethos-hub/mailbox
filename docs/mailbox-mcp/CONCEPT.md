@@ -71,7 +71,10 @@ A caller is kept by the SHA-256 of its token, never by the token, which
 only its client of the REST API holds. It is asked for at `/v1/me` at its
 first request, and again at its first request after
 `MAILBOX_MCP_RIGHTS_SECONDS`, and its own connections are told when its
-tools change. A token without a bearer of printable ASCII up to 512
+tools change. A client hears of it only on a stream it opened, which
+Claude and ChatGPT as connectors do not (measured 2026-12-24,
+[CONNECT.md](../mailbox-service/CONNECT.md#when-a-users-rights-change)).
+A token without a bearer of printable ASCII up to 512
 bytes, or one the service refuses, gets `401` alike. A refused token is
 answered so for 15 minutes without asking, the window the service
 counts failures in. The service's limit reaches the caller as `429`, a
