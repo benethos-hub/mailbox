@@ -142,7 +142,7 @@ class MailServerAdapter:
         if auth in self.not_yet:
             raise NotSupportedError(self.not_yet[auth])
         if auth != "password":
-            raise BadRequestError("settings.auth must be 'password'")
+            raise BadRequestError("settings.auth must be 'password'", field="auth")
 
     async def _send_smtp(
         self, raw: bytes, sender: str, recipients: list[str]

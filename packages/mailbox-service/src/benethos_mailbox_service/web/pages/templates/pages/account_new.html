@@ -7,21 +7,23 @@
 {% block content %}
 {# Connect with a password: ``connection`` describes the kind of
    account, ``settings`` fill its fields, ``suffix`` keeps ids apart,
-   ``error`` shows under the password why the last try was refused. #}
-{% macro connect_form(email, settings, connection, suffix="", password_label=None, hint=None, folded=True, primary=True, display_name="", error=None, open=False, focus=False) %}
+   ``error`` says why the last try failed, at the field ``marked``: the
+   password the provider refused, or a setting. #}
+{% macro connect_form(email, settings, connection, suffix="", password_label=None, hint=None, folded=True, primary=True, display_name="", error=None, marked=None, open=False, focus=False) %}
+{% set refused = error if marked == "password" else none %}
 {% set ids = "-" ~ suffix if suffix else "" %}
 <form method="post" action="/ui/accounts" data-busy>
   {{ csrf_field() }}
   <input type="hidden" name="email" value="{{ email }}" />
   <input type="hidden" name="provider" value="{{ connection.kind }}" />
   <div class="form-grid">
-    <div class="field{{ ' invalid' if error }}">
+    <div class="field{{ ' invalid' if refused }}">
       <label for="f-password{{ ids }}">{{ password_label or connection.secret }}</label>
       <div class="with-button">
-        <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }}{% if focus %} autofocus{% endif %} />
+        <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, refused) }}{% if focus and not marked %} autofocus{% endif %} />
         {{ show_button("f-password" ~ ids, "Show the " ~ (password_label or connection.secret) | lower) }}
       </div>
-      {{ field_error("password" ~ ids, error, alert=True) }}
+      {{ field_error("password" ~ ids, refused, alert=True) }}
       {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
     </div>
     <div class="field">
@@ -33,10 +35,10 @@
   {% if folded %}
   <details class="fold"{% if open %} open{% endif %}>
     <summary>Servers</summary>
-    {{ connection_fields(connection, settings, suffix=suffix) }}
+    {{ connection_fields(connection, settings, suffix=suffix, marked=marked, error=error) }}
   </details>
   {% else %}
-  <div class="fold">{{ connection_fields(connection, settings, suffix=suffix) }}</div>
+  <div class="fold">{{ connection_fields(connection, settings, suffix=suffix, marked=marked, error=error) }}</div>
   {% endif %}
   <div class="form-actions"><button{% if primary %} class="primary"{% endif %} type="submit">{{ icon("check-lg") }} Connect</button><a class="btn" href="/ui/accounts">Cancel</a></div>
 </form>
@@ -77,9 +79,10 @@
 
 {% if retry %}
 <section class="card">
-  <header><h2>2. Try again</h2><span class="meta">Nothing was stored. Why it failed stands under the {{ "API token" if retry.settings.get("auth") == "token" else "password" }}.</span></header>
+  <header><h2>2. Try again</h2><span class="meta">Nothing was stored.{% if retry.field == "password" %} Why it failed stands under the {{ "API token" if retry.settings.get("auth") == "token" else "password" }}.{% elif retry.field %} The field is marked below.{% endif %}</span></header>
   <div class="body">
-    {{ connect_form(email, retry.settings, connections[retry.provider], password_label="API token" if retry.settings.get("auth") == "token" else "Password", open=retry.servers_open, focus=True, display_name=retry.display_name, error=retry.error, hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
+    {% if not retry.field %}<div class="notice err" role="alert">{{ retry.error }}</div>{% endif %}
+    {{ connect_form(email, retry.settings, connections[retry.provider], password_label="API token" if retry.settings.get("auth") == "token" else "Password", open=retry.servers_open, focus=True, display_name=retry.display_name, error=retry.error, marked=retry.field, hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
   </div>
 </section>
 {# The other ways come from a new lookup of the address. #}

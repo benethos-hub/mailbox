@@ -279,17 +279,26 @@ async def create_account(
             _credentials(form),
         )
     except MailboxServiceError as exc:
+        refused = isinstance(exc, ProviderAuthError)
         retry = {
             "provider": provider.value,
             "settings": settings,
             "display_name": display_name,
             "error": redact.redact(in_page_words(exc.message)),
+            # The field to mark: the secret the provider refused, or the
+            # setting that cannot be. None for any other failure.
+            "field": "password" if refused else _setting_of(exc),
             # Refused at the provider, the servers were right: their fold
             # stays closed. Not reached, or refused here, they are opened.
-            "servers_open": not isinstance(exc, ProviderAuthError),
+            "servers_open": not refused,
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")
+
+
+def _setting_of(exc: MailboxServiceError) -> str | None:
+    """The setting of the form a refusal names, None without one."""
+    return exc.field if exc.field in SETTING_FIELDS else None
 
 
 @router.get("/accounts/{account_id}")

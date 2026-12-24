@@ -253,8 +253,9 @@ def test_a_failed_connect_never_echoes_the_password(ui: TestClient) -> None:
             "host": "imap.example.org",
         },
     )
-    # The page again, the reason under the password, the fields kept.
-    assert 'class="field-error"' in answer.text
+    # The page again, the reason on the card, the fields kept.
+    assert '<div class="notice err" role="alert">' in answer.text
+    assert 'aria-invalid="true"' not in answer.text
     assert 'name="email" value="x@example.org"' in answer.text
     assert 'value="Kept"' in answer.text and 'value="imap.example.org"' in answer.text
     assert "secret-pw" not in str(answer.url)

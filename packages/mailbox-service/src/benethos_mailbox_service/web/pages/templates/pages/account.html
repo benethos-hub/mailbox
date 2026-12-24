@@ -110,7 +110,7 @@
   {# Look in the mailbox opens the fold, so its names show beside the field. #}
   <details class="fold"{% if typed or names is not none %} open{% endif %}>
     <summary>Servers</summary>
-    {{ connection_fields(connection, typed.settings if typed else account.settings, editing=True, beside={"authserv_id": server_names}) }}
+    {{ connection_fields(connection, typed.settings if typed else account.settings, editing=True, beside={"authserv_id": server_names}, marked=err_field, error=err | default(none)) }}
   </details>
   {% endif %}
   <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>

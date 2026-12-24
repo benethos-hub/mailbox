@@ -29,18 +29,24 @@ def read_settings(settings: ProviderSettings) -> JmapSettings:
     over HTTPS, so ``security`` can only be ``tls``."""
     host = settings.get("host")
     if not host:
-        raise BadRequestError("a JMAP account needs settings.host")
+        raise BadRequestError("a JMAP account needs settings.host", field="host")
     if str(settings.get("security", "tls")) != "tls":
         raise BadRequestError("settings.security must be 'tls': JMAP runs over HTTPS")
     path = str(settings.get("path") or jmap.DEFAULT_PATH)
     if not _is_path(path):
-        raise BadRequestError("settings.path must be a path such as /.well-known/jmap")
+        raise BadRequestError(
+            "settings.path must be a path such as /.well-known/jmap", field="path"
+        )
     auth = str(settings.get("auth", "password"))
     if auth not in ("password", "token"):
-        raise BadRequestError("settings.auth must be 'password' or 'token'")
+        raise BadRequestError(
+            "settings.auth must be 'password' or 'token'", field="auth"
+        )
     username = settings.get("username")
     if auth == "password" and not username:
-        raise BadRequestError("a JMAP account with a password needs settings.username")
+        raise BadRequestError(
+            "a JMAP account with a password needs settings.username", field="username"
+        )
     return JmapSettings(
         host=str(host),
         port=port_of(settings, "port", jmap.DEFAULT_PORT),

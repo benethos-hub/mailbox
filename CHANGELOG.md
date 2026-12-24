@@ -928,6 +928,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: connecting an account marks the field that is
+  wrong, such as a port, and says why in the words of the page. Every
+  failure stood under the password, also one that had nothing to do with it.
 - `benethos-mailbox-service`, `benethos-mailbox-agents`: in dark mode the
   edge of a table that goes on beside its actions is seen on a phone.
 - The documents of `containers/production/` and `CONNECT.md` remove the
