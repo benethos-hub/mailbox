@@ -375,6 +375,7 @@ support 1.108 until about the middle of February 2027
   stands in the log or the database. Measured so on 2026-12-23, 1.108.34
   answers as 1.114.2 did. One form differs, and the agents read both
   ([a key whose budget is spent](../../../docs/mailbox-agents/concept/model-gateway.md)).
+  The live checks of the agents but `alike.py` ran on it on 2026-12-24.
 - **A database a newer version made** is opened: the gateway starts,
   says in its log that it holds migrations it does not know, and
   applies none. A key made before worked on, with what it had spent
@@ -709,10 +710,11 @@ address of the Windows side, the default route of the distro
 (`ip route show default`). A peer then asks at `/a2a/<agent_id>` with a
 key of the gateway. The check reads mail of the account and changes
 none, and deletes the agents it entered at the end. Measured
-2026-11-25 with LiteLLM 1.110.3: the key of `agent.env`, which reaches
-the `mail-classifier` aliases only, reached the entered agent as well.
-Since then the key reaches the two `mail-embedder` aliases as well.
-The token of the entrance is what keeps a key out that should not ask.
+2026-11-25 with LiteLLM 1.110.3 and 2026-12-24 with 1.108.34-lts: the
+key of `agent.env`, which reaches the `mail-classifier` aliases and
+since 2026-12-05 the two `mail-embedder` aliases only, reached the
+entered agent as well. The token of the entrance is what keeps a key
+out that should not ask.
 
 ### A message handed to another agent
 

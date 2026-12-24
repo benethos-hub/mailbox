@@ -3,8 +3,8 @@
 Part of the [concept](../CONCEPT.md).
 
 > **Status: built (2026-11-25), off unless a port is set. Checked
-> offline and behind LiteLLM 1.110.3 on the test account of the live
-> setup.**
+> offline and behind LiteLLM on the test account of the live setup, last
+> on 2026-12-24 with 1.108.34-lts.**
 
 Another agent, a peer, may want to know how an agent classifies a
 message, such as whether it is an invoice and from which partner. The
@@ -133,6 +133,11 @@ setup (`live/mailbox-agents/peers.py`):
 - A key of LiteLLM that reaches some model aliases only reached the
   entered agent as well. The token of the entrance keeps out who should
   not ask, whatever the keys of the gateway allow.
+
+The check ran again on 2026-12-24 with LiteLLM 1.108.34-lts: the
+question was told the same in A2A 1.0 and in 0.3 with the key of the
+agents, and the agent entered without the token was answered with `500`,
+the classifier not asked.
 
 LiteLLM logs what passes through it, the categories it is told among
 them.
