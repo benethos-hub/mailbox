@@ -273,6 +273,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: on Python 3.13 or later, as in the image, a
+  certificate is checked as strictly over IMAP, POP3 and SMTP as over
+  HTTPS already. A mail server whose certificate comes from a private CA
+  without the extension `keyUsage` is refused then. Such a CA has to be
+  made anew with `basicConstraints=critical,CA:TRUE` and
+  `keyUsage=critical,keyCertSign,cRLSign`. The certificates of the public
+  authorities are not affected.
 - `benethos-mailbox-service`: the security of a connection reads "TLS" and
   "STARTTLS" in the UI, and the SMTP choice offers each once. An account
   without a stored value shows TLS, which it uses.

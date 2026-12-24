@@ -82,7 +82,11 @@ registered that domain.
    or guessing point to on a **different** domain is shown as unconfirmed
    and needs an explicit yes. DNS without DNSSEC can be forged.
 5. **TLS is required.** Candidates without TLS or STARTTLS are dropped, and
-   a STARTTLS offer is followed, never skipped.
+   a STARTTLS offer is followed, never skipped. A certificate is checked
+   as strictly for IMAP, POP3 and SMTP as for HTTPS (2026-12-24). For a
+   mail server with a CA of your own that means on Python 3.13 or later,
+   as in the image: the CA certificate carries `basicConstraints` and
+   `keyUsage` with `keyCertSign`, else the server is refused.
 6. **No requests into the local network.** Discovery makes the service
    connect to addresses derived from user input, which is how server-side
    request forgery works. Hosts resolving to private, loopback or
