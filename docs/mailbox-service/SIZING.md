@@ -123,8 +123,8 @@ The process of the service, by its own figures:
 | `process_open_fds` | 15 | 18 | 18 |
 
 The two tables count different things. `process_resident_memory_bytes`
-is the process alone. `docker stats` is the container, with the page
-cache and the memory of the kernel. At the end the container held
+is the process alone. `docker stats` is the container, counted in its
+own way. At the end the container held
 130 MiB of anonymous memory, 49 MiB of page cache and 20 MiB of the
 kernel's. The limit counts the container, the alerts read the process.
 Neither figure is always the larger: at idle the process counted
