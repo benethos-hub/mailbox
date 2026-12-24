@@ -5,7 +5,7 @@
 {% call reloads("service-card", "/ui") %}
 {% call card("Service") %}
 {% if not service.attention and not service.failing and authorization is not false %}
-{% if service.accounts %}<p class="ok">All is well: every account is connected and syncs, every webhook delivers.</p>
+{% if service.accounts %}<p class="ok">All is well: every account is connected{% if service.worker is not none %} and syncs{% endif %}, every webhook delivers.</p>
 {% else %}<p class="muted">No account is connected yet.</p>{% endif %}
 {% else %}
 <ul class="lines">

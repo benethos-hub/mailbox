@@ -931,6 +931,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: the card Service does not say that every
+  account syncs while the sync worker is switched off.
 - `benethos-mailbox-service`: every column of a table has a name for a
   screen reader, and the icons "Cancel send" and "Everything about this
   record" say of which row they are.
