@@ -50,7 +50,7 @@
   <input type="hidden" name="held" value="{{ name }}" />
   <input type="hidden" name="was.{{ name }}" value="{{ field.was }}" />
   {% if offer.switch %}
-  <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} /> On</label>
+  <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} aria-label="{{ setting.label }}: on" /> On</label>
   {{ value_tags(setting) }}
   {% elif name in ticked %}
   <div class="ticks" role="group" aria-label="{{ setting.label }}">{% for kind, word in ticked[name] %}<label class="check"><input type="checkbox" name="s.{{ name }}" value="{{ kind }}" data-tick{% if kind in field.values %} checked{% endif %} /> {{ word }}</label>{% endfor %}</div>
