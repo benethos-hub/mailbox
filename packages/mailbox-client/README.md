@@ -192,7 +192,11 @@ client = MailboxClient(found.url, found.token, allow_http=found.allow_http)
 
 Everything the client raises is a `MailboxError`, but for a wrong
 argument, such as an empty id or a `max_bytes` below 0, which is a
-`ValueError` before anything is sent:
+`ValueError` before anything is sent. An idempotency key has at least
+one character, each of printable ASCII without a blank, and another key
+is a `ValueError`. So is a message with `outbox` or `send_at` handed to
+`send_message`, which goes through `queue_message`, and a request too
+long for a URL:
 
 | Error | When |
 |---|---|

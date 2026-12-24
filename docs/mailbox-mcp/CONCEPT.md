@@ -182,7 +182,9 @@ and the ending of the sender's name where that is short and plain, an
 image type only for an image a model takes, and `application/pdf` only
 for bytes that start as a PDF. The sender's name and type stay inside
 the foreign-content marker. No type is left out. One file is handed over
-at a time, and the next waits until the client took it. With several
+at a time. Over HTTP its turn lasts until the client took the answer,
+over stdio until the tool answered. The next call waits up to 30 seconds
+for its turn and is refused then, to be tried again shortly. With several
 callers the turns go round by user, so one that asks for many files
 keeps no other from its first. What a model reads in such a file passes
 no marker and may
@@ -198,8 +200,9 @@ unless told otherwise, and `MAILBOX_MCP_AS_FILE_BYTES` names another
 bound, 50 MiB at most: lower for a client that takes less, higher only
 for one known to take more. The description of the tool names the bound
 in force, so a model that read a size in `get_message` does not ask for
-a file the server would refuse, and it says that some clients take only
-about 3 MiB. A server cannot learn the bound of its client: no client
+a file the server would refuse. At the default of 20 MiB it also says
+that some clients take only about 3 MiB. A server with a bound of its
+own names that bound alone. A server cannot learn the bound of its client: no client
 names it, and none tells the server of a result it threw away. The
 Claude Desktop extension sets 3,000,000 bytes.
 
