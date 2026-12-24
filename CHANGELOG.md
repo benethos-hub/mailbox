@@ -928,6 +928,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: the pages name the credential of an account
+  in words, such as "sign-in at the provider". They showed `refresh_token`.
 - `benethos-mailbox-service`: connecting an account marks the field that is
   wrong, such as a port, and says why in the words of the page. Every
   failure stood under the password, also one that had nothing to do with it.

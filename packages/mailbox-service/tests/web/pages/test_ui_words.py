@@ -7,6 +7,7 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import AccountStatus, ProviderType
@@ -121,3 +122,22 @@ def test_no_option_shows_a_stored_value(ui: TestClient, account_id: str) -> None
                 if value in words:
                     assert label == words[value], (path, value, label)
     assert {"/ui/accounts", "/ui/sends", outbox} <= met
+
+
+@pytest.mark.parametrize(
+    ("field", "said"),
+    [
+        ("refresh_token", "sign-in at the provider"),
+        ("token", "API token"),
+        ("password", "password"),
+    ],
+)
+def test_a_credential_is_named_not_shown_as_it_is_stored(
+    ui: TestClient, services: Services, account_id: str, field: str, said: str
+) -> None:
+    services.vault.initialize()
+    services.vault.store(account_id, field, SecretStr("s"))
+    for path in ("/ui/accounts", f"/ui/accounts/{account_id}"):
+        page = ui.get(path).text
+        assert f"{said}, changed " in page, path
+        assert "refresh_token" not in page

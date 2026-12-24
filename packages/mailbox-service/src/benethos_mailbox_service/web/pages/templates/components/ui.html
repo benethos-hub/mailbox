@@ -298,7 +298,7 @@
 {% macro _counted(said, url, state) %}{% if url %}<a href="{{ url }}?state={{ state }}">{{ said }}</a>{% else %}{{ said }}{% endif %}{% endmacro %}
 
 {# The stored credentials of an account, one per line. #}
-{% macro credentials(stored) %}{% for credential in stored %}{{ credential.field }}, changed {{ credential.updated_at | when }}{% if not loop.last %}<br />{% endif %}{% else %}—{% endfor %}{% endmacro %}
+{% macro credentials(stored) %}{% for credential in stored %}{{ word("credential", credential.field) }}, changed {{ credential.updated_at | when }}{% if not loop.last %}<br />{% endif %}{% else %}—{% endfor %}{% endmacro %}
 
 {# The last card of a detail page, always: its one red button removes the
    record, after a question. ``text`` says what happens and what stays. #}

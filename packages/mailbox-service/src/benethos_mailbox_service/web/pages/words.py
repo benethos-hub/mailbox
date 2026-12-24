@@ -69,12 +69,19 @@ WEBHOOK_EVENT = {
     "message.send_cancelled": "a send waiting in the outbox was cancelled",
     "account.needs_reauth": "an account needs a new sign-in",
 }
+# What an account signs in with, by the name its credential is stored as.
+CREDENTIAL = {
+    "password": "password",
+    "token": "API token",
+    "refresh_token": "sign-in at the provider",
+}
 WORDS: dict[str, Mapping[str, str]] = {
     "account_status": ACCOUNT_STATUS,
     "webhook_event": WEBHOOK_EVENT,
     "outbox_state": OUTBOX_STATE,
     "send_outcome": SEND_OUTCOME,
     "send_error": SEND_ERROR,
+    "credential": CREDENTIAL,
 }
 
 
