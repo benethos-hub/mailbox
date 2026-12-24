@@ -90,8 +90,9 @@ from benethos_mailbox_client import SyncMailboxClient
 # Every mail the check sends starts with it, so a later run finds leftovers.
 SUBJECT = "mailbox-service microsoft live check"
 FOLDER = "mailbox-service live check"
-STEPS = """Then: Accounts, Connect an account, Sign in with Microsoft, as the
-test account."""
+STEPS = """Then: Accounts. Where the test account is listed, open it and press Sign
+in again. Else Connect an account, Sign in with Microsoft, as the test
+account."""
 
 
 def microsoft_env(
@@ -115,8 +116,11 @@ def microsoft_env(
 
 def connect_with_code(client: httpx.Client, email: str, show: bool) -> int:
     """Over the API: a code a person enters at Microsoft, then polling
-    until the test account is connected."""
-    started = client.post("/v1/oauth/microsoft/device", json={})
+    until the test account is connected. One the service has already signs
+    in again, so no run adds another account of the same address."""
+    known = account_of(client, "microsoft", email)
+    again = {"account_id": known["id"]} if known is not None else {}
+    started = client.post("/v1/oauth/microsoft/device", json=again)
     if started.status_code != 200:
         print(f"no code: {started.status_code} {started.text}")
         return 1

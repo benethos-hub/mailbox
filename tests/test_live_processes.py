@@ -1,12 +1,14 @@
 """The processes the live checks start, without an account or a
 container: what a developer has set stays out of them, a setting changed
 between two runs reaches the service, and a script reaches the shell of
-the Docker host whole. And what they remove."""
+the Docker host whole. And what they remove, and which account they take
+and sign in."""
 
 from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import os
 import shlex
 import subprocess
@@ -16,6 +18,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 
 from benethos_mailbox_client import Folder
@@ -341,3 +344,62 @@ def test_an_account_is_named_with_its_address_only_on_request(processes: Any) ->
 
     assert named(2, "bot@example.org", show=False) == "account 2"
     assert named(2, "bot@example.org", show=True) == "account 2 (bot@example.org)"
+
+
+@pytest.fixture
+def service_checks(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """``live/mailbox-service/microsoft.py``, with what it imports from
+    beside it."""
+    monkeypatch.syspath_prepend(str(LIVE))
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    for name in [n for n in sys.modules if n.split(".")[0] == "service_common"]:
+        monkeypatch.delitem(sys.modules, name)
+    spec = importlib.util.spec_from_file_location(
+        "live_microsoft", LIVE / "mailbox-service" / "microsoft.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _accounts(*held: tuple[str, str]) -> tuple[httpx.Client, list[Any]]:
+    """A service with these accounts of one address, each its id and its
+    status, and what it was asked to sign in."""
+    items = [
+        {"id": i, "status": s, "provider": "microsoft", "email": "bot@example.org"}
+        for i, s in held
+    ]
+    signed: list[Any] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/accounts":
+            return httpx.Response(200, json={"items": items})
+        signed.append(json.loads(request.content))
+        return httpx.Response(409, json={"error": {"message": "enough"}})
+
+    client = httpx.Client(
+        base_url="http://127.0.0.1:1", transport=httpx.MockTransport(answer)
+    )
+    return client, signed
+
+
+def test_a_run_takes_a_connected_account_of_the_address(service_checks: Any) -> None:
+    """The database of these checks is kept, and held five of one."""
+    client, _ = _accounts(("old", "needs_reauth"), ("new", "connected"))
+    found = service_checks.account_of(client, "microsoft", "bot@example.org")
+    assert found["id"] == "new"
+    client, _ = _accounts(("old", "needs_reauth"))
+    found = service_checks.account_of(client, "microsoft", "bot@example.org")
+    assert found["id"] == "old"
+    client, _ = _accounts()
+    assert service_checks.account_of(client, "microsoft", "bot@example.org") is None
+
+
+def test_connect_signs_the_account_in_again_that_is_there(service_checks: Any) -> None:
+    client, signed = _accounts(("old", "needs_reauth"))
+    service_checks.connect_with_code(client, "bot@example.org", show=False)
+    assert signed == [{"account_id": "old"}]
+    client, signed = _accounts()
+    service_checks.connect_with_code(client, "bot@example.org", show=False)
+    assert signed == [{}]

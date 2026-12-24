@@ -76,8 +76,9 @@ from benethos_mailbox_client import SyncMailboxClient
 SUBJECT = "mailbox-service gmail live check"
 LABEL = "mailbox-service live check"
 OWN = OwnService(Path("data/live-gmail"))
-STEPS = """Then: Accounts, Connect an account, the test account's address,
-Sign in with Google. Google warns that it has not verified the app:
+STEPS = """Then: Accounts. Where the test account is listed, open it and press Sign
+in again. Else Connect an account, the test account's address, Sign in
+with Google. Google warns that it has not verified the app:
 Advanced, Go to Mailbox."""
 
 

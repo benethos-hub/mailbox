@@ -82,12 +82,17 @@ class OwnService:
 def account_of(
     client: httpx.Client, provider: str, email: str
 ) -> dict[str, Any] | None:
-    """The service's account of ``provider`` with the address ``email``."""
+    """The service's account of ``provider`` with the address ``email``, a
+    connected one before one that has to sign in again. The database is
+    kept between runs and may hold several."""
     found = client.get("/v1/accounts", params={"address": email}).json()
-    for account in found["items"]:
-        if account["provider"] == provider and account["email"] == email:
-            return dict(account)
-    return None
+    ours = [
+        dict(account)
+        for account in found["items"]
+        if account["provider"] == provider and account["email"] == email
+    ]
+    ours.sort(key=lambda account: account["status"] != "connected")
+    return ours[0] if ours else None
 
 
 def wait_connected(
