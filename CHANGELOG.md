@@ -931,6 +931,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: a screen reader names the setting of a switch
+  on the page Settings and the file each tick of a draft removes.
 - `benethos-mailbox-service`: the pages name the credential of an account
   in words, such as "sign-in at the provider". They showed `refresh_token`.
 - `benethos-mailbox-service`: connecting an account marks the field that is

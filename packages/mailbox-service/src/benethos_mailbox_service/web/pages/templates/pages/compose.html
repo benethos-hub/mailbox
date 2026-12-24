@@ -101,7 +101,7 @@
         <span class="label" id="l-attached">Attached</span>
         <div class="checks">
           {% for a in stored.attachments %}
-          <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}"{% if a.id in dropped %} checked{% endif %} /> remove</label></span>
+          <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}"{% if a.id in dropped %} checked{% endif %} /> remove {{ a.filename | or_missing }} ({{ a.size | size }})</label>
           {% endfor %}
         </div>
       </div>
