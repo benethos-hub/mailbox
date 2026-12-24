@@ -1899,6 +1899,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   the line break. A name folded with a tab and text after an encoded word
   lost the space between two words. A line break the sender encoded stays
   in the value.
+- `benethos-mailbox-mcp`: over HTTP the server believes the headers of a
+  proxy on its own machine alone, whatever the variable
+  `FORWARDED_ALLOW_IPS` says. That variable of the web server is named in
+  no document and decided it before.
 
 ## [0.19.0] - 2026-12-20
 
