@@ -506,8 +506,8 @@ a schema that holds no table yet. It keeps no previous database: an
 administrator of the server sets the old schema aside first, as
 [the production setup](https://github.com/benethos-hub/mailbox/blob/main/containers/production/mailbox-service/README.md#set-a-schema-aside)
 describes. A backup of format 3 written by 0.19.0 or an earlier version
-may hold a `Message-ID` PostgreSQL does not take, and `restore` then
-stops. It goes in two steps: `restore` with
+may hold a `Message-ID` or a record of the audit PostgreSQL does not
+take, and `restore` then stops. It goes in two steps: `restore` with
 `MAILBOX_SERVICE_STORAGE=sqlite`, then `storage move --to postgres`.
 
 `storage move --to postgres` copies the records from the file

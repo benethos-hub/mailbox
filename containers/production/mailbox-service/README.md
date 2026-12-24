@@ -478,7 +478,8 @@ restore again. A backup made on
 SQLite in format 1 or 2 goes there in two steps: `restore` with
 `MAILBOX_SERVICE_STORAGE=sqlite`, then the move above. So does a backup
 of format 3 written by 0.19.0 or an earlier version, when `restore`
-stops at a `Message-ID` PostgreSQL does not take.
+stops at a `Message-ID` or a record of the audit PostgreSQL does not
+take.
 
 ### Set a schema aside
 
