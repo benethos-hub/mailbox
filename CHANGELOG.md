@@ -931,6 +931,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the message names the groups, no longer the keyword.
 
 ### Fixed
+- `benethos-mailbox-service`: Connect says in words which sources it asked
+  about an address and what each answered, in a table with a head.
 - `benethos-mailbox-service`: **Look in the mailbox** on the page of an
   account keeps what was typed there, a password apart. The page came back
   with the stored values.

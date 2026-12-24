@@ -163,10 +163,11 @@
   <summary class="card-summary"><h2>What the sources answered</h2></summary>
   <div class="body tight">
     <table>
+      <thead><tr><th>Source</th><th>Answer</th><th>Detail</th><th>Found</th></tr></thead>
       <tbody>
         {% for report in discovery.sources %}
         {% set gave = (sign_ins + usable) | selectattr("source", "equalto", report.source) | list %}
-        <tr><td>{{ report.source.value }}</td><td>{{ report.outcome.value }}</td><td class="muted">{{ report.message | or_missing }}</td><td>{% for candidate in gave %}{{ "found " if loop.first }}{{ candidate.name or discovery.domain }}{{ ", " if not loop.last }}{% endfor %}</td></tr>
+        <tr><td>{{ word("discovery_source", report.source) }}</td><td>{{ word("source_outcome", report.outcome) }}</td><td class="muted">{{ report.message | or_missing }}</td><td>{% for candidate in gave %}{{ "found " if loop.first }}{{ candidate.name or discovery.domain }}{{ ", " if not loop.last }}{% endfor %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -75,6 +75,19 @@ CREDENTIAL = {
     "token": "API token",
     "refresh_token": "sign-in at the provider",
 }
+# Where a lookup of an address asks, and what came of it.
+DISCOVERY_SOURCE = {
+    "preset": "the list of known providers",
+    "autoconfig": "the domain's own autoconfig",
+    "jmap": "the domain's own JMAP record",
+    "ispdb": "Thunderbird's database",
+    "mx": "the domain's mail servers",
+}
+SOURCE_OUTCOME = {
+    "found": "knows the address",
+    "nothing": "knows nothing",
+    "failed": "could not be asked",
+}
 WORDS: dict[str, Mapping[str, str]] = {
     "account_status": ACCOUNT_STATUS,
     "webhook_event": WEBHOOK_EVENT,
@@ -82,6 +95,8 @@ WORDS: dict[str, Mapping[str, str]] = {
     "send_outcome": SEND_OUTCOME,
     "send_error": SEND_ERROR,
     "credential": CREDENTIAL,
+    "discovery_source": DISCOVERY_SOURCE,
+    "source_outcome": SOURCE_OUTCOME,
 }
 
 

@@ -71,7 +71,8 @@ def test_the_source_stands_with_what_the_sources_answered(ui: TestClient) -> Non
     page = _found(ui)
     assert "found by" not in page
     answered = page.split("What the sources answered", 1)[1]
-    row = re.search(r"<tr><td>mx</td>.*?</tr>", answered, re.S)
+    assert "<th>Source</th><th>Answer</th>" in answered
+    row = re.search(r"<tr><td>the domain&#39;s mail servers</td>.*?</tr>", answered)
     assert row and "found Example Mail" in row[0]
-    quiet = re.search(r"<tr><td>ispdb</td>.*?</tr>", answered, re.S)
+    quiet = re.search(r"<tr><td>Thunderbird&#39;s database</td>.*?</tr>", answered)
     assert quiet and "found " not in quiet[0]

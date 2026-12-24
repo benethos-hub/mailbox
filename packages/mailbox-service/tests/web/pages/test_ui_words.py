@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import AccountStatus, ProviderType
+from benethos_mailbox_service.data.models import (
+    AccountStatus,
+    DiscoverySourceName,
+    ProviderType,
+    SourceOutcome,
+)
 from benethos_mailbox_service.web.pages.words import WORDS, provider_word
 
 from ...ui_helpers import csrf_of
@@ -106,8 +111,12 @@ SELECT = re.compile(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>', re.S)
 
 
 def test_no_option_shows_a_stored_value(ui: TestClient, account_id: str) -> None:
-    words = {v: w for table in WORDS.values() for v, w in table.items()}
-    words |= {p.value: provider_word(p) for p in ProviderType}
+    # Two tables may hold one value, such as a failed send and a source of
+    # a lookup that failed.
+    words: dict[str, set[str]] = {}
+    for table in (*WORDS.values(), {p.value: provider_word(p) for p in ProviderType}):
+        for stored, said in table.items():
+            words.setdefault(stored, set()).add(said)
     outbox = f"/ui/accounts/{account_id}/outbox"
     walk = walked_from(ui, "/ui", outbox)
     met = set()
@@ -120,7 +129,7 @@ def test_no_option_shows_a_stored_value(ui: TestClient, account_id: str) -> None
                 label = html.unescape(label).strip()
                 assert "_" not in label, (path, value, label)
                 if value in words:
-                    assert label == words[value], (path, value, label)
+                    assert label in words[value], (path, value, label)
     assert {"/ui/accounts", "/ui/sends", outbox} <= met
 
 
@@ -141,3 +150,10 @@ def test_a_credential_is_named_not_shown_as_it_is_stored(
         page = ui.get(path).text
         assert f"{said}, changed " in page, path
         assert "refresh_token" not in page
+
+
+def test_every_source_and_answer_of_a_lookup_has_its_words() -> None:
+    assert set(WORDS["discovery_source"]) == set(DiscoverySourceName)
+    assert set(WORDS["source_outcome"]) == set(SourceOutcome)
+    for kind in ("discovery_source", "source_outcome"):
+        assert all(said != stored for stored, said in WORDS[kind].items())
