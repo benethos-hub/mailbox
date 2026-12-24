@@ -118,8 +118,9 @@ section 2. What is where, and why:
   `gmail/signin.py` hand it, and is
   under `protocols`.
 - Considered for `common` and left in `data`: `logbook.py` is a store of
-  log lines the domain reads like a repository. `files.py` is I/O for
-  `data` alone. `protocols/http/safe.py` is the network.
+  log lines the domain reads like a repository.
+  `protocols/http/safe.py` is the network. `files.py` was left as I/O
+  for `data` alone, until it moved on 2026-11-27 (section 17).
 
 **8.4 The rules, as for the domain.** A package of `data` is imported
 through its `__init__.py`, from the names in its `__all__`, with no
