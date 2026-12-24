@@ -26,8 +26,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   holds more than 1.5 GiB for 15 minutes, `MailboxMemoryRises` when it
   holds more than 200 MiB above its value of 24 hours before, for 15
   minutes as well, and has run longer than 26 hours, `MailboxRestarts`
-  when it started three times within an hour. Print the file again and
-  load it.
+  when it started three times within an hour. They read figures the
+  service writes on Linux alone, as in its image, and stay silent on
+  another system. Print the file again and load it.
 - `docs/mailbox-service/SIZING.md`: the memory the service and the MCP
   server took in a measured run, with the date, the commit and the
   conditions, what an account more costs, and how the limits and the
