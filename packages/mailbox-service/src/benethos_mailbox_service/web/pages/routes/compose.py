@@ -16,11 +16,13 @@ from ..deps import Actor, Viewer, account_of
 from ..forms import text_of
 from ..mailform import (
     ACTIONS,
+    CLOSED,
     MESSAGE_FIELDS,
     ComposeError,
     addresses_text,
     answered_url,
     build,
+    openable,
     queued_text,
     read_fields,
     reference_of,
@@ -115,4 +117,9 @@ async def _compose(
         )
     except (ComposeError, MailboxServiceError) as exc:
         return await show_again(request, caller, account, form, exc)
-    return back(request, f"/ui/accounts/{account_id}/drafts/{saved.id}", "Draft saved.")
+    here = f"/ui/accounts/{account_id}/drafts"
+    if await openable(request, caller, account_id, [saved]):
+        return back(request, f"{here}/{saved.id}", "Draft saved.")
+    if not caller.allows("list_drafts", account_id):
+        here = f"/ui/accounts/{account_id}/compose"
+    return back(request, here, f"Draft saved. {CLOSED}")

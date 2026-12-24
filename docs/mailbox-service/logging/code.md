@@ -213,6 +213,7 @@ and that each is listed here.
 | `mailbox.interrupted` | direct sends a stopped service left in progress, now unknown |
 | `mailbox.result_not_kept` | a result not kept for its Idempotency-Key |
 | `mailbox.erased` | messages deleted for good by one request, with their count |
+| `mailbox.body_left_out` | a page showed a mail without its body: no text can be made of its HTML |
 | `mailbox.link_shared` | a link to an attachment made |
 | `mailbox.link_used` | a link to an attachment used |
 | `mailbox.link_returned` | a link to an attachment used, but the mail server failed: it holds again |

@@ -223,6 +223,7 @@ def test_an_icon_button_that_removes_is_red_at_rest(
         sign_in(page, base, *apart(browser_admin, services))
         page.goto(f"{base}/ui/accounts/{account.id}/mail")
         page.locator('a[href*="/mail/m"][href*="list="]').first.click()
+        page.locator('button[aria-label="Delete for good"]').wait_for()
         page.mouse.move(0, 0)
         bad, purge, quiet = page.evaluate(
             COLOURS, ['button.icon-btn.danger[aria-label="Delete for good"]']

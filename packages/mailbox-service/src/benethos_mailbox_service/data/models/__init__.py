@@ -89,6 +89,7 @@ from .messages import (
 from .outbox import OPEN_STATES, OutboxJob, OutboxState
 from .paging import AccountFailure, Before, MessagePage, Page
 from .sending import (
+    ATTACHMENT_TYPE,
     AttachmentSource,
     DraftMessage,
     MessageReference,
@@ -127,6 +128,7 @@ from .webhooks import (
 )
 
 __all__ = [
+    "ATTACHMENT_TYPE",
     "LONGEST_FETCH_ADDRESS",
     "MOST_FETCH_ADDRESSES",
     "FOLDER_CONTROLS",

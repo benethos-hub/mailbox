@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Generic, TypeVar
 
+from benethos_mailbox_common.mail import plaintext
 from benethos_mailbox_common.values import text
 
 from ....common.shown_text import shown_text
@@ -20,7 +21,7 @@ from ....data.models import (
     OutgoingAttachment,
     Recipient,
 )
-from ....errors import missing_message
+from ....errors import BadRequestError, missing_message
 from ...rights import Access
 from ..calls import Calls
 from ..reach import reach_of
@@ -39,6 +40,20 @@ class Composed(Generic[M]):
     message_id: str
     message: M
     original: Message | None
+
+
+async def _text_of(html: str) -> str:
+    """The text part of a message written as HTML only, as
+    ``compose.body_text`` makes it, off the event loop. HTML no text can
+    be made of is refused: it is the caller's own."""
+    try:
+        return await shown_text(None, html)
+    except plaintext.UnreadableError:
+        raise BadRequestError(
+            "no text can be made of html: send a text beside it, which is "
+            "taken as it is",
+            field="html",
+        ) from None
 
 
 class Composer:
@@ -60,8 +75,7 @@ class Composer:
         extras = compose.NO_EXTRAS
         original: Message | None = None
         if message.html and not message.text:
-            # As ``compose.body_text`` makes it, off the event loop.
-            made = await shown_text(None, message.html)
+            made = await _text_of(message.html)
             message = message.model_copy(update={"text": made or None})
         reference = message.reference
         if reference is not None:

@@ -28,6 +28,13 @@
 {# The roles, each a link where ``opens``: the reader may open a role. #}
 {% macro role_tags(roles, opens) %}{% for role in roles %}{% if opens %}<a class="tag" href="/ui/roles/{{ role | segment }}">{{ role }}</a>{% else %}<span class="tag">{{ role }}</span>{% endif %} {% else %}—{% endfor %}{% endmacro %}
 
+{# Where a user signs in, on New user and on its own page alike. The field
+   around it is a group named by its label. ``to_ui``: the UI is ticked. #}
+{% macro sign_in_choice(to_ui) %}
+<label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
+<label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
+{% endmacro %}
+
 {% macro role_checks(choices, held) %}
 <div class="field" role="group" aria-labelledby="l-roles">
   <span class="label" id="l-roles">Roles</span>
@@ -216,7 +223,7 @@
     </div>
     <div class="field wide{{ ' invalid' if on.folders }}">
       <span class="label">Only in the folders</span>
-      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), row.folders.splitlines(), "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), row.folders.splitlines(), "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder. To open drafts, name the drafts folder too.") }}
       {{ field_error("g" ~ i ~ "_folders", on.folders) }}
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">

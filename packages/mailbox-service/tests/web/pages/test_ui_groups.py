@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import ProviderType
 
-from ...conftest import browser_admin, create_account
+from ...conftest import ADMIN, browser_admin, create_account
 from ...ui_helpers import sign_in
 from .page_walk_helpers import walked_from
 
@@ -31,14 +31,20 @@ class _Groups(HTMLParser):
         found = dict(attrs)
         if found.get("id"):
             self.ids.add(str(found["id"]))
-        if tag in ("input", "br", "img", "meta", "link"):
-            return
         classes = str(found.get("class") or "").split()
         named = [
             a
             for a in self.open
             if a.get("role") == "group" or a.get("tag") == "fieldset"
         ]
+        if tag == "input" and found.get("type") in ("checkbox", "radio"):
+            # Under a label that names no field: the question of the choice.
+            if any("asks" in a for a in self.open) and not named:
+                self.unnamed += 1
+        if tag in ("input", "br", "img", "meta", "link"):
+            return
+        if tag == "span" and "label" in classes and self.open:
+            self.open[-1]["asks"] = "1"
         if "checks" in classes and found.get("role") != "group" and not named:
             self.unnamed += 1
         if found.get("role") == "group" and found.get("aria-labelledby"):
@@ -63,6 +69,7 @@ def test_every_group_of_ticks_is_named(
     app_client: TestClient, services: Services
 ) -> None:
     create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
+    anna = services.users.create_user(ADMIN, "anna", [], [])
     sign_in(app_client, *browser_admin(services))
     walk = walked_from(app_client, "/ui")
     named = 0
@@ -72,7 +79,8 @@ def test_every_group_of_ticks_is_named(
         assert set(groups.names) <= groups.ids, path
         named += len(groups.names)
     # The editors of rights and a webhook, the filters of a list.
-    assert {"/ui/users/new", "/ui/roles/new", "/ui/mail"} <= set(walk.pages)
+    pages = {"/ui/users/new", "/ui/roles/new", "/ui/mail", f"/ui/users/{anna.id}"}
+    assert pages <= set(walk.pages)
     assert named > 10
 
 

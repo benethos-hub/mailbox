@@ -190,8 +190,9 @@ async def delete_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> Response:
     with failing(rights_tab(user_id)):
-        await users.delete_user(caller, user_id)
-    return back(request, "/ui/users", "User deleted, and its tokens with it.")
+        webhooks = await users.delete_user(caller, user_id)
+    hooks = f" and {text.plural(webhooks, 'webhook')}" if webhooks else ""
+    return back(request, "/ui/users", f"User deleted, with its tokens{hooks}.")
 
 
 # --- password -------------------------------------------------------------------

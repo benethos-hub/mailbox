@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from starlette.datastructures import FormData
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, WebhookCreate
+from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.errors import MailboxServiceError
 from benethos_mailbox_service.web.pages.forms import FormError
 from benethos_mailbox_service.web.pages.grants import (
@@ -228,6 +229,34 @@ def test_change_disable_and_delete_a_user(ui: TestClient, services: Services) ->
     deleted = post(ui, f"{url}/delete")
     assert "User deleted" in deleted.text
     assert ui.get(url).status_code == 404
+
+
+@pytest.mark.usefixtures("master_key")
+@pytest.mark.parametrize(
+    ("count", "said"),
+    [(0, "tokens."), (1, "tokens and 1 webhook."), (2, "tokens and 2 webhooks.")],
+)
+def test_the_deletion_of_a_user_names_its_webhooks(
+    ui: TestClient, services: Services, count: int, said: str
+) -> None:
+    user = services.users.create_user(
+        ADMIN,
+        "helper",
+        [],
+        [Grant(accounts=["*"], allow=["mail.read"])],
+        service=["webhooks.manage"],
+    )
+    services.vault.initialize()
+    owner = Access(user.id, user.name, user.grants, service=user.service)
+    for n in range(count):
+        services.webhooks.create_webhook(
+            owner, WebhookCreate(url=f"https://hooks.example.org/{n}")
+        )
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert "Deletes the user, all its tokens and its webhooks." in page
+    assert "Delete helper, its tokens and its webhooks?" in page
+    deleted = post(ui, f"/ui/users/{user.id}/delete").text
+    assert "User deleted, with its " in deleted and said in deleted
 
 
 def test_the_users_are_hidden_without_the_right(

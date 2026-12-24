@@ -525,4 +525,5 @@ attempt at that moment once the attempt did not send. The section shows
 to the user itself and to a caller who covers the user, the button to
 whom may end it. While the authorization server does not answer the
 section says so, and the rest of the page stands. Deleting a user ends
-its connected apps, and the Danger card says so.
+its connected apps and removes its webhooks, and the Danger card says so.
+The message after it names how many webhooks went (2026-12-23).

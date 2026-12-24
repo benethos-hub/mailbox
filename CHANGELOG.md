@@ -270,6 +270,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   consent fails the instance.
 
 ### Changed
+- `benethos-mailbox-service`: the card that deletes a user, its question
+  and the message after it name the webhooks that go with the user.
+- `benethos-mailbox-service`: the role template Operator of the UI holds
+  `accounts.read` as well. A user with a role made from it saw no account
+  on the page Accounts. Roles already made from the template stay as they
+  are: add the right to them where it is missing.
 - `benethos-mailbox-service`: a send waits 300 seconds for the mail
   server's answer to the mail, in place of 30. A server that scans it
   first took it after the service had given up, and the outcome was told
@@ -925,6 +931,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The documents of `containers/production/` and `CONNECT.md` remove the
   backup from the volume once it is copied out. Left there, the next
   `backup` was refused, and the line after it copied out the old one.
+- `benethos-mailbox-service`: a form sent while an editor of the same page
+  holds something typed, such as Change password beside the description,
+  is sent once. The page asks "Leave without saving?" before it is sent.
+  The browser asked after it, and a second click sent the form again.
+- `benethos-mailbox-service`: a copy button clicked twice in a row shows
+  its icon again. It kept the check mark until the page was loaded anew.
 - `containers/`: a step of a `setup.sh` that fails shows what Docker said,
   such as a port that is taken. Some ended without a line.
 - `containers/demo/`: `down.sh` said `done` and deleted `.env` when Docker
@@ -936,6 +948,35 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The Claude Desktop extension of `benethos-mailbox-mcp` installs the
   versions of its dependencies the release was tested with. It took the
   newest ones of the hour the release was made.
+- `benethos-mailbox-service`: a screen reader names the question of the two
+  choices "the API only, with tokens" and "the UI and the API" on the pages
+  of a user.
+- `benethos-mailbox-service`: importing a role that was deleted meanwhile
+  into the form of a new user, a new role or a user's rights keeps what
+  was typed. The form came back empty.
+- `benethos-mailbox-service`: a user who may write drafts and not read
+  mail in the drafts folder saves a draft in the UI without an error page.
+  The list Drafts follows, says why the draft does not open, and links the
+  drafts that do.
+- `benethos-mailbox-service`: **Older** on the mail page of a folder stays
+  in that folder after a folder form was refused. It led to the inbox.
+- `benethos-mailbox-service`: the mail search, the sends, the webhooks and
+  the grants of a user name an account by its address, and their filters
+  offer it, to whoever may act on it without the right `accounts.read`.
+  They showed its id, and the filters were empty.
+- `benethos-mailbox-service`: a file whose name is longer than 200
+  characters, attached in the UI, brings the mail form back with what was
+  typed and names the file field. It ended in the failure page, and the
+  text was gone. A file whose type a mail cannot carry is attached as
+  `application/octet-stream`.
+- REST API: a message, a draft or a reply with `html` alone, of which no
+  text can be made, is refused with a `400` that names `html`. It answered
+  a `500`. With a `text` beside it the message goes out as it is.
+- `benethos-mailbox-service`: the page of a mail no text can be made of,
+  and the form that answers it, open in the UI. Both answered with the
+  failure page. A line in place of the body says that it is left out, and
+  the log has a warning with the ids and the kind of the failure, and no
+  word of the mail.
 - REST API: an id of a message in a body that holds half of a character
   (`reference`, `attachments_from`, `ids` of the summaries) is the id of
   no message, answered `404` or left out. It answered `500` on SQLite.

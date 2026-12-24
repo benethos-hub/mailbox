@@ -10,6 +10,7 @@ have gone out, instead of sending twice.
 from __future__ import annotations
 
 import base64
+import re
 from collections.abc import Collection, Sequence
 from datetime import datetime, tzinfo
 from typing import Any
@@ -24,14 +25,16 @@ from benethos_mailbox_common.mail import addresses
 from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
-from ...common.shown_text import shown_text
+from ...common.media import OCTET_STREAM, media_type
 from ...data.models import (
+    ATTACHMENT_TYPE,
     Account,
     Address,
     Capability,
     DraftMessage,
     Message,
     MessageReference,
+    MessageSummary,
     OutboxJob,
     OutgoingAttachment,
     Recipient,
@@ -41,7 +44,8 @@ from ...domain.rights import Access
 from ...errors import MailboxServiceError
 from ..errors import status_of
 from ..services import get_mailbox
-from .forms import FormError, model_of, text_of, texts_of
+from .bodies import body_of
+from .forms import FormError, first_problem, model_of, text_of, texts_of
 from .navigation import mail_trail, message_url
 from .refusals import in_page_words
 from .session import Left, leave_here
@@ -95,15 +99,24 @@ async def read_fields(form: FormData) -> dict[str, Any]:
     fields["subject"] = " ".join(text_of(form, "subject", strip=False).split())
     fields["text"] = text_of(form, "text", strip=False) or None
     fields["html"] = text_of(form, "html") or None
-    fields["attachments"] = [
-        OutgoingAttachment(
+    fields["attachments"] = [await _attached(upload) for upload in uploads(form)]
+    return fields
+
+
+async def _attached(upload: UploadFile) -> OutgoingAttachment:
+    """A chosen file. The browser names its type, not the person: one a
+    mail cannot carry is sent as plain bytes. What else is wrong with the
+    file raises a ``ComposeError``."""
+    kind = media_type((upload.content_type or "").partition(";")[0].strip())
+    try:
+        return OutgoingAttachment(
             filename=upload.filename or "attachment",
-            content_type=upload.content_type or "application/octet-stream",
+            content_type=kind if re.match(ATTACHMENT_TYPE, kind) else OCTET_STREAM,
             data=base64.b64encode(await _read(upload)),
         )
-        for upload in uploads(form)
-    ]
-    return fields
+    except ValidationError as exc:
+        said = first_problem(exc, {"filename": "Name of an attached file"})
+        raise ComposeError(said, field="attachments") from None
 
 
 async def _read(upload: UploadFile) -> bytes:
@@ -230,7 +243,7 @@ async def show(
         original=original,
         # The original's text, in a fold under what it answers.
         original_text=(
-            await shown_text(original.text_body, original.html_body)
+            (await body_of(request, caller, account_id, original)).text
             if original is not None
             else ""
         ),
@@ -323,3 +336,27 @@ async def message_if_readable(
         return await get_mailbox(request).get_message(caller, account_id, message_id)
     except MailboxServiceError:
         return None
+
+
+# Beside "Draft saved." where the caller may not open it.
+CLOSED = "You cannot open it here: that takes the right to read mail in its folder."
+
+
+async def openable(
+    request: Request, caller: Access, account_id: str, drafts: Sequence[MessageSummary]
+) -> set[str]:
+    """The ids of the ``drafts`` the caller may open in the form. Writing a
+    draft takes the right ``drafts`` alone, opening one the right to read
+    mail in its folder (decided 2026-12-23). Of drafts in the same folders
+    one is asked."""
+    if not caller.allows("get_message", account_id):
+        return set()
+    if caller.folder_scopes("get_message", account_id) is None:
+        return {draft.id for draft in drafts}
+    reads: dict[frozenset[str], bool] = {}
+    for draft in drafts:
+        place = frozenset(draft.folder_ids)
+        if place not in reads:
+            found = await message_if_readable(request, caller, account_id, draft.id)
+            reads[place] = found is not None
+    return {draft.id for draft in drafts if reads[frozenset(draft.folder_ids)]}

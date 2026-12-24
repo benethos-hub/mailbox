@@ -10,8 +10,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from ....data.models import SendFilter, SendOutcome
-from ...services import Accounts, Mailbox
-from ..deps import Viewer, emails_of
+from ...services import Mailbox
+from ..deps import Viewer, accounts_for, emails_of
 from ..filters import Field, filter_bar, records_filter, user_names
 from ..templates import PAGE_SIZE, page_links, render
 from ..words import word
@@ -25,10 +25,8 @@ OUTCOMES = [
 
 
 @router.get("/sends")
-async def sends(
-    request: Request, caller: Viewer, mailbox: Mailbox, accounts: Accounts
-) -> HTMLResponse:
-    audited = accounts.list(caller, may="list_sends")
+async def sends(request: Request, caller: Viewer, mailbox: Mailbox) -> HTMLResponse:
+    audited = accounts_for(request, caller, "list_sends")
     names = user_names(request, caller)
     bar = filter_bar(
         request,

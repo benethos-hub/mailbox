@@ -25,6 +25,7 @@ from ..mailform import (
     addresses_text,
     build,
     message_if_readable,
+    openable,
     original_of,
     queued_text,
     read_fields,
@@ -65,6 +66,8 @@ async def drafts(
         addressed=True,
         # A draft that waits in the outbox says so, with its time.
         queued=waiting_sends(caller, account_id, mailbox),
+        closed={m.id for m in page.items}
+        - await openable(request, caller, account_id, page.items),
         selectable=False,
         can=mail_rights(account),
     )

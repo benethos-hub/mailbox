@@ -9,7 +9,8 @@ from fastapi import Depends, Request
 
 from ...data.models import Account
 from ...domain.rights import Access
-from ..services import get_accounts
+from ...domain.users import AccountRights
+from ..services import get_accounts, get_users
 from .session import CSRF_FIELD, CSRF_HEADER, csrf_ok, current
 
 T = TypeVar("T")
@@ -55,20 +56,26 @@ def account_of(request: Request, caller: Access, account_id: str) -> Account:
     return get_accounts(request).visible(caller, account_id)
 
 
-def emails_of(accounts: Iterable[Account]) -> dict[str, str]:
+def emails_of(accounts: Iterable[AccountRights]) -> dict[str, str]:
     """Email by account id, to show an account readably."""
     return {account.id: account.email for account in accounts}
 
 
-def accounts_for(request: Request, caller: Access, may: str) -> list[Account]:
+def accounts_for(request: Request, caller: Access, may: str) -> list[AccountRights]:
     """The accounts the caller may use for ``may``: those a webhook can
-    hear of, or those the mail search reads."""
-    return get_accounts(request).list(caller, may=may)
+    hear of, those the mail search reads, or those whose sends it audits.
+    As ``/v1/me`` names them: whoever may act on an account knows its
+    address, without the right to list accounts."""
+    return [
+        account
+        for account in get_users(request).me(caller).accounts
+        if caller.allows(may, account.id)
+    ]
 
 
 def account_names(request: Request, caller: Access) -> dict[str, str]:
-    """``emails_of`` every account the caller sees."""
-    return emails_of(get_accounts(request).list(caller))
+    """``emails_of`` every account the caller may do anything on."""
+    return emails_of(get_users(request).me(caller).accounts)
 
 
 Viewer = Annotated[Access, Depends(signed_in)]

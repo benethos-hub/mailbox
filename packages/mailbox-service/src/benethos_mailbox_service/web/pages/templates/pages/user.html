@@ -3,7 +3,7 @@
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/password.html" import new_password_fields, own_password with context %}
-{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
+{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of, sign_in_choice %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
 {% block subheading %}{% if can_list_users %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endif %}{% if user.description %}<div class="sub">{{ user.description }}</div>{% endif %}{% endblock %}
@@ -65,12 +65,9 @@
   {% call card("Change rights" if is_me else "Change rights and sign-in", meta="You can hand out only rights you hold yourself.") %}
     <div class="form-grid">
       {% if not is_me %}
-      {# The same choice as on New user, so it reads alike in both. #}
-      <div class="field" id="sign-in">
-        {% set to_ui = typed.ui_sign_in if typed else user.ui_sign_in %}
-        <span class="label">Sign-in</span>
-        <label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
-        <label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
+      <div class="field" id="sign-in" role="group" aria-labelledby="l-sign-in">
+        <span class="label" id="l-sign-in">Sign-in</span>
+        {{ sign_in_choice(typed.ui_sign_in if typed else user.ui_sign_in) }}
         <label class="check"><input type="checkbox" name="disabled" value="1"{% if (typed.disabled if typed else user.disabled) %} checked{% endif %} /> disabled: it cannot sign in, its tokens are refused</label>
         <span class="hint">The API only deletes its password. Its tokens keep working.</span>
       </div>
@@ -346,9 +343,9 @@
 
 {% if can_delete %}
 {% if connections %}
-{{ danger_card("Delete", "Deletes the user and all its tokens, and ends its connected apps. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens and its connected apps?") }}
+{{ danger_card("Delete", "Deletes the user, all its tokens and its webhooks, and ends its connected apps. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens, its webhooks and its connected apps?") }}
 {% else %}
-{{ danger_card("Delete", "Deletes the user and all its tokens. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ " and its tokens?") }}
+{{ danger_card("Delete", "Deletes the user, all its tokens and its webhooks. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens and its webhooks?") }}
 {% endif %}
 {% endif %}
 {% endblock %}

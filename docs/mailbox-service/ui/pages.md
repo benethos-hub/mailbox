@@ -373,7 +373,10 @@ opens the mail form of the draft, as on the page Drafts (2026-12-21).
 The mail page, Drafts and Outbox share one head: the same buttons in
 the same size, Outbox, Drafts and New message, each but the page
 itself, New message as the primary. An empty Drafts says "No drafts."
-and how a draft comes there (2026-12-22). A
+and how a draft comes there (2026-12-22). A draft the caller may write
+but not open, since no grant reads mail in its folder, stands there
+without a link, and Save as draft leads to that list and says why
+(2026-12-23). A
 mail list and the sidebar show no count of unread mail. The folders and
 the breadcrumb of a folder show its count where the provider gives one.
 The date is short: the time

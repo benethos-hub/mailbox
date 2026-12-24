@@ -116,8 +116,8 @@ def test_the_sign_in_is_changed_as_it_is_chosen_on_new_user(
         '?tab=rights#sign-in">Change</a>'
     ) in access
     rights = ui.get(f"/ui/users/{bot.id}").text
-    field = rights.split('<div class="field" id="sign-in">')[1].split("</div>")[0]
-    assert '<span class="label">Sign-in</span>' in field
+    field = rights.split('<div class="field" id="sign-in"')[1].split("</div>")[0]
+    assert '<span class="label" id="l-sign-in">Sign-in</span>' in field
     assert 'name="signs_in_to" value="api" checked />' in field
     assert 'name="signs_in_to" value="ui" />' in field
     assert 'name="disabled" value="1"' in field

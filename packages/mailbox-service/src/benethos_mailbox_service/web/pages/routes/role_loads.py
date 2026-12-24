@@ -7,13 +7,14 @@ own button does both. The id of a new role is typed, not taken over."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.datastructures import FormData
 
 from ....data.models import Role
 from ....domain.rights import Access
 from ...services import Users, get_roles
 from ..deps import Actor
-from ..forms import failing, text_of
+from ..forms import Again, failing, text_of
 from ..grants import ROLE_TEMPLATES, with_role, with_template
 from ..navigation import rights_tab
 from ..user_page import new_user_page, user_page
@@ -26,7 +27,11 @@ router = APIRouter()
 async def load_into_new_user(request: Request, caller: Actor) -> HTMLResponse:
     caller.require("create_user")
     form = await request.form()
-    role = _role(request, caller, text_of(form, "load"), "/ui/users/new")
+
+    def again(err: str) -> Response:
+        return new_user_page(request, caller, form, err)
+
+    role = _role(request, caller, form, "/ui/users/new", again)
     return new_user_page(
         request, caller, with_role(form, role), msg=loaded(role, "Create")
     )
@@ -37,7 +42,11 @@ async def load_into_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> HTMLResponse:
     form = await request.form()
-    role = _role(request, caller, text_of(form, "load"), rights_tab(user_id))
+
+    async def again(err: str) -> Response:
+        return await user_page(request, caller, user_id, users, form=form, err=err)
+
+    role = _role(request, caller, form, rights_tab(user_id), again)
     return await user_page(
         request, caller, user_id, users, form=with_role(form, role), msg=loaded(role)
     )
@@ -47,7 +56,11 @@ async def load_into_user(
 async def load_into_new_role(request: Request, caller: Actor) -> HTMLResponse:
     caller.require("create_role")
     form = await request.form()
-    role = _role(request, caller, text_of(form, "load"), "/ui/roles/new")
+
+    def again(err: str) -> Response:
+        return new_role_page(request, caller, form, err)
+
+    role = _role(request, caller, form, "/ui/roles/new", again)
     return new_role_page(
         request, caller, with_role(form, role), msg=loaded(role, "Create", True)
     )
@@ -81,10 +94,14 @@ async def empty_new_role(caller: Actor) -> RedirectResponse:
     return RedirectResponse("/ui/roles/new", status_code=303)
 
 
-def _role(request: Request, caller: Access, role_id: str, back: str) -> Role:
-    """The role to load, as the caller may read it."""
-    with failing(back):
-        return get_roles(request).get_role(caller, role_id)
+def _role(
+    request: Request, caller: Access, form: FormData, back: str, again: Again
+) -> Role:
+    """The role to load, as the caller may read it. Where it cannot be
+    read, such as one deleted meanwhile, ``again`` shows the form as it
+    was sent."""
+    with failing(back, again=again):
+        return get_roles(request).get_role(caller, text_of(form, "load"))
 
 
 def loaded(role: Role, button: str = "Save", into_role: bool = False) -> str:

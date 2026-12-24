@@ -152,6 +152,20 @@ def test_a_template_fills_the_form(ui: TestClient, account_id: str) -> None:
     assert 'name="id" value=""' in unknown
 
 
+def test_an_operator_sees_the_accounts_it_manages(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    chosen = ROLE_TEMPLATES["operator"]
+    services.roles.create_role(
+        ADMIN, chosen.id, list(chosen.grants), service=list(chosen.service)
+    )
+    sign_in(app_client, *browser_user(services, roles=[chosen.id]))
+    listed = app_client.get("/ui/accounts")
+    assert listed.status_code == 200 and "me@example.com" in listed.text
+    page = app_client.get(f"/ui/accounts/{account_id}")
+    assert page.status_code == 200 and "me@example.com" in page.text
+
+
 def test_the_sender_template_wants_recipients(
     ui: TestClient, services: Services, account_id: str
 ) -> None:

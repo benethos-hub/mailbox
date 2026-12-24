@@ -427,11 +427,16 @@ def local_path(value: str | None, fallback: str) -> str:
 
 
 def page_links(
-    request: Request, cursor: str | None, path: str | None = None
+    request: Request,
+    cursor: str | None,
+    path: str | None = None,
+    query: list[tuple[str, str]] | None = None,
 ) -> tuple[str | None, str | None]:
     """Links to the next page (this query with the next cursor) and, from a
-    later page, back to the first. ``path`` as for ``filter_bar``."""
-    query = [(k, v) for k, v in request.query_params.multi_items() if k != "cursor"]
+    later page, back to the first. ``path`` as for ``filter_bar``, and
+    ``query`` the list's own, where the page answers a form."""
+    asked = request.query_params.multi_items() if query is None else query
+    query = [(k, v) for k, v in asked if k != "cursor"]
     here = path or request.url.path
     more = f"{here}?{urlencode([*query, ('cursor', cursor)])}" if cursor else None
     first = None

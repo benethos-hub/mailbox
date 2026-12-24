@@ -121,7 +121,8 @@ def test_every_page_has_the_dialog_that_asks(ui: TestClient) -> None:
 def test_a_red_button_asks_with_its_own_word(ui: TestClient) -> None:
     page = post(ui, "/ui/users", {"name": "bert", "signs_in_to": "api"}).text
     assert (
-        'data-confirm="Delete bert and its tokens?" data-confirm-label="Delete user"'
+        'data-confirm="Delete bert, its tokens and its webhooks?"'
+        ' data-confirm-label="Delete user"'
         " data-confirm-danger>" in page
     )
 
