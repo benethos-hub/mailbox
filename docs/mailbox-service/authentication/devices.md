@@ -126,7 +126,9 @@ holds 75 bits and works once.
   and an open session alone cannot make a set of its own.
 - A recovery code used at the sign-in is written to the audit as
   `auth.recovery_code_used`, a warning: it means a device is gone or
-  out of reach.
+  out of reach. The first page after it tells the user once: how many
+  codes are left, and that a lost device is removed on **Second
+  factor** (2026-12-23).
 - A recovery code also confirms adding or removing a device, making
   new codes, showing the recovery key and changing the own password,
   and is used up by it. Whoever lost every device and every

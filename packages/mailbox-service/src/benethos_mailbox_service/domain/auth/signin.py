@@ -45,6 +45,9 @@ class SignedIn:
     # Which devices of a second factor the user has, None without one. The
     # session keeps it and ends once a device is added or removed.
     factor: str | None = None
+    # The recovery codes left after a sign-in with one, to tell the user.
+    # None for every other sign-in.
+    codes_left: int | None = None
 
 
 def refusal_of(user: User | None, matched: bool, has_password: bool) -> str | None:

@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: the first page after a sign-in with a recovery
+  code says how many codes are left and where a lost device is removed.
 - `containers/production/`: Caddy sends `Strict-Transport-Security` for a
   year, so a browser that was at the address once does not ask it in
   plain HTTP again. It names this host alone, not the names beneath it.

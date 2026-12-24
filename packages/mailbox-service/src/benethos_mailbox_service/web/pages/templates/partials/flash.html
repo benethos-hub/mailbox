@@ -2,3 +2,5 @@
 {% if err and not (open_dialog is defined and open_dialog) %}<div class="notice err" role="alert">{{ err }}{% if err_marked %} The field is marked below.{% endif %}</div>{% endif %}
 {% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
 {% if note is defined and note %}<div class="notice" role="status">{{ note }}</div>{% endif %}
+{# After a sign-in with a recovery code: a device is gone or out of reach. #}
+{% if codes_left is defined and codes_left is not none %}<div class="notice" role="status">You signed in with a recovery code, {{ codes_left or "none" }} {{ "is" if codes_left < 2 else "are" }} left. Remove a lost device{{ "" if codes_left else ", and make new codes," }} on <a href="/ui/second-factor">Second factor</a>.</div>{% endif %}

@@ -69,7 +69,9 @@ def test_the_code_comes_after_the_password(
     page = app_client.get("/ui/login/code").text
     assert 'autocomplete="one-time-code"' in page
     assert code_form(app_client, code_after(secret)) == "/ui/mail"
-    assert app_client.get("/ui").status_code == 200
+    landed_on = app_client.get("/ui")
+    assert landed_on.status_code == 200
+    assert "recovery code" not in landed_on.text
     assert credentials(services) == ["password+totp"]
 
 
@@ -118,6 +120,11 @@ def test_a_recovery_code_signs_in(app_client: TestClient, services: Services) ->
     try_sign_in(app_client, name, password)
     assert code_form(app_client, codes[3].lower()) == "/ui"
     assert credentials(services) == ["password+recovery"]
+    page = app_client.get("/ui").text
+    assert "You signed in with a recovery code, 9 are left." in page
+    assert 'on <a href="/ui/second-factor">Second factor</a>.' in page
+    # Once: the next page says nothing.
+    assert "You signed in with a recovery code" not in app_client.get("/ui").text
 
 
 def test_the_code_page_needs_a_pending_sign_in(app_client: TestClient) -> None:

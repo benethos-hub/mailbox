@@ -141,6 +141,7 @@ def test_a_passkey_answer_counts_once(at_https: TestClient, services: Services) 
     said = "Wrong code or passkey. Try the passkey again, or a recovery code."
     assert said in page
     assert code_page(browser, page, passkey=laptop.get(options(page))) == "/ui"
+    assert "You signed in with a recovery code" not in browser.get("/ui").text
 
 
 def test_a_passkey_of_another_origin_does_not_sign_in(
