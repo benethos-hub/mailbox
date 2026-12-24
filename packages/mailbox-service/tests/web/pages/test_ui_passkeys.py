@@ -138,7 +138,8 @@ def test_a_passkey_answer_counts_once(at_https: TestClient, services: Services) 
     again = browser.get("/ui/login/code").text
     assert code_page(browser, again, passkey=answer) == "/ui/login/code?wrong=1"
     page = browser.get("/ui/login/code?wrong=1").text
-    assert "Wrong code or passkey" in page
+    said = "Wrong code or passkey. Try the passkey again, or a recovery code."
+    assert said in page
     assert code_page(browser, page, passkey=laptop.get(options(page))) == "/ui"
 
 

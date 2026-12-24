@@ -100,7 +100,10 @@ def test_a_wrong_code_comes_back_and_the_last_try_ends_it(
     with_factor(services, name)
     try_sign_in(app_client, name, password)
     assert code_form(app_client, "000000") == "/ui/login/code?wrong=1&code=app"
-    assert "Wrong code" in app_client.get("/ui/login/code?wrong=1").text
+    page = app_client.get("/ui/login/code?wrong=1").text
+    # No passkey is offered to a user who has none.
+    said = "Wrong code. Try the newest code of the app, or a recovery code."
+    assert said in page
     for _ in range(3):
         assert code_form(app_client, "000000") == "/ui/login/code?wrong=1&code=app"
     assert code_form(app_client, "000000") == "/ui/login?notice=code_tries"
