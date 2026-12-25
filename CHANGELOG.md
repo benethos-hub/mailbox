@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The Claude Desktop extension of the MCP server can be built when one of
+  its dependencies no longer supports Python 3.11. It then holds the older
+  version for 3.11 and the newer one from 3.12 on.
+
 ## [0.20.0] - 2026-12-24
 
 ### Added

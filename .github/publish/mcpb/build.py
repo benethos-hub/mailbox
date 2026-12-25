@@ -16,12 +16,15 @@ the organisation's action publish/mcpb packs the staged folder and
 attaches it to the release. The manifest is committed as it ships.
 tests/test_mcpb.py at the root holds it to the package and runs this
 script into a temporary folder. Standard
-library only, so it runs without the project's environment.
+library and uv only, so it runs without the project's environment.
 """
 
 from __future__ import annotations
 
+import json
+import os
 import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -42,32 +45,23 @@ FILES = {
 
 def locked(package: str) -> list[str]:
     """What ``package`` needs from PyPI, directly or beneath, each at the
-    version of the repository's uv.lock. The packages of the workspace
-    are left out: they pin each other, and are on PyPI for this release
-    alone."""
-    lock = tomllib.loads((REPOSITORY / "uv.lock").read_text("utf-8"))
-    packages = {entry["name"]: entry for entry in lock["package"]}
-    seen: set[tuple[str, str]] = set()
-    # A name with an extra of it, or with "" for the package itself.
-    waiting = [(package, "")]
-    while waiting:
-        name, extra = pair = waiting.pop()
-        if pair in seen:
-            continue
-        seen.add(pair)
-        entry = packages[name]
-        needs = (
-            entry["optional-dependencies"][extra]
-            if extra
-            else entry.get("dependencies", [])
-        )
-        for need in needs:
-            waiting += [(need["name"], e) for e in ("", *need.get("extra", []))]
-    return [
-        f"{name}=={packages[name]['version']}"
-        for name in sorted({name for name, _ in seen})
-        if "registry" in packages[name]["source"]
-    ]
+    version of the repository's uv.lock, as uv itself reads it. A package
+    that dropped an older Python stands there in two versions, each with
+    the Pythons it is for. The packages of the workspace are left out:
+    they pin each other, and are on PyPI for this release alone."""
+    exported = subprocess.run(
+        [
+            *(os.environ.get("UV", "uv"), "export", "--frozen", "--no-dev"),
+            *("--package", package, "--no-emit-workspace", "--no-hashes"),
+            *("--no-header", "--no-annotate"),
+        ],
+        cwd=REPOSITORY,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    return [line.strip() for line in exported.splitlines() if line.strip()]
 
 
 def pyproject() -> str:
@@ -75,7 +69,9 @@ def pyproject() -> str:
     what it needs at the versions tested, and nothing of its own to
     build."""
     project = tomllib.loads((MCP / "pyproject.toml").read_text("utf-8"))["project"]
-    constraints = "".join(f'    "{need}",\n' for need in locked(project["name"]))
+    constraints = "".join(
+        f"    {json.dumps(need)},\n" for need in locked(project["name"])
+    )
     return (
         "[project]\n"
         f'name = "{project["name"]}-bundle"\n'
