@@ -12,11 +12,13 @@ from __future__ import annotations
 import inspect
 import json
 import re
-import subprocess
 import tomllib
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+
+import pytest
+from packaging.requirements import Requirement
 
 from benethos_mailbox_client import environment
 from benethos_mailbox_mcp import cli
@@ -194,22 +196,92 @@ def test_the_staged_bundle_pins_the_package_on_pypi(tmp_path: Path) -> None:
     assert (target / _manifest()["icon"]).is_file()
 
 
+# The Pythons and systems a bundle is started on.
+PLACES = [
+    {"python_version": python, "python_full_version": f"{python}.0", **system}
+    for python in ("3.11", "3.12", "3.13", "3.14", "3.15")
+    for system in (
+        {"sys_platform": "win32", "platform_system": "Windows"},
+        {"sys_platform": "darwin", "platform_system": "Darwin"},
+        {"sys_platform": "linux", "platform_system": "Linux"},
+    )
+]
+
+
+def _constraints(pyproject: str) -> list[Requirement]:
+    held = tomllib.loads(pyproject)["tool"]["uv"]["constraint-dependencies"]
+    return [Requirement(need) for need in held]
+
+
+def _held(needs: list[Requirement], place: dict[str, str]) -> dict[str, str]:
+    """The version each package is held to at a place, and never two."""
+    found = [n for n in needs if n.marker is None or n.marker.evaluate(place)]
+    assert len({n.name for n in found}) == len(found), place
+    return {n.name: str(n.specifier).removeprefix("==") for n in found}
+
+
 def test_the_staged_bundle_locks_the_versions_the_repository_tested() -> None:
-    """Every package the MCP server needs, and what is beneath it, as uv
-    itself reads it from the repository's uv.lock. Without that a release
-    of the hour before would be frozen into the bundle."""
-    name = project_of(MCP)["name"]
-    # fmt: off
-    exported = subprocess.run(
-        ["uv", "export", "--frozen", "--package", name, "--no-dev",
-         "--no-emit-workspace", "--no-hashes", "--no-header", "--no-annotate"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout
-    # fmt: on
-    wanted = {line.split(" ;")[0].strip() for line in exported.splitlines()}
-    staged = tomllib.loads(_build().pyproject())
-    assert set(staged["tool"]["uv"]["constraint-dependencies"]) == wanted
-    assert any(need.startswith("httpcore==") for need in wanted)
+    """Every package the MCP server needs, and what is beneath it, at a
+    version of the repository's uv.lock. Without that a release of the
+    hour before would be frozen into the bundle."""
+    lock = tomllib.loads((ROOT / "uv.lock").read_text("utf-8"))["package"]
+    tested = {(p["name"], p["version"]) for p in lock if "registry" in p["source"]}
+    direct = {Requirement(need).name for need in project_of(MCP)["dependencies"]}
+    needs = _constraints(_build().pyproject())
+    for place in PLACES:
+        held = _held(needs, place)
+        assert held.items() <= tested
+        assert {name for name in direct if "benethos" not in name} <= held.keys()
+        # Beneath httpx, and beneath jsonschema beneath mcp.
+        assert {"httpcore", "rpds-py"} <= held.keys()
+
+
+# A lock of one package of the workspace, whose dependency left Python 3.11
+# with its newest version.
+TWO_VERSIONS = """version = 1
+requires-python = ">=3.11"
+resolution-markers = ["python_full_version >= '3.12'", "python_full_version < '3.12'"]
+
+[[package]]
+name = "ours"
+version = "1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "left", version = "1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "left", version = "2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[[package]]
+name = "left"
+version = "1.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = ["python_full_version < '3.12'"]
+
+[[package]]
+name = "left"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = ["python_full_version >= '3.12'"]
+"""  # noqa: E501
+
+
+def test_a_package_locked_in_two_versions_keeps_both(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """rpds-py left Python 3.11 on 2026-12-24. With the newer version alone
+    the bundle finds no solution for 3.11, and the release ends there."""
+    (tmp_path / "uv.lock").write_text(TWO_VERSIONS, "utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "ours"\nversion = "1.0"\nrequires-python = ">=3.11"\n'
+        'dependencies = ["left"]\n',
+        "utf-8",
+    )
+    build = _build()
+    monkeypatch.setattr(build, "REPOSITORY", tmp_path)
+    needs = [Requirement(need) for need in build.locked("ours")]
+    held = {p["python_version"]: _held(needs, p)["left"] for p in PLACES}
+    assert held.pop("3.11") == "1.0"
+    assert set(held.values()) == {"2.0"}
 
 
 def test_the_job_starts_the_bundle_before_it_packs_it() -> None:
