@@ -9,7 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - The images of the service and of the agents install fastapi 0.168.5 from
   the lockfile, the images of the MCP server and of the agents
-  sse-starlette 4.0.2, the image of the MCP server rpds-py 2026.12.2.
+  sse-starlette 4.0.3, the image of the MCP server pypdfium2 5.16.1 and
+  rpds-py 2026.12.2, and all three python-dotenv 1.2.5.
 
 ### Fixed
 - The Claude Desktop extension of the MCP server can be built when one of
