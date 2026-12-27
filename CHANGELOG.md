@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-27
+
 ### Changed
 - The images of the service and of the agents install fastapi 0.168.5 from
   the lockfile, the images of the MCP server and of the agents
@@ -6274,7 +6276,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/benethos-hub/mailbox/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/benethos-hub/mailbox/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/benethos-hub/mailbox/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...v0.18.1
