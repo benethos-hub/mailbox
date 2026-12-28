@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   list, as one named `R&D` in plain already was. An answer of an IMAP
   server that cannot be read is named as such in the error, which no longer
   quotes it.
+- The images of the service and of the agents install fastapi 0.170.1 from
+  the lockfile. The service still answers `HEAD` with `405`, so a program
+  that looks at a one-time link first does not use it up.
 - The images of the MCP server and of the agents install sse-starlette
   5.0.0 and httpx2 2.18.4 from the lockfile, all three annotated-types
   0.9.0.
