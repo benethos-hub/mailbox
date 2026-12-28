@@ -11,6 +11,7 @@ from typing import Any
 
 import anyio
 import pytest
+from imapclient.exceptions import ProtocolError
 
 from benethos_mailbox_service.data.protocols.imap import ImapSession, Server
 from benethos_mailbox_service.data.providers.guard import Guard, Pace, Timing
@@ -92,6 +93,8 @@ async def test_a_dropped_connection_is_retried_in_the_same_call(
     [
         (ssl.SSLError("bad cert"), "TLS"),
         (imaplib.IMAP4.error("BAD"), "answered with an error"),
+        # Never with the words of the library, which quote the server.
+        (ProtocolError("Invalid BODYSTRUCTURE: b'a'"), "that cannot be read$"),
     ],
 )
 async def test_other_errors_are_not_retried(

@@ -104,7 +104,7 @@ dependencies = [
     # two parts, so its window holds the major line.
     "idna~=3.22",
     # 4.2.0 brings `literal`, a value the library always sends as one.
-    "imapclient~=4.3.0",
+    "imapclient~=5.0.0",
     # What the service shares with the MCP server, with the folders of
     # the system and its settings file, and the zone the UI shows its
     # times in with its zone data where the system has none. Released

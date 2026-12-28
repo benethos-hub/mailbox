@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The service uses imapclient 5.0.0. A change a mail server tells right as
+  the wait for changes begins is noticed at once. An IMAP folder whose name
+  ends in an unfinished encoding, such as `A&`, is left out of the folder
+  list, as one named `R&D` in plain already was. An answer of an IMAP
+  server that cannot be read is named as such in the error, which no longer
+  quotes it.
 - The images of the MCP server and of the agents install sse-starlette
   5.0.0 and httpx2 2.18.4 from the lockfile, all three annotated-types
   0.9.0.

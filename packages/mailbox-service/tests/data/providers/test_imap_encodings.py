@@ -69,7 +69,7 @@ def test_folder_names_are_decoded() -> None:
     ]
 
 
-@pytest.mark.parametrize("name", [b"R&D", b"Sales & Marketing", b"&2D0-"])
+@pytest.mark.parametrize("name", [b"R&D", b"Sales & Marketing", b"A&", b"&2D0-"])
 def test_a_name_that_cannot_be_read_leaves_the_others(name: bytes) -> None:
     """One written without its encoding, and half a character."""
     odd = b'(\\HasNoChildren) "/" "' + name + b'"'
