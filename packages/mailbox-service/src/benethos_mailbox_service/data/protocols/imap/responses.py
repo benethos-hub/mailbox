@@ -10,6 +10,8 @@ from contextlib import AbstractContextManager, suppress
 from datetime import datetime
 from typing import Any
 
+from imapclient.exceptions import ProtocolError
+
 from ....errors import ProviderError, ProviderUnavailableError, Refusal
 from ...mail import parse
 from .. import transport
@@ -25,6 +27,9 @@ def translated() -> AbstractContextManager[None]:
                 f"the mail server dropped the connection: {exc}"
             ),
         ),
+        # Its words quote what the server sent, a file name of a mail among
+        # it.
+        (ProtocolError, lambda exc: transport.unreadable()),
         (
             imaplib.IMAP4.error,
             lambda exc: ProviderError(

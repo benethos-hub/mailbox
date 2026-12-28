@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.routing import APIRoute
 
 from .. import __version__, web
@@ -15,6 +15,7 @@ from ..config import Settings
 from ..data.logbook import LogBook
 from ..data.secrets import EnvKeyProvider
 from ..web.api import exposition
+from ..web.methods import refuse_head
 from .domain import build_services
 from .lifecycle import serving
 from .services import Services
@@ -53,6 +54,7 @@ def create_app(
         ),
         generate_unique_id_function=_operation_id,
         lifespan=lifespan,
+        dependencies=[Depends(refuse_head)],
         # The documentation is a page of the UI's own at /ui/docs
         # (web/pages/routes/docs.py), which loads nothing from elsewhere,
         # and the document is at /v1/openapi.json with a token. The

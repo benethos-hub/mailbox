@@ -47,6 +47,17 @@ def test_a_link_hands_out_the_attachment_once() -> None:
     assert again.json() == GONE
 
 
+def test_a_look_at_a_link_does_not_use_it_up() -> None:
+    """A program that asks for the headers first, as a chat does for a
+    preview, leaves the link to whoever fetches it."""
+    link = linked()
+    plain = link.secret()
+    look = link.client.head(f"/v1/links/{plain}")
+    assert look.status_code == 405
+    assert look.headers["allow"] == "GET"
+    assert link.fetch(plain).content == PDF
+
+
 def test_a_link_ends_at_its_time() -> None:
     link = linked()
     ended, kept = link.secret(), link.secret()

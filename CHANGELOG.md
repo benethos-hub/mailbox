@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The service uses imapclient 5.0.0. A change a mail server tells right as
+  the wait for changes begins is noticed at once. An IMAP folder whose name
+  ends in an unfinished encoding, such as `A&`, is left out of the folder
+  list, as one named `R&D` in plain already was. An answer of an IMAP
+  server that cannot be read is named as such in the error, which no longer
+  quotes it.
+- The images of the service and of the agents install fastapi 0.170.1 from
+  the lockfile. The service still answers `HEAD` with `405`, so a program
+  that looks at a one-time link first does not use it up.
+- The images of the MCP server and of the agents install sse-starlette
+  5.0.0 from the lockfile, the image of the MCP server httpx2 2.18.4, and
+  all three annotated-types 0.9.0.
+
 ## [0.20.1] - 2026-12-27
 
 ### Changed

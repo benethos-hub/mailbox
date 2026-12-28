@@ -283,8 +283,8 @@ def _text_keys(criteria: SearchCriteria, charset: str | None) -> list[Any]:
 def _value(text: str, charset: str | None) -> literal:
     """A value of a SEARCH as a literal: its bytes travel as data, so a
     bracket, a brace or a percent sign in it never shapes the command. The
-    library quotes a plain string only when it holds a space, a quote or a
-    backslash, and sends the rest bare."""
+    library quotes a plain string only where it finds a need, and sends the
+    rest bare, a percent sign among it."""
     return literal(text.encode(charset or "ascii"))
 
 

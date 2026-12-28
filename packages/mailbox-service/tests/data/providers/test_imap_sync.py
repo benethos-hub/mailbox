@@ -185,8 +185,9 @@ def _counted(box: FakeMailBox) -> list[int]:
 
 
 def test_idle_on_a_connection_that_is_gone_ends() -> None:
-    """Closed without a BYE: the library answers nothing, at once, each
-    time. It was asked again and again for as long as the wait."""
+    """The library answers nothing, at once, each time, as it did on a
+    closed connection before 5.0. It was asked again and again for as long
+    as the wait."""
     box = FakeMailBox()
     asked = _counted(box)
     with pytest.raises(ProviderUnavailableError, match="ended the connection"):

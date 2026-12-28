@@ -115,6 +115,7 @@ packages/mailbox-service/
                         #   minute, for both. signed_in: where every
                         #   signed-in request passes
       errors.py         # error class -> status code, for both
+      methods.py        # HEAD refused on every route, for both
       responses.py      # download: bytes to save as a file, for both,
                         #   nosniff on every answer, and the answer
                         #   to a failure nobody expected

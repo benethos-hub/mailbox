@@ -375,7 +375,7 @@ One envelope for every error the API raises itself:
 | 401 | `unauthorized` | missing, wrong, expired or revoked credential, or disabled user |
 | 403 | `forbidden`, `recipient_not_allowed` | the user has a grant for the account but not for this operation, or not in the folders it names, or no grant allows the recipient (7.5) |
 | 404 | `not_found` | account, folder, message, also an account the user has no grant for |
-| 405 | `method_not_allowed` | a method the path does not take, with `Allow` |
+| 405 | `method_not_allowed` | a method the path does not take, with `Allow`. `HEAD` is taken by none, so a look at a one-time link does not use it up |
 | 409 | `conflict`, `idempotency_conflict`, `credential_missing` | the last: the account has no credential of the kind its sign-in needs |
 | 410 | `changes_expired` | a `since` state older than the changes kept (6.5) |
 | 413 | `payload_too_large` | a request body above the limit ([LIMITS.md](../LIMITS.md)) |

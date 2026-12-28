@@ -335,9 +335,10 @@ def _idle_until(
         if remaining <= 0:
             return False
         responses = client.idle_check(timeout=min(step, remaining))
-        # The library answers nothing at its timeout, and at once where the
-        # connection is gone: it would be asked without a pause. A live one
-        # may answer so once, with half a line received.
+        # The library answers nothing at its timeout, and raises where the
+        # connection is gone. One that answers nothing at once, again and
+        # again, would be asked without a pause. A live one may answer so
+        # once, with half a line received.
         early = early + 1 if not responses and clock() - began < AT_ONCE else 0
         if early == GONE_AFTER:
             raise ProviderUnavailableError("the mail server ended the connection")

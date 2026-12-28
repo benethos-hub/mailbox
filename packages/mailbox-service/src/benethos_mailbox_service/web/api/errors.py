@@ -16,6 +16,7 @@ from benethos_mailbox_common.log import redact
 from ...common import names
 from ...errors import MailboxServiceError
 from ..errors import retry_after, status_of
+from ..methods import allowed
 from .schemas import ErrorResponse, OutboxEntry
 
 # What each status means, documented so generated clients know the shape.
@@ -150,7 +151,7 @@ def http_error(exc: HTTPException) -> JSONResponse:
     code = _CODES.get(exc.status_code) or HTTPStatus(
         exc.status_code
     ).phrase.lower().replace(" ", "_")
-    return error_response(exc.status_code, code, str(exc.detail), exc.headers)
+    return error_response(exc.status_code, code, str(exc.detail), allowed(exc.headers))
 
 
 # Codes that do not follow the reason phrase, which differs between
