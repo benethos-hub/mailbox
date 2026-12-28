@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images of the MCP server and of the agents install sse-starlette
+  5.0.0 and httpx2 2.18.4 from the lockfile, all three annotated-types
+  0.9.0.
+
 ## [0.20.1] - 2026-12-27
 
 ### Changed
