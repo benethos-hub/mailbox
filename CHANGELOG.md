@@ -17,8 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the lockfile. The service still answers `HEAD` with `405`, so a program
   that looks at a one-time link first does not use it up.
 - The images of the MCP server and of the agents install sse-starlette
-  5.0.0 and httpx2 2.18.4 from the lockfile, all three annotated-types
-  0.9.0.
+  5.0.0 from the lockfile, the image of the MCP server httpx2 2.18.4, and
+  all three annotated-types 0.9.0.
 
 ## [0.20.1] - 2026-12-27
 
