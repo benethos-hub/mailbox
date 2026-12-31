@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images install anyio 4.17.0 from the lockfile, the images of the
+  service and of the agents fastapi 0.170.8, and the images of the MCP
+  server and of the agents sse-starlette 5.0.1.
+- The MCP server asks for anyio 4.17.0 or newer, the first version without
+  a known vulnerability. The two fixed concern commands started from a path
+  and UNIX sockets. Neither the service, the MCP server nor the agents use
+  either.
+
 ## [0.20.2] - 2026-12-28
 
 ### Changed

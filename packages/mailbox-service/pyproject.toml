@@ -66,7 +66,7 @@ dependencies = [
     # without a known vulnerability: the job lowest-versions of ci.yml
     # checks it against OSV. opentelemetry-api and publicsuffixlist keep a
     # floor without a window, as their lines say.
-    "fastapi~=0.170.1",
+    "fastapi~=0.170.8",
     # fastapi brings it, but asks for no version without known
     # vulnerabilities. The UI's sessions check request.url.path. 1.11.2
     # fixes GHSA-c375-xmjr-3hg8 and GHSA-x93w-7jmp-whwp.
@@ -91,7 +91,7 @@ dependencies = [
     # The mail parser of data/mail/parse.py.
     "imap-tools~=1.17.2",
     # Worker threads for the synchronous IMAP library.
-    "anyio~=4.16.0",
+    "anyio~=4.17.0",
     # Autodiscovery: MX and SRV lookups.
     "dnspython~=2.9.2",
     # Autodiscovery: autoconfig XML without entity expansion.
