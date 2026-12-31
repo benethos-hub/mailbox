@@ -80,9 +80,9 @@ dependencies = [
     "uvicorn>=0.38",
     # Imported here as well, though mcp brings them: the ASGI types of the
     # transport, the tools' cancel scopes and their fields. starlette
-    # 1.11.2 is the first without a known vulnerability.
+    # 1.11.2 and anyio 4.17.0 are the first without a known vulnerability.
     "starlette>=1.11.2",
-    "anyio>=4.14.2",
+    "anyio>=4.17.0",
     "pydantic~=2.14.4",
     # The TypedDicts of the tools' answers (rendering/answers.py): pydantic
     # reads those of typing only from Python 3.12 on. The minimum is

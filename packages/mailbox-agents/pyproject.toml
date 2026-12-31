@@ -78,7 +78,7 @@ dependencies = [
     "uvicorn~=0.58.0",
     # The cockpit, pages read from the state files and started by hand,
     # on the framework of the mailbox service.
-    "fastapi~=0.170.1",
+    "fastapi~=0.170.8",
     # The entrance for peers and the cockpit's files import it. fastapi
     # and a2a-sdk bring it, named here for the window of the service.
     "starlette~=1.11.2",
