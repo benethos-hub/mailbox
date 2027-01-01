@@ -8,12 +8,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The images install anyio 4.17.0 from the lockfile, the images of the
-  service and of the agents fastapi 0.170.8, and the images of the MCP
-  server and of the agents sse-starlette 5.0.1.
+  service and of the agents fastapi 0.170.9, the images of the MCP server
+  and of the agents sse-starlette 5.0.1, and the image of the MCP server
+  attrs 26.2.0.
 - The MCP server asks for anyio 4.17.0 or newer, the first version without
   a known vulnerability. The two fixed concern commands started from a path
   and UNIX sockets. Neither the service, the MCP server nor the agents use
   either.
+- The MCP server asks for mcp 2.4.1 or newer, and the extra `postgres` of
+  the service, of the agents and of `benethos-mailbox-common` for psycopg
+  3.3.11 or newer, the versions the images already install.
 
 ## [0.20.2] - 2026-12-28
 

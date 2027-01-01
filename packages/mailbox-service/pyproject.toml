@@ -66,7 +66,7 @@ dependencies = [
     # without a known vulnerability: the job lowest-versions of ci.yml
     # checks it against OSV. opentelemetry-api and publicsuffixlist keep a
     # floor without a window, as their lines say.
-    "fastapi~=0.170.8",
+    "fastapi~=0.170.9",
     # fastapi brings it, but asks for no version without known
     # vulnerabilities. The UI's sessions check request.url.path. 1.11.2
     # fixes GHSA-c375-xmjr-3hg8 and GHSA-x93w-7jmp-whwp.
@@ -133,7 +133,7 @@ dependencies = [
 # The minimum is the lowest version the suite against a server passed
 # with, without a known vulnerability: the job lowest-service checks it
 # against OSV.
-postgres = ["psycopg[binary]~=3.3.10"]
+postgres = ["psycopg[binary]~=3.3.11"]
 
 [project.urls]
 Homepage = "https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-service#readme"
