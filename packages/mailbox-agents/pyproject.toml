@@ -78,7 +78,7 @@ dependencies = [
     "uvicorn~=0.58.0",
     # The cockpit, pages read from the state files and started by hand,
     # on the framework of the mailbox service.
-    "fastapi~=0.170.8",
+    "fastapi~=0.170.9",
     # The entrance for peers and the cockpit's files import it. fastapi
     # and a2a-sdk bring it, named here for the window of the service.
     "starlette~=1.11.2",
@@ -96,7 +96,7 @@ dependencies = [
 # SQLAlchemy speaks to it through, with libpq and OpenSSL in its wheel,
 # at the minimum of the extra postgres of mailbox-common. The job
 # lowest-agents checks it against OSV.
-postgres = ["psycopg[binary]~=3.3.10"]
+postgres = ["psycopg[binary]~=3.3.11"]
 
 [project.urls]
 Homepage = "https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents#readme"
