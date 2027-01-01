@@ -136,9 +136,10 @@ A few requests it handles today, across every account it was given:
   nothing else. The programs `passthrough` and `oauth` hold each
   caller's token in memory and none of their own.
 - **Two ways to run.** Over stdio, the MCP client starts it, and it ends
-  with the client. Over streamable HTTP, it runs as a server of its own,
-  with a check of the host and a bearer token, which a bind beyond this
-  machine requires for the program `token`. For `passthrough` and
+  with the client, or on Ctrl+C in a terminal. Over streamable HTTP, it
+  runs as a server of its own, with a check of the host and a bearer
+  token, which a bind beyond this machine requires for the program
+  `token`. For `passthrough` and
   `oauth` each caller's own token is the guard.
 - **Several ways to install.** As an extension in
   [Claude Desktop](#claude-desktop-extension), with `uvx` from

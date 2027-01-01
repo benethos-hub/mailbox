@@ -19,6 +19,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the service, of the agents and of `benethos-mailbox-common` for psycopg
   3.3.11 or newer, the versions the images already install.
 
+### Fixed
+- The MCP server over stdio ends on Ctrl+C with the exit code 130, also
+  while its input is open. On Linux it kept running until its input was
+  closed.
+
 ## [0.20.2] - 2026-12-28
 
 ### Changed
