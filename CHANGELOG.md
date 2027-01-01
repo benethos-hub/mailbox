@@ -11,8 +11,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - The images install anyio 4.17.0 from the lockfile, the images of the
   service and of the agents fastapi 0.170.9, the images of the MCP server
-  and of the agents sse-starlette 5.0.1, and the image of the MCP server
-  attrs 26.2.0.
+  and of the agents sse-starlette 5.0.1, the image of the MCP server
+  attrs 26.2.0, and all three pycparser 3.13.
 - The MCP server asks for anyio 4.17.0 or newer, the first version without
   a known vulnerability. The two fixed concern commands started from a path
   and UNIX sockets. Neither the service, the MCP server nor the agents use
