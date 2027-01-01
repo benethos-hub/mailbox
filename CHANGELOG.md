@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.3] - 2027-01-01
+
 ### Changed
 - The images install anyio 4.17.0 from the lockfile, the images of the
   service and of the agents fastapi 0.170.9, the images of the MCP server
@@ -6310,7 +6312,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/benethos-hub/mailbox/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/benethos-hub/mailbox/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/benethos-hub/mailbox/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/benethos-hub/mailbox/compare/v0.19.0...v0.20.0
