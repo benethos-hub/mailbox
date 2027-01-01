@@ -96,7 +96,7 @@ dependencies = [
 # SQLAlchemy speaks to it through, with libpq and OpenSSL in its wheel,
 # at the minimum of the extra postgres of mailbox-common. The job
 # lowest-agents checks it against OSV.
-postgres = ["psycopg[binary]~=3.3.10"]
+postgres = ["psycopg[binary]~=3.3.11"]
 
 [project.urls]
 Homepage = "https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents#readme"
